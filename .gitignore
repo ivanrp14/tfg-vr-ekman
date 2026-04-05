@@ -1,0 +1,33 @@
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.env
+venv/
+.venv/
+
+# Node
+node_modules/
+dist/
+.env.local
+
+# Docker
+postgres_data/
+
+# Unity
+unity-app/Library/
+unity-app/Temp/
+unity-app/Logs/
+unity-app/obj/
+unity-app/*.sln
+unity-app/*.userprefs
+
+# Imatges (massa pesades per a Git)
+assets/imatges/**/*.jpg
+assets/imatges/**/*.png
+assets/imatges/**/*.jpeg
+
+# OS
+.DS_Store
+Thumbs.db

@@ -1,0 +1,40 @@
+import uuid
+from datetime import datetime
+from typing import TYPE_CHECKING
+
+from sqlalchemy import DateTime, Enum as SAEnum, ForeignKey, String, Text, func
+from sqlalchemy.dialects.postgresql import ARRAY, UUID
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.core.database import Base
+from app.models.enums import EscenariEnum
+
+if TYPE_CHECKING:
+    from app.models.participant import Participant
+    from app.models.questionari_previ import QuestionariPrevi
+    from app.models.resposta import Resposta
+
+
+class Session(Base):
+    __tablename__ = "sessions"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    participant_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("participants.id", ondelete="CASCADE"), nullable=False
+    )
+    escenari: Mapped[EscenariEnum] = mapped_column(
+        SAEnum(EscenariEnum, name="escenari_enum", native_enum=True, create_constraint=False),
+        nullable=False,
+        default=EscenariEnum.museu,
+    )
+    ordre_imatges: Mapped[list[uuid.UUID]] = mapped_column(ARRAY(UUID(as_uuid=True)), nullable=False)
+    estat: Mapped[str] = mapped_column(String(20), nullable=False, default="activa")
+    inici_a: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    fi_a: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    participant: Mapped["Participant"] = relationship(back_populates="sessions")
+    questionari_previ: Mapped["QuestionariPrevi | None"] = relationship(
+        back_populates="session", uselist=False
+    )
+    respostes: Mapped[list["Resposta"]] = relationship(back_populates="session")
