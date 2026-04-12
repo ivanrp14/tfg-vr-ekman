@@ -1,7 +1,16 @@
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def _default_assets_imatges_dir() -> str:
+    docker_assets = Path("/app/assets/imatges")
+    if docker_assets.exists():
+        return str(docker_assets)
+    repo_assets = Path(__file__).resolve().parents[3] / "assets" / "imatges"
+    return str(repo_assets)
 
 
 class Settings(BaseSettings):
@@ -28,7 +37,7 @@ class Settings(BaseSettings):
         return s
     public_base_url: str = "http://localhost:8000"
     cors_origins: str = "http://localhost:3000"
-    assets_imatges_dir: str = "/app/assets/imatges"
+    assets_imatges_dir: str = _default_assets_imatges_dir()
     export_max_rows: int = 500_000
 
     @property

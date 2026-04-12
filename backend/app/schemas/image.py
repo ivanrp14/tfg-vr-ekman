@@ -1,9 +1,33 @@
 import uuid
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field, field_serializer
+from pydantic import BaseModel, ConfigDict, Field, field_serializer, field_validator
 
 from app.models.enums import EmocioEnum
+
+
+class ImageCreate(BaseModel):
+    codi: str = Field(..., max_length=50)
+    emocio: EmocioEnum
+    tipus: str = Field(..., max_length=20)
+    identitat: str | None = Field(None, max_length=50)
+    activa: bool = True
+
+    @field_validator("codi", "tipus", mode="before")
+    @classmethod
+    def _strip_required_text(cls, value: object) -> str:
+        text = str(value).strip() if value is not None else ""
+        if not text:
+            raise ValueError("Field cannot be empty")
+        return text
+
+    @field_validator("identitat", mode="before")
+    @classmethod
+    def _normalize_identity(cls, value: object) -> str | None:
+        if value is None:
+            return None
+        text = str(value).strip()
+        return text or None
 
 
 class ImageOut(BaseModel):

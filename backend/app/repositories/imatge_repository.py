@@ -16,6 +16,18 @@ async def get_by_id(db: AsyncSession, imatge_id: uuid.UUID) -> Imatge | None:
     return r.scalar_one_or_none()
 
 
+async def get_by_codi(db: AsyncSession, codi: str) -> Imatge | None:
+    r = await db.execute(select(Imatge).where(Imatge.codi == codi))
+    return r.scalar_one_or_none()
+
+
+async def create(db: AsyncSession, *, data: dict) -> Imatge:
+    img = Imatge(**data)
+    db.add(img)
+    await db.flush()
+    return img
+
+
 async def count_filtered(db: AsyncSession, *, active_only: bool | None) -> int:
     q = select(func.count()).select_from(Imatge)
     if active_only is True:

@@ -157,6 +157,11 @@ export const sessionsApi = {
 export const imagesApi = {
   list: (q: string) => apiJson<ImageListResponse>(`/images${q}`),
   stats: () => apiJson<ImageStatsOut>("/images/stats"),
+  create: (body: FormData) =>
+    apiJson<ImageOut>("/images", {
+      method: "POST",
+      body,
+    }),
   patchActive: (id: string, active: boolean) =>
     apiJson<ImageOut>(`/images/${id}/active`, {
       method: "PATCH",
