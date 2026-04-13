@@ -21,7 +21,6 @@ async def save_questionnaire(db: AsyncSession, session_id: UUID, body: Questionn
             status_code=409,
         )
 
-    assert body.responses is not None
     q = await questionari_repository.create(db, session_id=session_id, respostes_json=body.responses)
     return QuestionnaireOut.from_orm(q)
 

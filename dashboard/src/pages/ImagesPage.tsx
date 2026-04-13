@@ -4,6 +4,7 @@ import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
 import { EmptyState } from "../components/ui/EmptyState";
 import { ErrorAlert } from "../components/ui/ErrorAlert";
+import { ImageThumb } from "../components/ui/ImageThumb";
 import { PageHeader } from "../components/ui/PageHeader";
 import { Spinner } from "../components/ui/Spinner";
 import { useAsyncResource } from "../hooks/useAsyncResource";
@@ -353,6 +354,7 @@ export default function ImagesPage() {
                 <table className="w-full min-w-[860px] text-left text-sm">
                   <thead>
                     <tr className="border-b border-slate-700 text-xs uppercase text-slate-500">
+                      <th className="py-2 pr-3">Vista</th>
                       <th className="py-2 pr-3">Codi</th>
                       <th className="py-2 pr-3">Etiquetes</th>
                       <th className="py-2 pr-3">Fitxer</th>
@@ -363,6 +365,9 @@ export default function ImagesPage() {
                   <tbody>
                     {list.data.items.map((img) => (
                       <tr key={img.id} className="border-b border-slate-800/80 align-top">
+                        <td className="py-2 pr-3">
+                          <ImageThumb alt={img.codi} imageId={img.id} />
+                        </td>
                         <td className="py-2 pr-3 font-medium text-slate-200">{img.codi}</td>
                         <td className="py-2 pr-3">
                           <div className="flex flex-wrap gap-2">

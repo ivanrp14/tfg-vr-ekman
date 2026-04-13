@@ -9,6 +9,23 @@ import { useAsyncResource } from "../hooks/useAsyncResource";
 import { formatDateTime, formatScenarioLabel } from "../utils/format";
 import { useMemo } from "react";
 
+function formatQuestionnaireLabel(key: string): string {
+  return key
+    .replace(/_/g, " ")
+    .replace(/\b\w/g, (char) => char.toUpperCase());
+}
+
+function formatQuestionnaireValue(value: unknown): string {
+  if (value == null) return "-";
+  if (typeof value === "string") return value;
+  if (typeof value === "number" || typeof value === "boolean") return String(value);
+  try {
+    return JSON.stringify(value, null, 2);
+  } catch {
+    return String(value);
+  }
+}
+
 export default function SessionDetailPage() {
   const { sessionId } = useParams<{ sessionId: string }>();
   const id = sessionId ?? "";
@@ -35,6 +52,11 @@ export default function SessionDetailPage() {
     } catch {
       return "";
     }
+  }, [questionnaire.data]);
+
+  const qEntries = useMemo(() => {
+    if (!questionnaire.data) return [];
+    return Object.entries(questionnaire.data.responses);
   }, [questionnaire.data]);
 
   if (!id) {
@@ -114,6 +136,62 @@ export default function SessionDetailPage() {
               <pre className="max-h-56 overflow-auto rounded-md bg-slate-950 p-3 text-xs text-slate-400 scrollbar-thin">
                 {qPreview}
               </pre>
+            )}
+          </Card>
+
+          <Card
+            title="Resultats del questionari"
+            subtitle="Vista llegible de les respostes guardades per la sessio"
+          >
+            {questionnaire.loading && (
+              <div className="flex justify-center py-6">
+                <Spinner className="h-6 w-6" />
+              </div>
+            )}
+            <ErrorAlert error={questionnaire.error} onRetry={questionnaire.refetch} />
+            {!questionnaire.loading && questionnaire.data === null && (
+              <p className="text-sm text-slate-500">No s'ha enviat cap questionari per aquesta sessio.</p>
+            )}
+            {questionnaire.data && (
+              <div className="space-y-4">
+                <dl className="grid gap-3 text-sm sm:grid-cols-2">
+                  <div>
+                    <dt className="text-slate-500">Questionari id</dt>
+                    <dd className="font-mono text-xs text-slate-300">{questionnaire.data.id}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-slate-500">Enviat</dt>
+                    <dd className="text-slate-300">{formatDateTime(questionnaire.data.creat_a)}</dd>
+                  </div>
+                </dl>
+
+                {qEntries.length > 0 ? (
+                  <div className="overflow-x-auto scrollbar-thin">
+                    <table className="w-full min-w-[420px] text-left text-sm">
+                      <thead>
+                        <tr className="border-b border-slate-700 text-xs uppercase text-slate-500">
+                          <th className="py-2 pr-3">Camp</th>
+                          <th className="py-2 pr-3">Valor</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {qEntries.map(([key, value]) => (
+                          <tr key={key} className="border-b border-slate-800/80 align-top">
+                            <td className="py-2 pr-3 font-medium text-slate-200">
+                              {formatQuestionnaireLabel(key)}
+                            </td>
+                            <td className="py-2 pr-3 whitespace-pre-wrap text-slate-400">
+                              {formatQuestionnaireValue(value)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <p className="text-sm text-slate-500">El questionari existeix pero no conte camps.</p>
+                )}
+              </div>
             )}
           </Card>
 

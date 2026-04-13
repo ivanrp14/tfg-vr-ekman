@@ -1,7 +1,8 @@
 import uuid
 from datetime import datetime
+from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field, field_serializer, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_serializer
 
 from app.models.enums import EmocioEnum
 
@@ -24,20 +25,9 @@ class SessionCreateResponse(BaseModel):
 
 
 class QuestionnaireIn(BaseModel):
-    """Accepta `responses` (API) o `respostes_json` (Unity existent)."""
+    responses: dict[str, Any]
 
-    responses: dict | None = None
-    respostes_json: dict | None = None
-
-    model_config = ConfigDict(extra="ignore")
-
-    @model_validator(mode="after")
-    def require_payload(self) -> "QuestionnaireIn":
-        data = self.responses if self.responses is not None else self.respostes_json
-        if data is None:
-            raise ValueError("Provide 'responses' or 'respostes_json' object")
-        self.responses = data
-        return self
+    model_config = ConfigDict(extra="forbid")
 
 
 class QuestionnaireOut(BaseModel):
