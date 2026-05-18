@@ -16,7 +16,7 @@ class DateRangeFilter(BaseModel):
 
 class SessionListFilters(ListParams, DateRangeFilter):
     participant_id: uuid.UUID | None = None
-    scenario: str | None = Field(None, description="museu, bosc, tensio or English aliases")
+    scenario: str | None = Field(None, description="museu, tensio, relaxat, ui or English aliases")
 
 
 class ParticipantListFilters(ListParams, DateRangeFilter):

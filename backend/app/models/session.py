@@ -7,7 +7,7 @@ from sqlalchemy.dialects.postgresql import ARRAY, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
-from app.models.enums import EscenariEnum
+from app.models.enums import ScenarioEnum
 
 if TYPE_CHECKING:
     from app.models.participant import Participant
@@ -22,10 +22,10 @@ class Session(Base):
     participant_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("participants.id", ondelete="CASCADE"), nullable=False
     )
-    escenari: Mapped[EscenariEnum] = mapped_column(
-        SAEnum(EscenariEnum, name="escenari_enum", native_enum=True, create_constraint=False),
+    escenari: Mapped[ScenarioEnum] = mapped_column(
+        SAEnum(ScenarioEnum, name="escenari_enum", native_enum=True, create_constraint=False),
         nullable=False,
-        default=EscenariEnum.museu,
+        default=ScenarioEnum.museu,
     )
     ordre_imatges: Mapped[list[uuid.UUID]] = mapped_column(ARRAY(UUID(as_uuid=True)), nullable=False)
     estat: Mapped[str] = mapped_column(String(20), nullable=False, default="activa")

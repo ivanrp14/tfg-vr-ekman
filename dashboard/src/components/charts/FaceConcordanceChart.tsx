@@ -3,7 +3,7 @@ import type { FaceConcordanceRow } from "../../types/api";
 
 export function FaceConcordanceChart({ rows }: { rows: FaceConcordanceRow[] }) {
   const data = rows.map((r) => ({
-    grup: r.encert ? "Encert" : "Error",
+    grup: (r.is_correct ?? r.encert) ? "Encert" : "Error",
     magnitud: r.mean_au_magnitude ?? 0,
     n: r.n_values,
   }));

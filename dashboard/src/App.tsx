@@ -7,7 +7,9 @@ import ExportsPage from "./pages/ExportsPage";
 import ImagesPage from "./pages/ImagesPage";
 import LoginPage from "./pages/LoginPage";
 import OverviewPage from "./pages/OverviewPage";
+import ParticipantCompletionPage from "./pages/ParticipantCompletionPage";
 import ParticipantsPage from "./pages/ParticipantsPage";
+import QuestionnairesPage from "./pages/QuestionnairesPage";
 import SessionDetailPage from "./pages/SessionDetailPage";
 import SessionsPage from "./pages/SessionsPage";
 
@@ -34,10 +36,12 @@ export default function App() {
       <Route element={<PrivateRoute />}>
         <Route element={<ResearchShell />}>
           <Route index element={<OverviewPage />} />
+          <Route path="participants/complete" element={<ParticipantCompletionPage />} />
           <Route path="participants" element={<ParticipantsPage />} />
           <Route path="sessions/:sessionId" element={<SessionDetailPage />} />
           <Route path="sessions" element={<SessionsPage />} />
           <Route path="images" element={<ImagesPage />} />
+          <Route path="questionnaires" element={<QuestionnairesPage />} />
           <Route path="analytics" element={<AnalyticsPage />} />
           <Route path="exports" element={<ExportsPage />} />
         </Route>

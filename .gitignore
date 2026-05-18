@@ -11,6 +11,7 @@ venv/
 node_modules/
 dist/
 .env.local
+dashboard/src/**/*.__new.*
 
 # Docker
 postgres_data/

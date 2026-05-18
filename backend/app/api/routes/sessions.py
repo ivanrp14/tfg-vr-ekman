@@ -39,6 +39,10 @@ async def list_sessions_route(
     date_to: datetime | None = Query(None),
     participant_id: UUID | None = Query(None),
     scenario: str | None = Query(None),
+    registration_status: str | None = Query(
+        None,
+        description="pending/completed. Filters by participant registration data, not by session status.",
+    ),
 ):
     return await session_service.list_sessions(
         db,
@@ -48,6 +52,7 @@ async def list_sessions_route(
         date_to=date_to,
         participant_id=participant_id,
         scenario=scenario,
+        registration_status=registration_status,
     )
 
 

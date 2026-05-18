@@ -14,23 +14,50 @@ export function SummaryCards({
   meanRtMs: number;
 }) {
   const cards = [
-    { label: "Participants (total)", value: String(participants), hint: "Base de dades completa" },
-    { label: "Sessions (filtre)", value: String(sessions), hint: "Segons filtres actius" },
-    { label: "Proves (respostes)", value: String(trials), hint: "Files a respostes" },
-    { label: "Precisió mitjana", value: formatPercent(meanAccuracy), hint: "Columna encert" },
-    { label: "TR mitjà", value: formatMs(meanRtMs), hint: "temps_reaccio_ms" },
+    {
+      label: "Participants",
+      value: String(participants),
+      hint: "Registre disponible a la base de dades",
+      tone: "from-cyan-400/15 via-cyan-400/5 to-transparent border-cyan-400/20",
+    },
+    {
+      label: "Sessions",
+      value: String(sessions),
+      hint: "Coincideixen amb els filtres actius",
+      tone: "from-emerald-400/15 via-emerald-400/5 to-transparent border-emerald-400/20",
+    },
+    {
+      label: "Proves",
+      value: String(trials),
+      hint: "Respostes individuals registrades",
+      tone: "from-amber-400/15 via-amber-400/5 to-transparent border-amber-400/20",
+    },
+    {
+      label: "Precisió mitjana",
+      value: formatPercent(meanAccuracy),
+      hint: "Encert agregat del conjunt actual",
+      tone: "from-sky-400/15 via-sky-400/5 to-transparent border-sky-400/20",
+    },
+    {
+      label: "Temps mitjà",
+      value: formatMs(meanRtMs),
+      hint: "Resposta mitjana per prova",
+      tone: "from-fuchsia-400/15 via-fuchsia-400/5 to-transparent border-fuchsia-400/20",
+    },
   ];
 
   return (
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-      {cards.map((c) => (
+      {cards.map((card) => (
         <div
-          key={c.label}
-          className="rounded-lg border border-slate-700/80 bg-gradient-to-b from-slate-900/80 to-slate-950/80 px-4 py-3"
+          className={`rounded-[1.5rem] border bg-gradient-to-br px-4 py-4 ${card.tone}`}
+          key={card.label}
         >
-          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{c.label}</p>
-          <p className="mt-2 text-2xl font-semibold tabular-nums text-slate-50">{c.value}</p>
-          <p className="mt-1 text-[11px] text-slate-500">{c.hint}</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">
+            {card.label}
+          </p>
+          <p className="mt-4 text-3xl font-semibold tracking-tight text-white">{card.value}</p>
+          <p className="mt-2 text-sm leading-6 text-slate-400">{card.hint}</p>
         </div>
       ))}
     </div>

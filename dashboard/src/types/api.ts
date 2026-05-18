@@ -18,8 +18,15 @@ export interface ParticipantOut {
   edat: number | null;
   genere: string | null;
   origen: string | null;
+  pais: string | null;
+  ciutat: string | null;
+  ambit: string | null;
+  estudis: string | null;
   exp_vr: string | null;
   exp_vr_hores: number | null;
+  ma_dominant: string | null;
+  correccio_visual: string | null;
+  mareig_vr: string | null;
   creat_a: string;
 }
 
@@ -29,6 +36,42 @@ export interface ParticipantListResponse {
   limit: number;
   items: ParticipantOut[];
 }
+
+export interface TrialImageOut {
+  imatge_id: string;
+  emocio: string;
+  url: string;
+}
+
+export interface ParticipantInitialRegisterPayload {
+  codi: string;
+  session_id?: string | null;
+  scenario?: string;
+  notes?: string | null;
+}
+
+export interface ParticipantInitialRegisterResponse {
+  participant: ParticipantOut;
+  session_id: string;
+  imatges: TrialImageOut[];
+}
+
+export type ParticipantUpdatePayload = Partial<
+  Pick<
+    ParticipantOut,
+    | "codi"
+    | "edat"
+    | "genere"
+    | "pais"
+    | "ciutat"
+    | "ambit"
+    | "estudis"
+    | "exp_vr"
+    | "ma_dominant"
+    | "correccio_visual"
+    | "mareig_vr"
+  >
+>;
 
 export interface SessionOut {
   id: string;
@@ -92,9 +135,47 @@ export interface QuestionnaireOut {
 
 export interface QuestionnaireAggregate {
   total_questionnaires: number;
-  with_nivell_ansietat: number;
-  mean_nivell_ansietat: number | null;
   meta: { note?: string };
+}
+
+export interface QuestionnaireOptionDefinition {
+  label: string;
+  value: string;
+  numeric_value: number | null;
+  ordre: number;
+}
+
+export interface QuestionnaireQuestionDefinition {
+  id: string;
+  field: string;
+  title: string;
+  ordre: number;
+  options: QuestionnaireOptionDefinition[];
+}
+
+export interface QuestionnaireDefinition {
+  id: string;
+  questionnaire_id: string;
+  title: string;
+  version: string;
+  scenario: string;
+  mode: string;
+  is_active: boolean;
+  questions: QuestionnaireQuestionDefinition[];
+  created_at: string;
+  updated_at: string;
+}
+
+export type QuestionnaireDefinitionPayload = Omit<
+  QuestionnaireDefinition,
+  "id" | "created_at" | "updated_at"
+>;
+
+export interface QuestionnaireDefinitionListResponse {
+  total: number;
+  skip: number;
+  limit: number;
+  items: QuestionnaireDefinition[];
 }
 
 export interface AnalyticsMetaFilter {
@@ -174,7 +255,8 @@ export interface VsLiteratureOut {
 }
 
 export interface ByScenarioItem {
-  escenari: string;
+  scenario?: string;
+  escenari?: string;
   sessions: number;
   trials: number;
   accuracy: number | null;
@@ -185,56 +267,72 @@ export interface ByScenarioOut {
   meta: AnalyticsMeta;
 }
 
-export interface ScenarioQuestionnaireItem {
-  escenari: string;
-  mean_ansietat: number | null;
-  n: number;
-}
-
-export interface ScenarioQuestionnaireOut {
-  items: ScenarioQuestionnaireItem[];
-  meta: AnalyticsMeta;
-}
-
-export interface QuestionnaireVsResultsRow {
-  session_id: string;
-  escenari: string;
-  ansietat: number | null;
-  session_accuracy: number | null;
-}
-
-export interface QuestionnaireVsResultsOut {
-  sessions: QuestionnaireVsResultsRow[];
-  meta: AnalyticsMeta;
-}
-
-export interface QuestionnaireDistributionBucket {
-  bucket: number;
-  count: number;
-}
-
-export interface QuestionnaireDistributionOut {
-  histogram_ansietat_0_10: QuestionnaireDistributionBucket[];
-  meta: AnalyticsMeta;
-}
-
 export interface FaceConcordanceRow {
-  encert: boolean;
+  is_correct?: boolean;
+  encert?: boolean;
   mean_au_magnitude: number | null;
   n_values: number;
 }
 
 export interface FaceConcordanceOut {
-  by_encert: FaceConcordanceRow[];
+  by_correctness: FaceConcordanceRow[];
+  by_encert?: FaceConcordanceRow[];
   meta: AnalyticsMeta;
 }
 
+export interface ComparisonValue {
+  value: string;
+  sessions: number;
+  participants: number;
+  trials: number;
+  accuracy: number | null;
+  mean_rt_ms: number | null;
+  mean_numeric?: number | null;
+}
+
+export interface QuestionnaireQuestionComparison {
+  key: string;
+  label: string;
+  values: ComparisonValue[];
+}
+
+export interface QuestionnaireComparisonGroup {
+  key: string;
+  questionnaire_id: string | null;
+  version: string | null;
+  scenario: string | null;
+  mode: string | null;
+  title: string | null;
+  sessions: number;
+  participants: number;
+  questions: QuestionnaireQuestionComparison[];
+}
+
+export interface RegistrationComparisonGroup {
+  field: string;
+  label: string;
+  values: ComparisonValue[];
+}
+
+export interface QuestionnaireRegistrationOut {
+  questionnaire_groups: QuestionnaireComparisonGroup[];
+  registration_groups: RegistrationComparisonGroup[];
+  meta: AnalyticsMeta & {
+    questionnaire_grouping?: string;
+    registration_grouping?: string;
+  };
+}
+
 export interface FaceTrackingTrial {
-  ordre: number;
-  imatge_id: string;
-  encert: boolean;
+  trial_order: number;
+  ordre?: number;
+  image_id: string;
+  imatge_id?: string;
+  is_correct: boolean;
+  encert?: boolean;
   face_tracking_json: Record<string, unknown> | null;
-  temps_reaccio_ms: number | null;
+  reaction_time_ms: number | null;
+  temps_reaccio_ms?: number | null;
 }
 
 export interface FaceTrackingBySessionOut {

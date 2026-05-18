@@ -11,14 +11,19 @@ import type {
   ImageOut,
   ImageStatsOut,
   OverviewOut,
+  ParticipantInitialRegisterPayload,
+  ParticipantInitialRegisterResponse,
   ParticipantListResponse,
   ParticipantOut,
+  ParticipantUpdatePayload,
   QuestionnaireAggregate,
-  QuestionnaireDistributionOut,
+  QuestionnaireDefinition,
+  QuestionnaireDefinitionListResponse,
+  QuestionnaireDefinitionPayload,
+  QuestionnaireRegistrationOut,
   QuestionnaireOut,
-  QuestionnaireVsResultsOut,
   ReactionTimesOut,
-  ScenarioQuestionnaireOut,
+  SessionOut,
   SessionDetailOut,
   SessionListResponse,
   TokenPair,
@@ -147,6 +152,21 @@ export async function downloadFullJson(): Promise<void> {
 export const participantsApi = {
   list: (q: string) => apiJson<ParticipantListResponse>(`/participants${q}`),
   get: (id: string) => apiJson<ParticipantOut>(`/participants/${id}`),
+  createInitialRegister: (body: ParticipantInitialRegisterPayload) =>
+    apiJson<ParticipantInitialRegisterResponse>("/participants/initial-register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  getByCode: (codi: string) =>
+    apiJson<ParticipantOut>(`/participants/by-code/${encodeURIComponent(codi)}`),
+  sessions: (id: string) => apiJson<SessionOut[]>(`/participants/${id}/sessions`),
+  update: (id: string, body: ParticipantUpdatePayload) =>
+    apiJson<ParticipantOut>(`/participants/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
 };
 
 export const sessionsApi = {
@@ -174,6 +194,23 @@ export const questionnaireApi = {
   getForSession: (sessionId: string) =>
     apiJson<QuestionnaireOut>(`/sessions/${sessionId}/questionnaire`),
   aggregate: () => apiJson<QuestionnaireAggregate>("/questionnaires/aggregate"),
+  listDefinitions: (q = "") => apiJson<QuestionnaireDefinitionListResponse>(`/questionnaires${q}`),
+  createDefinition: (body: QuestionnaireDefinitionPayload) =>
+    apiJson<QuestionnaireDefinition>("/questionnaires", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  updateDefinition: (id: string, body: QuestionnaireDefinitionPayload) =>
+    apiJson<QuestionnaireDefinition>(`/questionnaires/${id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  activateDefinition: (id: string) =>
+    apiJson<QuestionnaireDefinition>(`/questionnaires/${id}/activate`, {
+      method: "POST",
+    }),
 };
 
 export const analyticsApi = {
@@ -184,12 +221,8 @@ export const analyticsApi = {
   hesitation: (q: string) => apiJson<HesitationOut>(`/analytics/hesitation${q}`),
   vsLiterature: (q: string) => apiJson<VsLiteratureOut>(`/analytics/vs-literature${q}`),
   byScenario: (q: string) => apiJson<ByScenarioOut>(`/analytics/by-scenario${q}`),
-  scenarioVsQuestionnaire: (q: string) =>
-    apiJson<ScenarioQuestionnaireOut>(`/analytics/scenario-vs-questionnaire${q}`),
-  questionnaireVsResults: (q: string) =>
-    apiJson<QuestionnaireVsResultsOut>(`/analytics/questionnaire-vs-results${q}`),
-  questionnaireDistribution: (q: string) =>
-    apiJson<QuestionnaireDistributionOut>(`/analytics/questionnaire-distribution${q}`),
+  questionnaireRegistration: (q: string) =>
+    apiJson<QuestionnaireRegistrationOut>(`/analytics/questionnaire-registration${q}`),
   faceConcordance: (q: string) =>
     apiJson<FaceConcordanceOut>(`/analytics/face-tracking/concordance${q}`),
   faceBySession: (sessionId: string) =>

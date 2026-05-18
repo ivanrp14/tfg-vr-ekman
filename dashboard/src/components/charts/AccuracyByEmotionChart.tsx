@@ -10,10 +10,10 @@ import {
 import type { ByEmotionItem } from "../../types/api";
 
 export function AccuracyByEmotionChart({ items }: { items: ByEmotionItem[] }) {
-  const data = items.map((i) => ({
-    emoció: i.ground_truth,
-    precisió: Number.isFinite(i.accuracy) ? Math.round(i.accuracy * 1000) / 10 : 0,
-    trials: i.trials,
+  const data = items.map((item) => ({
+    emocio: item.ground_truth,
+    precisio: Number.isFinite(item.accuracy) ? Math.round(item.accuracy * 1000) / 10 : 0,
+    trials: item.trials,
   }));
 
   if (!data.length) {
@@ -22,24 +22,24 @@ export function AccuracyByEmotionChart({ items }: { items: ByEmotionItem[] }) {
 
   return (
     <div className="h-72 w-full">
-      <ResponsiveContainer width="100%" height="100%">
+      <ResponsiveContainer height="100%" width="100%">
         <BarChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 8 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
-          <XAxis dataKey="emoció" tick={{ fill: "#94a3b8", fontSize: 11 }} />
+          <CartesianGrid stroke="#334155" strokeDasharray="3 3" />
+          <XAxis dataKey="emocio" tick={{ fill: "#94a3b8", fontSize: 11 }} />
           <YAxis
             domain={[0, 100]}
-            tick={{ fill: "#94a3b8", fontSize: 11 }}
             label={{ value: "% encert", angle: -90, position: "insideLeft", fill: "#64748b" }}
+            tick={{ fill: "#94a3b8", fontSize: 11 }}
           />
           <Tooltip
             contentStyle={{ background: "#0f172a", border: "1px solid #334155", borderRadius: 8 }}
-            labelStyle={{ color: "#e2e8f0" }}
             formatter={(value: number, _name, props) => [
               `${value} %`,
               `Precisió (${props.payload.trials} trials)`,
             ]}
+            labelStyle={{ color: "#e2e8f0" }}
           />
-          <Bar dataKey="precisió" fill="#6366f1" radius={[4, 4, 0, 0]} name="Precisió (%)" />
+          <Bar dataKey="precisio" fill="#6366f1" name="Precisió (%)" radius={[4, 4, 0, 0]} />
         </BarChart>
       </ResponsiveContainer>
     </div>

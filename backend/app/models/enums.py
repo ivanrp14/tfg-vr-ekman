@@ -1,13 +1,14 @@
 from enum import Enum
 
 
-class EscenariEnum(str, Enum):
+class ScenarioEnum(str, Enum):
     museu = "museu"
-    bosc = "bosc"
     tensio = "tensio"
+    relaxat = "relaxat"
+    ui = "ui"
 
 
-class EmocioEnum(str, Enum):
+class EmotionEnum(str, Enum):
     alegria = "alegria"
     tristesa = "tristesa"
     por = "por"
@@ -15,3 +16,7 @@ class EmocioEnum(str, Enum):
     sorpresa = "sorpresa"
     fastig = "fastig"
     neutral = "neutral"
+
+
+EscenariEnum = ScenarioEnum
+EmocioEnum = EmotionEnum

@@ -28,7 +28,7 @@ Monorepo para un **Trabajo Final de Grado (TFG)** en la línea de investigación
 El sistema soporta un protocolo de estudio en el que:
 
 - Los **participantes** se registran de forma anónima o con código de estudio.
-- Cada **sesión** se asocia a un escenario de VR (`museu` / `bosc` / `tensio`, expuestos en API también como `museum` / `forest` / `tension`).
+- Cada **sesión** se asocia a un escenario de VR (`museu` / `tensio` / `relaxat`, expuestos en API también como `museum` / `tension` / `relaxed`).
 - Se presentan **imágenes** con emoción de referencia; las **respuestas** incluyen emoción elegida, tiempo de reacción, trayectoria de mano y JSON opcional de *face tracking*.
 - El campo **`encert`** (acierto) se calcula **en base de datos** (coherencia entre respuesta y emoción correcta de la imagen), no en el cliente.
 - El **dashboard** consume solo **datos agregados** y listados ligeros; no recalcula métricas de estudio pesadas.

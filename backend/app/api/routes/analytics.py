@@ -15,7 +15,7 @@ router = APIRouter(prefix="/analytics", tags=["analytics"])
 def analytics_filters_dep(
     date_from: datetime | None = Query(None),
     date_to: datetime | None = Query(None),
-    scenario: str | None = Query(None, description="museu, bosc, tensio or English aliases"),
+    scenario: str | None = Query(None, description="museu, tensio, relaxat, ui or English aliases"),
     participant_id: UUID | None = Query(None),
 ) -> AnalyticsFilters | None:
     if not any([date_from, date_to, scenario, participant_id]):
@@ -71,24 +71,14 @@ async def analytics_by_scenario(db: DbSession, _user: DashboardUser, f: Filters)
     return await analytics_service.by_scenario(db, f)
 
 
-@router.get("/scenario-vs-questionnaire")
-async def analytics_scenario_q(db: DbSession, _user: DashboardUser, f: Filters):
-    return await analytics_service.scenario_vs_questionnaire(db, f)
-
-
-@router.get("/questionnaire-vs-results")
-async def analytics_q_vs_r(db: DbSession, _user: DashboardUser, f: Filters):
-    return await analytics_service.questionnaire_vs_results(db, f)
-
-
-@router.get("/questionnaire-distribution")
-async def analytics_q_dist(db: DbSession, _user: DashboardUser, f: Filters):
-    return await analytics_service.questionnaire_distribution(db, f)
-
-
 @router.get("/face-tracking/concordance")
 async def analytics_face_conc(db: DbSession, _user: DashboardUser, f: Filters):
     return await analytics_service.face_tracking_concordance(db, f)
+
+
+@router.get("/questionnaire-registration")
+async def analytics_questionnaire_registration(db: DbSession, _user: DashboardUser, f: Filters):
+    return await analytics_service.questionnaire_and_registration(db, f)
 
 
 @router.get("/face-tracking/by-session/{session_id}")

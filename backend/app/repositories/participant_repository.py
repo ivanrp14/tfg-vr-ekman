@@ -25,17 +25,27 @@ async def create(db: AsyncSession, *, data: dict) -> Participant:
     return p
 
 
+async def update(db: AsyncSession, participant: Participant, *, data: dict) -> Participant:
+    for field, value in data.items():
+        setattr(participant, field, value)
+    await db.flush()
+    return participant
+
+
 async def count_filtered(
     db: AsyncSession,
     *,
     date_from: datetime | None,
     date_to: datetime | None,
+    codi: str | None = None,
 ) -> int:
     q = select(func.count()).select_from(Participant)
     if date_from is not None:
         q = q.where(Participant.creat_a >= date_from)
     if date_to is not None:
         q = q.where(Participant.creat_a <= date_to)
+    if codi is not None:
+        q = q.where(Participant.codi == codi)
     r = await db.execute(q)
     return int(r.scalar_one())
 
@@ -47,12 +57,15 @@ async def list_filtered(
     limit: int,
     date_from: datetime | None,
     date_to: datetime | None,
+    codi: str | None = None,
 ) -> list[Participant]:
     q = select(Participant).order_by(Participant.creat_a.desc())
     if date_from is not None:
         q = q.where(Participant.creat_a >= date_from)
     if date_to is not None:
         q = q.where(Participant.creat_a <= date_to)
+    if codi is not None:
+        q = q.where(Participant.codi == codi)
     q = q.offset(skip).limit(limit)
     r = await db.execute(q)
     return list(r.scalars().all())

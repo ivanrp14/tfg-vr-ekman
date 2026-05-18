@@ -9,7 +9,10 @@ from app.models.enums import EmocioEnum
 
 class SessionCreate(BaseModel):
     participant_id: uuid.UUID
-    scenario: str = Field(default="museu", description="museu|bosc|tensio or museum|forest|tension")
+    scenario: str = Field(
+        default="museu",
+        description="museu|tensio|relaxat|ui or museum|tension|relaxed",
+    )
     notes: str | None = None
 
 

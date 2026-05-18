@@ -19,6 +19,33 @@ from app.schemas.session import (
 from app.utils.scenario import parse_scenario, scenario_to_api_slug
 from app.utils.session_status import parse_status_patch, status_to_api
 
+REGISTRATION_STATUS_ALIASES = {
+    "pending": "pending",
+    "pendent": "pending",
+    "needs_registration": "pending",
+    "unregistered": "pending",
+    "completed": "completed",
+    "complete": "completed",
+    "registered": "completed",
+    "registrat": "completed",
+}
+
+
+def parse_registration_status(value: str | None) -> str | None:
+    if value is None:
+        return None
+    clean = value.strip().lower()
+    if not clean:
+        return None
+    parsed = REGISTRATION_STATUS_ALIASES.get(clean)
+    if parsed is None:
+        raise AppError(
+            "INVALID_REGISTRATION_STATUS",
+            "registration_status must be pending or completed.",
+            status_code=400,
+        )
+    return parsed
+
 
 async def create_session(db: AsyncSession, body: SessionCreate) -> SessionCreateResponse:
     settings = get_settings()
@@ -26,35 +53,35 @@ async def create_session(db: AsyncSession, body: SessionCreate) -> SessionCreate
     if not participant:
         raise AppError("PARTICIPANT_NOT_FOUND", "Participant not found", status_code=404)
 
-    escenari = parse_scenario(body.scenario)
-    imatges = await imatge_repository.list_actives(db)
-    if not imatges:
+    scenario_enum = parse_scenario(body.scenario)
+    images = await imatge_repository.list_actives(db)
+    if not images:
         raise AppError(
             "NO_ACTIVE_IMAGES",
             "No active images configured",
             status_code=503,
         )
 
-    ids = [i.id for i in imatges]
+    ids = [image.id for image in images]
     random.shuffle(ids)
 
     sess = await session_repository.create(
         db,
         data={
             "participant_id": body.participant_id,
-            "escenari": escenari,
+            "escenari": scenario_enum,
             "ordre_imatges": ids,
             "estat": "activa",
             "notes": body.notes,
         },
     )
 
-    imatge_by_id = {i.id: i for i in imatges}
+    image_by_id = {image.id: image for image in images}
     base = settings.public_base_url.rstrip("/")
     trial_list = [
         TrialImageOut(
             imatge_id=iid,
-            emocio=imatge_by_id[iid].emocio.value,
+            emocio=image_by_id[iid].emocio.value,
             url=f"{base}/images/{iid}/file",
         )
         for iid in ids
@@ -100,16 +127,19 @@ async def list_sessions(
     date_to,
     participant_id: UUID | None,
     scenario: str | None,
+    registration_status: str | None,
 ) -> SessionListResponse:
     from app.utils.scenario import parse_scenario_optional
 
-    esc = parse_scenario_optional(scenario) if scenario else None
+    parsed_scenario = parse_scenario_optional(scenario) if scenario else None
+    parsed_registration_status = parse_registration_status(registration_status)
     total = await session_repository.count_filtered(
         db,
         participant_id=participant_id,
         date_from=date_from,
         date_to=date_to,
-        escenari=esc,
+        scenario=parsed_scenario,
+        registration_status=parsed_registration_status,
     )
     rows = await session_repository.list_filtered(
         db,
@@ -118,7 +148,8 @@ async def list_sessions(
         participant_id=participant_id,
         date_from=date_from,
         date_to=date_to,
-        escenari=esc,
+        scenario=parsed_scenario,
+        registration_status=parsed_registration_status,
     )
     items = [
         SessionOut(

@@ -1,18 +1,25 @@
-from app.models.enums import EmocioEnum, EscenariEnum
+from app.models.enums import EmotionEnum, ScenarioEnum
 
-EMOCIONS_PERMESSAS = frozenset(e.value for e in EmocioEnum)
-ESCENARIS_PERMESSOS = frozenset(e.value for e in EscenariEnum)
+ALLOWED_EMOTIONS = frozenset(e.value for e in EmotionEnum)
+ALLOWED_SCENARIOS = frozenset(e.value for e in ScenarioEnum)
 
-ESTATS_SESSIO = frozenset({"activa", "completada", "error", "interrompuda"})
+SESSION_STATUS_VALUES = frozenset({"activa", "completada", "error", "interrompuda"})
 
 
-def normalitza_emocio(value: str) -> str:
+def normalize_emotion(value: str) -> str:
     return value.strip().lower()
 
 
-def valida_emocio(value: str) -> EmocioEnum:
-    n = normalitza_emocio(value)
+def validate_emotion(value: str) -> EmotionEnum:
+    normalized = normalize_emotion(value)
     try:
-        return EmocioEnum(n)
+        return EmotionEnum(normalized)
     except ValueError as e:
-        raise ValueError(f"emocio no permesa: {value}") from e
+        raise ValueError(f"emotion not allowed: {value}") from e
+
+
+EMOCIONS_PERMESSAS = ALLOWED_EMOTIONS
+ESCENARIS_PERMESSOS = ALLOWED_SCENARIOS
+ESTATS_SESSIO = SESSION_STATUS_VALUES
+normalitza_emocio = normalize_emotion
+valida_emocio = validate_emotion

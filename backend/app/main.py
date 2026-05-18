@@ -45,7 +45,7 @@ app.add_exception_handler(RequestValidationError, validation_exception_handler)
 # (incl. errores 500) lleven Access-Control-Allow-Origin. Ver FastAPI tutorial CORS.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.cors_origin_list,
+    allow_origins=["*"],#settings.cors_origin_list,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

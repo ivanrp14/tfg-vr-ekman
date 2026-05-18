@@ -11,7 +11,7 @@ from datetime import datetime
 class AnalyticsFilters:
     date_from: datetime | None = None
     date_to: datetime | None = None
-    scenario: str | None = None  # valor enum DB: museu | bosc | tensio
+    scenario: str | None = None  # DB enum values: museu | tensio | relaxat | ui
     participant_id: uuid.UUID | None = None
 
     def active(self) -> bool:

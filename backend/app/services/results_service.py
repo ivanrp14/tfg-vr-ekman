@@ -6,7 +6,7 @@ from app.core.exceptions import AppError
 from app.models.resposta import Resposta
 from app.repositories import resposta_repository, session_repository
 from app.schemas.session import ResultsBulkIn, ResultsSummaryOut, RespostaOut
-from app.utils.emocions import valida_emocio
+from app.utils.emocions import validate_emotion
 
 
 async def bulk_insert_results(db: AsyncSession, session_id: UUID, body: ResultsBulkIn) -> dict:
@@ -57,7 +57,7 @@ async def bulk_insert_results(db: AsyncSession, session_id: UUID, body: ResultsB
                 status_code=400,
             )
         try:
-            emocio_ok = valida_emocio(it.emocio_resposta)
+            response_emotion = validate_emotion(it.emocio_resposta)
         except ValueError as e:
             raise AppError("INVALID_EMOTION", str(e), status_code=400) from e
 
@@ -66,7 +66,7 @@ async def bulk_insert_results(db: AsyncSession, session_id: UUID, body: ResultsB
                 session_id=session_id,
                 imatge_id=it.imatge_id,
                 ordre=ordre,
-                emocio_resposta=emocio_ok,
+                emocio_resposta=response_emotion,
                 temps_reaccio_ms=it.temps_reaccio_ms,
                 trajectoria_ma_json=it.trajectoria_ma,
                 face_tracking_json=it.face_tracking,

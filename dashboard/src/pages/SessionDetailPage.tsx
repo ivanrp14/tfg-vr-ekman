@@ -1,18 +1,16 @@
-import { useParams, Link } from "react-router-dom";
+import { useMemo } from "react";
+import { Link, useParams } from "react-router-dom";
 import { ApiError, analyticsApi, questionnaireApi, sessionsApi } from "../api/client";
-import { Card } from "../components/ui/Card";
+import { EmptyState } from "../components/ui/EmptyState";
 import { ErrorAlert } from "../components/ui/ErrorAlert";
+import { Card } from "../components/ui/Card";
 import { PageHeader } from "../components/ui/PageHeader";
 import { Spinner } from "../components/ui/Spinner";
-import { EmptyState } from "../components/ui/EmptyState";
 import { useAsyncResource } from "../hooks/useAsyncResource";
 import { formatDateTime, formatScenarioLabel } from "../utils/format";
-import { useMemo } from "react";
 
 function formatQuestionnaireLabel(key: string): string {
-  return key
-    .replace(/_/g, " ")
-    .replace(/\b\w/g, (char) => char.toUpperCase());
+  return key.replace(/_/g, " ").replace(/\b\w/g, (char) => char.toUpperCase());
 }
 
 function formatQuestionnaireValue(value: unknown): string {
@@ -60,18 +58,18 @@ export default function SessionDetailPage() {
   }, [questionnaire.data]);
 
   if (!id) {
-    return <EmptyState title="Falta l’identificador de sessió" />;
+    return <EmptyState title="Falta l'identificador de sessió" />;
   }
 
   return (
     <div>
       <PageHeader
-        title="Detall de sessió"
         actions={
-          <Link to="/sessions" className="text-sm text-indigo-400 hover:underline">
-            ← Tornar al llistat
+          <Link className="text-sm text-cyan-300 hover:underline" to="/sessions">
+            Tornar al llistat
           </Link>
         }
+        title="Detall de sessió"
       />
 
       {session.loading && (
@@ -82,16 +80,18 @@ export default function SessionDetailPage() {
       <ErrorAlert error={session.error} onRetry={session.refetch} />
 
       {session.data && !session.loading && (
-        <div className="space-y-4">
+        <div className="mt-5 space-y-4">
           <Card title="Metadades">
             <dl className="grid gap-3 text-sm sm:grid-cols-2">
               <div>
                 <dt className="text-slate-500">Id</dt>
-                <dd className="font-mono text-xs text-slate-300">{session.data.id}</dd>
+                <dd className="break-all font-mono text-xs text-slate-300">{session.data.id}</dd>
               </div>
               <div>
                 <dt className="text-slate-500">Participant</dt>
-                <dd className="font-mono text-xs text-slate-300">{session.data.participant_id}</dd>
+                <dd className="break-all font-mono text-xs text-slate-300">
+                  {session.data.participant_id}
+                </dd>
               </div>
               <div>
                 <dt className="text-slate-500">Escenari</dt>
@@ -107,22 +107,24 @@ export default function SessionDetailPage() {
               </div>
               <div>
                 <dt className="text-slate-500">Fi</dt>
-                <dd className="text-slate-300">{session.data.fi_a ? formatDateTime(session.data.fi_a) : "—"}</dd>
+                <dd className="text-slate-300">
+                  {session.data.fi_a ? formatDateTime(session.data.fi_a) : "-"}
+                </dd>
               </div>
               <div className="sm:col-span-2">
                 <dt className="text-slate-500">Notes</dt>
-                <dd className="text-slate-400">{session.data.notes ?? "—"}</dd>
+                <dd className="text-slate-400">{session.data.notes ?? "-"}</dd>
               </div>
               <div className="sm:col-span-2">
-                <dt className="text-slate-500">Ordre imatges (UUID)</dt>
-                <dd className="max-h-32 overflow-auto font-mono text-[10px] text-slate-500 scrollbar-thin">
+                <dt className="text-slate-500">Ordre d'imatges</dt>
+                <dd className="max-h-32 overflow-auto whitespace-pre-wrap font-mono text-[10px] text-slate-500 scrollbar-thin">
                   {session.data.ordre_imatges.join("\n")}
                 </dd>
               </div>
             </dl>
           </Card>
 
-          <Card title="Qüestionari previ" subtitle="GET /sessions/{id}/questionnaire">
+          <Card title="Qüestionari previ" subtitle="Respostes enviades per a aquesta sessió.">
             {questionnaire.loading && (
               <div className="flex justify-center py-6">
                 <Spinner className="h-6 w-6" />
@@ -130,7 +132,9 @@ export default function SessionDetailPage() {
             )}
             <ErrorAlert error={questionnaire.error} onRetry={questionnaire.refetch} />
             {!questionnaire.loading && questionnaire.data === null && (
-              <p className="text-sm text-slate-500">No s’ha enviat qüestionari per aquesta sessió.</p>
+              <p className="text-sm text-slate-500">
+                No s'ha enviat cap qüestionari per a aquesta sessió.
+              </p>
             )}
             {questionnaire.data && (
               <pre className="max-h-56 overflow-auto rounded-md bg-slate-950 p-3 text-xs text-slate-400 scrollbar-thin">
@@ -139,10 +143,7 @@ export default function SessionDetailPage() {
             )}
           </Card>
 
-          <Card
-            title="Resultats del questionari"
-            subtitle="Vista llegible de les respostes guardades per la sessio"
-          >
+          <Card title="Resultats del qüestionari" subtitle="Vista llegible de les respostes guardades.">
             {questionnaire.loading && (
               <div className="flex justify-center py-6">
                 <Spinner className="h-6 w-6" />
@@ -150,14 +151,18 @@ export default function SessionDetailPage() {
             )}
             <ErrorAlert error={questionnaire.error} onRetry={questionnaire.refetch} />
             {!questionnaire.loading && questionnaire.data === null && (
-              <p className="text-sm text-slate-500">No s'ha enviat cap questionari per aquesta sessio.</p>
+              <p className="text-sm text-slate-500">
+                No s'ha enviat cap qüestionari per a aquesta sessió.
+              </p>
             )}
             {questionnaire.data && (
               <div className="space-y-4">
                 <dl className="grid gap-3 text-sm sm:grid-cols-2">
                   <div>
-                    <dt className="text-slate-500">Questionari id</dt>
-                    <dd className="font-mono text-xs text-slate-300">{questionnaire.data.id}</dd>
+                    <dt className="text-slate-500">Qüestionari id</dt>
+                    <dd className="break-all font-mono text-xs text-slate-300">
+                      {questionnaire.data.id}
+                    </dd>
                   </div>
                   <div>
                     <dt className="text-slate-500">Enviat</dt>
@@ -176,11 +181,11 @@ export default function SessionDetailPage() {
                       </thead>
                       <tbody>
                         {qEntries.map(([key, value]) => (
-                          <tr key={key} className="border-b border-slate-800/80 align-top">
+                          <tr className="border-b border-slate-800/80 align-top" key={key}>
                             <td className="py-2 pr-3 font-medium text-slate-200">
                               {formatQuestionnaireLabel(key)}
                             </td>
-                            <td className="py-2 pr-3 whitespace-pre-wrap text-slate-400">
+                            <td className="whitespace-pre-wrap py-2 pr-3 text-slate-400">
                               {formatQuestionnaireValue(value)}
                             </td>
                           </tr>
@@ -189,13 +194,15 @@ export default function SessionDetailPage() {
                     </table>
                   </div>
                 ) : (
-                  <p className="text-sm text-slate-500">El questionari existeix pero no conte camps.</p>
+                  <p className="text-sm text-slate-500">
+                    El qüestionari existeix però no conté camps.
+                  </p>
                 )}
               </div>
             )}
           </Card>
 
-          <Card title="Face tracking per prova" subtitle={`GET /analytics/face-tracking/by-session/${id}`}>
+          <Card title="Face tracking per prova" subtitle="Lectura tècnica per trial.">
             {face.loading && (
               <div className="flex justify-center py-6">
                 <Spinner className="h-6 w-6" />
@@ -214,20 +221,29 @@ export default function SessionDetailPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {face.data.trials.map((t) => (
-                      <tr key={t.ordre} className="border-b border-slate-800/80">
-                        <td className="py-2 pr-2 tabular-nums">{t.ordre}</td>
-                        <td className="py-2 pr-2">{t.encert ? "Sí" : "No"}</td>
-                        <td className="py-2 pr-2 tabular-nums text-slate-400">{t.temps_reaccio_ms ?? "—"}</td>
-                        <td className="max-w-xs truncate py-2 font-mono text-[10px] text-slate-500">
-                          {t.face_tracking_json ? JSON.stringify(t.face_tracking_json) : "—"}
-                        </td>
-                      </tr>
-                    ))}
+                    {face.data.trials.map((trial) => {
+                      const trialOrder = trial.ordre ?? trial.trial_order;
+                      const reactionTime = trial.temps_reaccio_ms ?? trial.reaction_time_ms;
+                      const isCorrect = trial.encert ?? trial.is_correct;
+                      return (
+                        <tr className="border-b border-slate-800/80" key={trialOrder}>
+                          <td className="py-2 pr-2 tabular-nums">{trialOrder}</td>
+                          <td className="py-2 pr-2">{isCorrect ? "Sí" : "No"}</td>
+                          <td className="py-2 pr-2 tabular-nums text-slate-400">
+                            {reactionTime ?? "-"}
+                          </td>
+                          <td className="max-w-xs truncate py-2 font-mono text-[10px] text-slate-500">
+                            {trial.face_tracking_json ? JSON.stringify(trial.face_tracking_json) : "-"}
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
                 {face.data.trials.length === 0 && (
-                  <p className="py-4 text-center text-sm text-slate-500">Sense trials registrades.</p>
+                  <p className="py-4 text-center text-sm text-slate-500">
+                    Sense trials registrades.
+                  </p>
                 )}
               </div>
             )}
