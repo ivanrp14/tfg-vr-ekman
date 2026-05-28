@@ -84,24 +84,29 @@ async def create_initial_registration(
                 status_code=409,
             )
 
-    participant = await create_participant(
-        db,
-        ParticipantCreate(
-            codi=body.codi,
-            edat=body.edat,
-            genere=body.genere,
-            origen=body.origen,
-            pais=body.pais,
-            ciutat=body.ciutat,
-            ambit=body.ambit,
-            estudis=body.estudis,
-            exp_vr=body.exp_vr,
-            exp_vr_hores=body.exp_vr_hores,
-            ma_dominant=body.ma_dominant,
-            correccio_visual=body.correccio_visual,
-            mareig_vr=body.mareig_vr,
-        ),
-    )
+    codi_clean = body.codi.strip()
+    existing = await participant_repository.get_by_codi(db, codi_clean)
+    if existing:
+        participant = ParticipantOut.model_validate(existing)
+    else:
+        participant = await create_participant(
+            db,
+            ParticipantCreate(
+                codi=body.codi,
+                edat=body.edat,
+                genere=body.genere,
+                origen=body.origen,
+                pais=body.pais,
+                ciutat=body.ciutat,
+                ambit=body.ambit,
+                estudis=body.estudis,
+                exp_vr=body.exp_vr,
+                exp_vr_hores=body.exp_vr_hores,
+                ma_dominant=body.ma_dominant,
+                correccio_visual=body.correccio_visual,
+                mareig_vr=body.mareig_vr,
+            ),
+        )
 
     if session_to_link is not None:
         session_to_link.participant_id = participant.id

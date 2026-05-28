@@ -4,6 +4,7 @@ import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
 import { EmptyState } from "../components/ui/EmptyState";
 import { ErrorAlert } from "../components/ui/ErrorAlert";
+import { SelectField, TextInput } from "../components/ui/Field";
 import { PageHeader } from "../components/ui/PageHeader";
 import { Spinner } from "../components/ui/Spinner";
 import { useAsyncResource } from "../hooks/useAsyncResource";
@@ -15,10 +16,9 @@ import type {
 } from "../types/api";
 import { formatDateTime, formatScenarioLabel } from "../utils/format";
 
-const fieldClassName =
-  "mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 outline-none transition placeholder:text-slate-600 focus:border-cyan-300/60 focus:ring-2 focus:ring-cyan-300/20";
-
-function makeLikertOptions(labels: string[] = ["1", "2", "3", "4", "5"]): QuestionnaireOptionDefinition[] {
+function makeLikertOptions(
+  labels: string[] = ["1", "2", "3", "4", "5"],
+): QuestionnaireOptionDefinition[] {
   return [1, 2, 3, 4, 5].map((value) => ({
     label: labels[value - 1]?.trim() || String(value),
     value: String(value),
@@ -56,7 +56,9 @@ function makeDefaultQuestionnaire(): QuestionnaireDefinitionPayload {
   };
 }
 
-function payloadFromDefinition(definition: QuestionnaireDefinition): QuestionnaireDefinitionPayload {
+function payloadFromDefinition(
+  definition: QuestionnaireDefinition,
+): QuestionnaireDefinitionPayload {
   return {
     questionnaire_id: definition.questionnaire_id,
     title: definition.title,
@@ -87,11 +89,17 @@ function modeForScenario(scenario: string): string {
   return scenario.trim().toLowerCase() === "ui" ? "ui" : "vr";
 }
 
-function getQuestionOptionLabels(question: QuestionnaireQuestionDefinition): string[] {
-  return [1, 2, 3, 4, 5].map((value) => question.options[value - 1]?.label ?? String(value));
+function getQuestionOptionLabels(
+  question: QuestionnaireQuestionDefinition,
+): string[] {
+  return [1, 2, 3, 4, 5].map(
+    (value) => question.options[value - 1]?.label ?? String(value),
+  );
 }
 
-function normalizeQuestions(questions: QuestionnaireQuestionDefinition[]): QuestionnaireQuestionDefinition[] {
+function normalizeQuestions(
+  questions: QuestionnaireQuestionDefinition[],
+): QuestionnaireQuestionDefinition[] {
   const used = new Set<string>();
   return questions.map((question, index) => {
     const order = index + 1;
@@ -115,7 +123,9 @@ function normalizeQuestions(questions: QuestionnaireQuestionDefinition[]): Quest
   });
 }
 
-function trimPayload(form: QuestionnaireDefinitionPayload): QuestionnaireDefinitionPayload {
+function trimPayload(
+  form: QuestionnaireDefinitionPayload,
+): QuestionnaireDefinitionPayload {
   return {
     ...form,
     questionnaire_id: form.questionnaire_id.trim(),
@@ -132,7 +142,9 @@ export default function QuestionnairesPage() {
     questionnaireApi.listDefinitions("?skip=0&limit=100"),
   );
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [form, setForm] = useState<QuestionnaireDefinitionPayload>(() => makeDefaultQuestionnaire());
+  const [form, setForm] = useState<QuestionnaireDefinitionPayload>(() =>
+    makeDefaultQuestionnaire(),
+  );
   const [saving, setSaving] = useState(false);
   const [activatingId, setActivatingId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<ApiError | null>(null);
@@ -141,7 +153,9 @@ export default function QuestionnairesPage() {
 
   useEffect(() => {
     if (initialSelectionDone || editingId || !list.data?.items.length) return;
-    const preferred = list.data.items.find((definition) => definition.is_active) ?? list.data.items[0];
+    const preferred =
+      list.data.items.find((definition) => definition.is_active) ??
+      list.data.items[0];
     setEditingId(preferred.id);
     setForm(payloadFromDefinition(preferred));
     setInitialSelectionDone(true);
@@ -172,7 +186,11 @@ export default function QuestionnairesPage() {
     }));
   }
 
-  function updateOptionLabel(questionIndex: number, optionIndex: number, label: string) {
+  function updateOptionLabel(
+    questionIndex: number,
+    optionIndex: number,
+    label: string,
+  ) {
     setForm((current) => ({
       ...current,
       questions: current.questions.map((question, qIndex) =>
@@ -226,7 +244,9 @@ export default function QuestionnairesPage() {
       setSuccess(editingId ? "Qüestionari actualitzat." : "Qüestionari creat.");
       list.refetch();
     } catch (e) {
-      setActionError(e instanceof ApiError ? e : new ApiError(0, "SAVE_ERROR", String(e)));
+      setActionError(
+        e instanceof ApiError ? e : new ApiError(0, "SAVE_ERROR", String(e)),
+      );
     } finally {
       setSaving(false);
     }
@@ -247,27 +267,32 @@ export default function QuestionnairesPage() {
       );
       list.refetch();
     } catch (e) {
-      setActionError(e instanceof ApiError ? e : new ApiError(0, "ACTIVATE_ERROR", String(e)));
+      setActionError(
+        e instanceof ApiError ? e : new ApiError(0, "ACTIVATE_ERROR", String(e)),
+      );
     } finally {
       setActivatingId(null);
     }
   }
 
   return (
-    <div>
+    <div className="flex flex-col gap-6">
       <PageHeader
         actions={
           <Button onClick={startNew} type="button" variant="secondary">
-            Nou
+            Nou qüestionari
           </Button>
         }
-        description="Edita el qüestionari inicial amb una línia per pregunta i textos de resposta propis per a cada pregunta."
+        description="Edita el qüestionari inicial amb una línia per pregunta i textos de resposta propis."
         eyebrow="Unity VR"
         title="Qüestionaris"
       />
 
-      <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,0.85fr),minmax(0,1.4fr)]">
-        <Card title="Versions" subtitle="Cada escenari i mode pot tenir una versió activa.">
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,0.85fr),minmax(0,1.4fr)]">
+        <Card
+          title="Versions"
+          subtitle="Cada escenari i mode pot tenir una versió activa."
+        >
           {list.loading && (
             <div className="flex justify-center py-8">
               <Spinner />
@@ -278,61 +303,72 @@ export default function QuestionnairesPage() {
           {list.data && !list.loading && (
             <>
               {list.data.items.length === 0 ? (
-                <EmptyState title="Sense qüestionaris" hint="Crea la primera versió des del formulari." />
+                <EmptyState
+                  title="Sense qüestionaris"
+                  hint="Crea la primera versió des del formulari."
+                />
               ) : (
                 <div className="space-y-3">
-                  {list.data.items.map((definition) => (
-                    <div
-                      className={`rounded-lg border p-3 transition ${
-                        editingId === definition.id
-                          ? "border-cyan-300/40 bg-cyan-300/10"
-                          : "border-slate-800 bg-slate-950/40"
-                      }`}
-                      key={definition.id}
-                    >
-                      <div className="flex flex-wrap items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-white">
-                            {definition.title}
-                          </p>
-                          <p className="mt-1 font-mono text-xs text-slate-500">
-                            {definition.questionnaire_id} · v{definition.version}
-                          </p>
+                  {list.data.items.map((definition) => {
+                    const isSelected = editingId === definition.id;
+                    return (
+                      <div
+                        className={`rounded-xl border p-3 transition ${
+                          isSelected
+                            ? "border-ink-soft/40 bg-surface-subtle shadow-card"
+                            : "border-line bg-surface hover:border-line-strong"
+                        }`}
+                        key={definition.id}
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-semibold text-ink">
+                              {definition.title}
+                            </p>
+                            <p className="mt-1 font-mono text-xs text-ink-muted">
+                              {definition.questionnaire_id} · v{definition.version}
+                            </p>
+                          </div>
+                          {definition.is_active && (
+                            <span className="rounded-full border border-emerald-200 bg-emerald-900/70 px-2 py-0.5 text-[11px] font-medium text-emerald-100">
+                              actiu
+                            </span>
+                          )}
                         </div>
-                        {definition.is_active && (
-                          <span className="rounded-full border border-emerald-400/25 bg-emerald-400/10 px-2 py-0.5 text-[11px] font-medium text-emerald-200">
-                            actiu
-                          </span>
-                        )}
-                      </div>
 
-                      <p className="mt-2 text-xs text-slate-500">
-                        {formatScenarioLabel(definition.scenario)} / {definition.mode} ·{" "}
-                        {definition.questions.length} preguntes ·{" "}
-                        {formatDateTime(definition.updated_at)}
-                      </p>
+                        <p className="mt-2 text-xs text-ink-muted">
+                          {formatScenarioLabel(definition.scenario)} /{" "}
+                          {definition.mode} · {definition.questions.length} preguntes ·{" "}
+                          {formatDateTime(definition.updated_at)}
+                        </p>
 
-                      <div className="mt-3 flex flex-wrap gap-2">
-                        <Button
-                          className="px-3 py-1.5 text-xs"
-                          onClick={() => editDefinition(definition)}
-                          type="button"
-                          variant="secondary"
-                        >
-                          Editar
-                        </Button>
-                        <Button
-                          className="px-3 py-1.5 text-xs"
-                          disabled={definition.is_active || activatingId === definition.id}
-                          onClick={() => void activate(definition)}
-                          type="button"
-                          variant="ghost"
-                        >
-                          {activatingId === definition.id ? "Activant..." : "Activar"}
-                        </Button>
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          <Button
+                            onClick={() => editDefinition(definition)}
+                            size="sm"
+                            type="button"
+                            variant="secondary"
+                          >
+                            Editar
+                          </Button>
+                          <Button
+                            disabled={
+                              definition.is_active ||
+                              activatingId === definition.id
+                            }
+                            onClick={() => void activate(definition)}
+                            size="sm"
+                            type="button"
+                            variant="ghost"
+                          >
+                            {activatingId === definition.id
+                              ? "Activant..."
+                              : "Activar"}
+                          </Button>
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </>
@@ -341,92 +377,98 @@ export default function QuestionnairesPage() {
 
         <Card
           actions={
-            <label className="flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-950/70 px-3 py-1.5 text-xs text-slate-300">
+            <label className="flex items-center gap-2 rounded-xl border border-line bg-surface-subtle px-3 py-1.5 text-xs font-medium text-ink-soft">
               <input
                 checked={form.is_active}
-                className="h-4 w-4 rounded border-slate-600 bg-slate-950 text-cyan-400"
+                className="h-4 w-4 rounded border-line-strong text-ink-soft focus:ring-ink/20"
                 onChange={(event) =>
-                  setForm((current) => ({ ...current, is_active: event.target.checked }))
+                  setForm((current) => ({
+                    ...current,
+                    is_active: event.target.checked,
+                  }))
                 }
                 type="checkbox"
               />
               Actiu
             </label>
           }
-          subtitle="Cada pregunta pot tenir els seus propis textos als cinc botons de resposta."
+          subtitle="Cada pregunta pot tenir els seus propis textos als cinc botons."
           title={editingId ? "Editar qüestionari" : "Nou qüestionari"}
         >
           <form className="space-y-5" onSubmit={save}>
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
-              <label className="block text-xs font-medium text-slate-400 xl:col-span-2">
-                Títol
-                <input
-                  className={fieldClassName}
-                  maxLength={255}
-                  onChange={(event) =>
-                    setForm((current) => ({ ...current, title: event.target.value }))
-                  }
-                  required
-                  value={form.title}
-                />
-              </label>
+              <TextInput
+                label="Títol"
+                maxLength={255}
+                onChange={(event) =>
+                  setForm((current) => ({
+                    ...current,
+                    title: event.target.value,
+                  }))
+                }
+                required
+                value={form.title}
+                wrapperClassName="xl:col-span-2"
+              />
 
-              <label className="block text-xs font-medium text-slate-400">
-                Identificador
-                <input
-                  className={fieldClassName}
-                  maxLength={100}
-                  onChange={(event) =>
-                    setForm((current) => ({ ...current, questionnaire_id: event.target.value }))
-                  }
-                  required
-                  value={form.questionnaire_id}
-                />
-              </label>
+              <TextInput
+                label="Identificador"
+                maxLength={100}
+                onChange={(event) =>
+                  setForm((current) => ({
+                    ...current,
+                    questionnaire_id: event.target.value,
+                  }))
+                }
+                required
+                value={form.questionnaire_id}
+              />
 
-              <label className="block text-xs font-medium text-slate-400">
-                Versió
-                <input
-                  className={fieldClassName}
-                  maxLength={50}
-                  onChange={(event) =>
-                    setForm((current) => ({ ...current, version: event.target.value }))
-                  }
-                  required
-                  value={form.version}
-                />
-              </label>
+              <TextInput
+                label="Versió"
+                maxLength={50}
+                onChange={(event) =>
+                  setForm((current) => ({
+                    ...current,
+                    version: event.target.value,
+                  }))
+                }
+                required
+                value={form.version}
+              />
 
-              <label className="block text-xs font-medium text-slate-400">
-                Escenari
-                <select
-                  className={fieldClassName}
-                  onChange={(event) =>
-                    setForm((current) => ({
-                      ...current,
-                      scenario: event.target.value,
-                      mode: modeForScenario(event.target.value),
-                    }))
-                  }
-                  value={form.scenario}
-                >
-                  <option value="museu">Museu</option>
-                  <option value="tensio">Tensió</option>
-                  <option value="relaxat">Relaxat</option>
-                  <option value="ui">UI (sense VR)</option>
-                </select>
-              </label>
+              <SelectField
+                label="Escenari"
+                onChange={(event) =>
+                  setForm((current) => ({
+                    ...current,
+                    scenario: event.target.value,
+                    mode: modeForScenario(event.target.value),
+                  }))
+                }
+                value={form.scenario}
+              >
+                <option value="museu">Museu</option>
+                <option value="tensio">Tensió</option>
+                <option value="relaxat">Relaxat</option>
+                <option value="ui">UI (sense VR)</option>
+              </SelectField>
             </div>
 
             <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="text-sm font-semibold text-white">Preguntes</h2>
-                  <p className="mt-1 text-xs text-slate-500">
-                    Escriu el text de cada pregunta i els textos dels seus botons de resposta.
+                  <h2 className="text-sm font-semibold text-ink">Preguntes</h2>
+                  <p className="mt-1 text-xs text-ink-muted">
+                    Escriu el text de cada pregunta i els textos dels seus botons.
                   </p>
                 </div>
-                <Button className="px-3 py-2 text-xs" onClick={addQuestion} type="button" variant="secondary">
+                <Button
+                  onClick={addQuestion}
+                  size="sm"
+                  type="button"
+                  variant="secondary"
+                >
                   Afegir
                 </Button>
               </div>
@@ -434,29 +476,28 @@ export default function QuestionnairesPage() {
               <div className="space-y-3">
                 {form.questions.map((question, questionIndex) => (
                   <div
-                    className="grid gap-3 rounded-lg border border-slate-800 bg-slate-950/35 p-3 md:grid-cols-[auto,minmax(0,1fr),auto]"
+                    className="grid gap-3 rounded-xl border border-line bg-surface-subtle p-3 md:grid-cols-[auto,minmax(0,1fr),auto]"
                     key={`${question.id}-${questionIndex}`}
                   >
-                    <span className="flex h-10 w-10 items-center justify-center rounded-lg border border-slate-700 bg-slate-950 text-sm font-semibold text-slate-300">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-surface text-sm font-semibold text-ink-soft">
                       {questionIndex + 1}
                     </span>
 
-                    <label className="block text-xs font-medium text-slate-400">
-                      Pregunta
-                      <input
-                        className={fieldClassName}
-                        maxLength={500}
-                        onChange={(event) => updateQuestion(questionIndex, event.target.value)}
-                        required
-                        value={question.title}
-                      />
-                    </label>
+                    <TextInput
+                      label="Pregunta"
+                      maxLength={500}
+                      onChange={(event) =>
+                        updateQuestion(questionIndex, event.target.value)
+                      }
+                      required
+                      value={question.title}
+                    />
 
                     <div className="flex items-end">
                       <Button
-                        className="px-3 py-2 text-xs"
                         disabled={form.questions.length <= 1}
                         onClick={() => removeQuestion(questionIndex)}
+                        size="sm"
                         type="button"
                         variant="danger"
                       >
@@ -465,22 +506,28 @@ export default function QuestionnairesPage() {
                     </div>
 
                     <div className="md:col-span-3">
-                      <p className="text-xs font-medium text-slate-400">Botons d'aquesta pregunta</p>
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-muted">
+                        Botons d'aquesta pregunta
+                      </p>
                       <div className="mt-2 grid gap-3 sm:grid-cols-5">
-                        {getQuestionOptionLabels(question).map((label, optionIndex) => (
-                          <label className="block text-xs font-medium text-slate-500" key={optionIndex}>
-                            Botó {optionIndex + 1}
-                            <input
-                              className={fieldClassName}
+                        {getQuestionOptionLabels(question).map(
+                          (label, optionIndex) => (
+                            <TextInput
+                              key={optionIndex}
+                              label={`Botó ${optionIndex + 1}`}
                               maxLength={100}
                               onChange={(event) =>
-                                updateOptionLabel(questionIndex, optionIndex, event.target.value)
+                                updateOptionLabel(
+                                  questionIndex,
+                                  optionIndex,
+                                  event.target.value,
+                                )
                               }
                               required
                               value={label}
                             />
-                          </label>
-                        ))}
+                          ),
+                        )}
                       </div>
                     </div>
                   </div>
@@ -490,7 +537,7 @@ export default function QuestionnairesPage() {
 
             <ErrorAlert error={actionError} />
             {success && (
-              <div className="rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-100">
+              <div className="rounded-xl border border-emerald-200 bg-emerald-900/70 px-4 py-3 text-sm text-emerald-100">
                 {success}
               </div>
             )}

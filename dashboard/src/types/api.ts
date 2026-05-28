@@ -131,6 +131,7 @@ export interface QuestionnaireOut {
   session_id: string;
   responses: Record<string, unknown>;
   creat_a: string;
+  inherited_from_session_id?: string | null;
 }
 
 export interface QuestionnaireAggregate {
@@ -211,6 +212,35 @@ export interface ByEmotionOut {
   meta: AnalyticsMeta;
 }
 
+export type ValenceBucket = "positive" | "neutral" | "negative";
+
+export interface ValenceBucketStats {
+  count: number;
+  proportion: number;
+}
+
+export interface ValenceBlock {
+  total_responses: number;
+  total_ground_truth: number;
+  response: Record<ValenceBucket, ValenceBucketStats>;
+  ground_truth: Record<ValenceBucket, ValenceBucketStats>;
+  bias: Record<ValenceBucket, number>;
+}
+
+export interface ValenceScenarioRow extends ValenceBlock {
+  scenario: string;
+}
+
+export interface ValenceDistributionOut {
+  global: ValenceBlock;
+  by_scenario: ValenceScenarioRow[];
+  meta: AnalyticsMeta & {
+    mapping?: Record<string, ValenceBucket>;
+    buckets?: ValenceBucket[];
+    definition?: string;
+  };
+}
+
 export interface ConfusionCell {
   ground_truth: string;
   predicted: string;
@@ -218,6 +248,10 @@ export interface ConfusionCell {
 }
 
 export interface ConfusionMatrixOut {
+  emotions: string[];
+  matrix: number[][];
+  per_emotion_accuracy: Record<string, number>;
+  total_trials: number;
   cells: ConfusionCell[];
   meta: AnalyticsMeta;
 }
@@ -238,7 +272,18 @@ export interface HesitationOut {
   hesitant_trials: number;
   total_trials: number;
   hesitation_rate: number;
+  by_emotion?: HesitationByEmotion[];
   meta: AnalyticsMeta & { definition?: string };
+}
+
+export interface HesitationByEmotion {
+  emotion: string;
+  hesitation_rate: number;
+  avg_rt_hesitant_ms: number | null;
+  avg_rt_confident_ms: number | null;
+  accuracy_hesitant: number | null;
+  accuracy_confident: number | null;
+  n: number;
 }
 
 export interface VsLiteratureOut {
@@ -264,6 +309,64 @@ export interface ByScenarioItem {
 
 export interface ByScenarioOut {
   items: ByScenarioItem[];
+  meta: AnalyticsMeta;
+}
+
+export interface LearningCurvePoint {
+  position: number;
+  avg_accuracy: number;
+  std_accuracy: number;
+  avg_rt_ms: number;
+  std_rt_ms: number;
+  n: number;
+  n_sessions: number;
+}
+
+export interface LearningCurveOut {
+  by_trial_position: LearningCurvePoint[];
+  meta: AnalyticsMeta;
+}
+
+export interface ScenarioComparisonItem {
+  scenario: string;
+  n_sessions: number;
+  n_trials: number;
+  avg_accuracy: number | null;
+  std_accuracy: number | null;
+  avg_rt_ms: number | null;
+  std_rt_ms: number | null;
+  per_emotion: Record<string, number>;
+}
+
+export interface AnovaResult {
+  f_statistic: number;
+  p_value: number;
+  significant: boolean;
+}
+
+export interface ScenarioComparisonOut {
+  scenarios: ScenarioComparisonItem[];
+  statistical_tests: {
+    anova_accuracy: AnovaResult | null;
+    anova_rt: AnovaResult | null;
+  };
+  meta: AnalyticsMeta;
+}
+
+export interface ParticipantSegmentRow {
+  group: string;
+  avg_accuracy: number;
+  avg_rt_ms?: number | null;
+  n: number;
+}
+
+export interface VrExperienceSegmentRow extends ParticipantSegmentRow {
+  exp_vr: boolean;
+}
+
+export interface ParticipantSegmentsOut {
+  by_vr_experience: VrExperienceSegmentRow[];
+  by_age_group: ParticipantSegmentRow[];
   meta: AnalyticsMeta;
 }
 
@@ -338,4 +441,58 @@ export interface FaceTrackingTrial {
 export interface FaceTrackingBySessionOut {
   session_id: string;
   trials: FaceTrackingTrial[];
+}
+
+export interface CrossScenarioTrial {
+  session_id: string;
+  scenario: string;
+  inici_a: string | null;
+  ordre: number | null;
+  encert: boolean;
+  emocio_resposta: string;
+  temps_reaccio_ms: number | null;
+}
+
+export interface CrossScenarioPair {
+  participant_id: string;
+  participant_codi: string;
+  image_id: string;
+  image_codi: string;
+  ground_truth: string;
+  trials: CrossScenarioTrial[];
+  same_response_emotion: boolean;
+  same_correctness: boolean;
+  n_scenarios: number;
+  n_appearances: number;
+}
+
+export interface CrossScenarioSummary {
+  pairs: number;
+  participants: number;
+  images: number;
+  consistency_rate: number;
+  accuracy_flip_rate: number;
+}
+
+export interface CrossScenarioByEmotion {
+  emotion: string;
+  pairs: number;
+  consistency_rate: number;
+  accuracy_flip_rate: number;
+}
+
+export interface CrossScenarioByPair {
+  scenario_a: string;
+  scenario_b: string;
+  pairs: number;
+  consistency_rate: number;
+  accuracy_flip_rate: number;
+}
+
+export interface CrossScenarioRepeatsOut {
+  summary: CrossScenarioSummary;
+  by_emotion: CrossScenarioByEmotion[];
+  by_scenario_pair: CrossScenarioByPair[];
+  pairs: CrossScenarioPair[];
+  meta: AnalyticsMeta & { definition?: string; note?: string };
 }

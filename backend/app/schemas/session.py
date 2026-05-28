@@ -38,16 +38,23 @@ class QuestionnaireOut(BaseModel):
     session_id: uuid.UUID
     responses: dict
     creat_a: datetime
+    inherited_from_session_id: uuid.UUID | None = None
 
     model_config = ConfigDict(from_attributes=True)
 
     @classmethod
-    def from_orm(cls, q) -> "QuestionnaireOut":
+    def from_orm(
+        cls,
+        q,
+        *,
+        inherited_from_session_id: uuid.UUID | None = None,
+    ) -> "QuestionnaireOut":
         return cls(
             id=q.id,
             session_id=q.session_id,
             responses=q.respostes_json,
             creat_a=q.creat_a,
+            inherited_from_session_id=inherited_from_session_id,
         )
 
 

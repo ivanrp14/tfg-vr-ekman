@@ -46,7 +46,24 @@ async def analytics_by_emotion(db: DbSession, _user: DashboardUser, f: Filters):
     return await analytics_service.by_emotion(db, f)
 
 
-@router.get("/confusion-matrix")
+@router.get(
+    "/valence-distribution",
+    summary="Distribució per valència",
+    description=(
+        "Compara la proporció de respostes en cada cubell de valència "
+        "(positiva/neutra/negativa) amb la proporció real dels estímuls presentats. "
+        "Inclou el biaix (resposta − ground truth) i el desglossament per escenari."
+    ),
+)
+async def analytics_valence_distribution(db: DbSession, _user: DashboardUser, f: Filters):
+    return await analytics_service.valence_distribution(db, f)
+
+
+@router.get(
+    "/confusion-matrix",
+    summary="Matriu de confusió",
+    description="Retorna una matriu 7x7 de confusió entre emoció real i emoció resposta, amb precisió per emoció.",
+)
 async def analytics_confusion(db: DbSession, _user: DashboardUser, f: Filters):
     return await analytics_service.confusion_matrix(db, f)
 
@@ -56,9 +73,40 @@ async def analytics_reaction_times(db: DbSession, _user: DashboardUser, f: Filte
     return await analytics_service.reaction_times(db, f)
 
 
-@router.get("/hesitation")
+@router.get(
+    "/hesitation",
+    summary="Anàlisi de vacil·lació",
+    description="Calcula la taxa de vacil·lació global i el detall per emoció segons el llindar RT > max(2000ms, p75).",
+)
 async def analytics_hesitation(db: DbSession, _user: DashboardUser, f: Filters):
     return await analytics_service.hesitation(db, f)
+
+
+@router.get(
+    "/learning-curve",
+    summary="Evolució temporal dins de la sessió",
+    description="Agrupa les respostes per posició del trial i calcula precisió, temps de reacció i desviacions estàndard.",
+)
+async def analytics_learning_curve(db: DbSession, _user: DashboardUser, f: Filters):
+    return await analytics_service.learning_curve(db, f)
+
+
+@router.get(
+    "/scenario-comparison",
+    summary="Comparativa estadística entre escenaris",
+    description="Compara precisió i temps de reacció per escenari i inclou ANOVA quan hi ha dades suficients.",
+)
+async def analytics_scenario_comparison(db: DbSession, _user: DashboardUser, f: Filters):
+    return await analytics_service.scenario_comparison(db, f)
+
+
+@router.get(
+    "/participant-segments",
+    summary="Segmentació per perfil de participant",
+    description="Agrupa el rendiment per experiència prèvia en VR i per franja d'edat.",
+)
+async def analytics_participant_segments(db: DbSession, _user: DashboardUser, f: Filters):
+    return await analytics_service.participant_segments(db, f)
 
 
 @router.get("/vs-literature")
@@ -74,6 +122,21 @@ async def analytics_by_scenario(db: DbSession, _user: DashboardUser, f: Filters)
 @router.get("/face-tracking/concordance")
 async def analytics_face_conc(db: DbSession, _user: DashboardUser, f: Filters):
     return await analytics_service.face_tracking_concordance(db, f)
+
+
+@router.get(
+    "/cross-scenario-repeats",
+    summary="Repeticions d'imatges entre escenaris",
+    description=(
+        "Detecta imatges que un mateix participant ha vist en més d'un escenari i "
+        "compara si la resposta i l'encert es mantenen entre entorns. Permet veure "
+        "si el context VR canvia la interpretació d'un mateix estímul."
+    ),
+)
+async def analytics_cross_scenario_repeats(
+    db: DbSession, _user: DashboardUser, f: Filters
+):
+    return await analytics_service.cross_scenario_repeats(db, f)
 
 
 @router.get("/questionnaire-registration")

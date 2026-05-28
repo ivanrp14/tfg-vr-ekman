@@ -45,17 +45,22 @@ export function ErrorAlert({
   if (!error) return null;
 
   const code = error instanceof ApiError ? error.code : "ERROR";
-  const message = error instanceof ApiError ? catalanMessages[error.code] ?? error.message : error.message;
+  const message =
+    error instanceof ApiError
+      ? catalanMessages[error.code] ?? error.message
+      : error.message;
 
   return (
     <div
-      className="rounded-lg border border-rose-500/25 bg-rose-500/10 px-4 py-4 text-sm text-rose-50"
+      className="rounded-xl border border-rose-700 bg-rose-950 px-4 py-3 text-sm text-rose-100"
       role="alert"
     >
-      <p className="font-semibold tracking-wide text-rose-200">{code}</p>
-      <p className="mt-1 leading-6 text-rose-50/90">{message}</p>
+      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-rose-200">
+        {code}
+      </p>
+      <p className="mt-1 leading-6 text-rose-100">{message}</p>
       {onRetry && (
-        <div className="mt-4">
+        <div className="mt-3">
           <Button onClick={onRetry} type="button" variant="secondary">
             Torna-ho a provar
           </Button>

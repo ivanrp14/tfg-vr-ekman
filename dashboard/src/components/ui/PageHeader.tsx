@@ -4,21 +4,32 @@ export function PageHeader({
   title,
   description,
   actions,
-  eyebrow = "Vista",
+  eyebrow,
+  meta,
 }: {
   title: string;
   description?: string;
   actions?: ReactNode;
   eyebrow?: string;
+  meta?: ReactNode;
 }) {
   return (
-    <header className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-800 pb-4">
+    <header className="flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0 max-w-3xl">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-cyan-300">
-          {eyebrow}
-        </p>
-        <h1 className="mt-1 text-2xl font-semibold text-white sm:text-3xl">{title}</h1>
-        {description && <p className="mt-2 text-sm leading-6 text-slate-400">{description}</p>}
+        {eyebrow && (
+          <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-ink-muted">
+            {eyebrow}
+          </p>
+        )}
+        <h1 className="mt-2 font-display text-[34px] font-medium leading-[1.05] tracking-tight text-ink sm:text-[42px]">
+          {title}
+        </h1>
+        {description && (
+          <p className="mt-3 max-w-2xl text-[15px] leading-7 text-ink-muted">
+            {description}
+          </p>
+        )}
+        {meta && <div className="mt-4 flex flex-wrap gap-2">{meta}</div>}
       </div>
       {actions && <div className="shrink-0">{actions}</div>}
     </header>

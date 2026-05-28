@@ -89,29 +89,29 @@ export default function ExportsPage() {
           title="Centre de descàrregues"
         >
           <div className="grid gap-3 md:grid-cols-3">
-            <div className="rounded-[1.25rem] border border-cyan-400/20 bg-cyan-400/10 p-4">
-              <p className="text-xs font-semibold uppercase tracking-[0.22em] text-cyan-100/80">
+            <div className="rounded-2xl border border-line bg-surface-subtle p-4">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-ink-muted">
                 CSV filtrats
               </p>
-              <p className="mt-3 text-sm leading-6 text-cyan-50">
+              <p className="mt-3 text-sm leading-6 text-ink-soft">
                 Ideals per revisar una cohort concreta sense arrossegar soroll extra.
               </p>
             </div>
-            <div className="rounded-[1.25rem] border border-slate-800 bg-slate-950/35 p-4">
-              <p className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">
+            <div className="rounded-2xl border border-line bg-surface-subtle p-4">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-ink-muted">
                 Filtres actius
               </p>
-              <p className="mt-3 text-sm leading-6 text-slate-300">
+              <p className="mt-3 text-sm leading-6 text-ink-soft">
                 {filterLabels.length > 0
                   ? `${filterLabels.length} aplicats sobre sessions, analítiques i exportacions.`
                   : "No hi ha filtres aplicats ara mateix."}
               </p>
             </div>
-            <div className="rounded-[1.25rem] border border-amber-400/20 bg-amber-400/8 p-4">
-              <p className="text-xs font-semibold uppercase tracking-[0.22em] text-amber-100/80">
+            <div className="rounded-2xl border border-amber-200 bg-amber-900/70 p-4">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-amber-100/90">
                 Export complet
               </p>
-              <p className="mt-3 text-sm leading-6 text-amber-50/90">
+              <p className="mt-3 text-sm leading-6 text-amber-100">
                 Millor per a lliuraments finals, còpies de seguretat o anàlisis globals.
               </p>
             </div>
@@ -132,14 +132,14 @@ export default function ExportsPage() {
             {filterLabels.length > 0 ? (
               filterLabels.map((label) => (
                 <span
-                  className="rounded-full border border-slate-700 bg-slate-950/70 px-3 py-1 text-xs text-slate-300"
+                  className="inline-flex items-center rounded-full border border-line bg-surface-subtle px-3 py-1 text-xs font-medium text-ink-soft"
                   key={label}
                 >
                   {label}
                 </span>
               ))
             ) : (
-              <span className="rounded-full border border-slate-800 bg-slate-950/50 px-3 py-1 text-xs text-slate-500">
+              <span className="inline-flex items-center rounded-full border border-dashed border-line-strong bg-surface-subtle px-3 py-1 text-xs text-ink-muted">
                 Sense filtres actius
               </span>
             )}
@@ -148,12 +148,14 @@ export default function ExportsPage() {
           <div className="space-y-3">
             {csvExports.map((item) => (
               <div
-                className="flex flex-col gap-3 rounded-[1.25rem] border border-slate-800 bg-slate-950/35 p-4 md:flex-row md:items-center md:justify-between"
+                className="flex flex-col gap-3 rounded-2xl border border-line bg-surface-subtle p-4 md:flex-row md:items-center md:justify-between"
                 key={item.id}
               >
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-white">{item.label}</p>
-                  <p className="mt-1 text-sm leading-6 text-slate-400">{item.description}</p>
+                  <p className="text-sm font-semibold text-ink">{item.label}</p>
+                  <p className="mt-1 text-sm leading-6 text-ink-muted">
+                    {item.description}
+                  </p>
                 </div>
                 <Button
                   className="md:shrink-0"
@@ -173,7 +175,7 @@ export default function ExportsPage() {
           subtitle="Aquest endpoint ignora filtres i retorna el dataset complet."
           title="Dataset complet"
         >
-          <div className="rounded-[1.25rem] border border-amber-400/20 bg-amber-400/8 p-4">
+          <div className="rounded-2xl border border-amber-200 bg-amber-900/70 p-4">
             <p className="text-sm leading-6 text-amber-100">
               Pot trigar més i generar un fitxer pesat. Fes-lo servir quan necessitis el conjunt
               complet per a l'anàlisi fora del panell.
@@ -190,7 +192,7 @@ export default function ExportsPage() {
             {busy === "full" ? "Preparant..." : "Descarregar export-full.json"}
           </Button>
 
-          <p className="mt-4 text-sm leading-6 text-slate-400">
+          <p className="mt-4 text-sm leading-6 text-ink-muted">
             Si només necessites revisar una cohort concreta, és millor fer servir primer els CSV
             filtrats per treballar amb menys soroll.
           </p>

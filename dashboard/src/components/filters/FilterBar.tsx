@@ -1,6 +1,7 @@
 import { useResearchFilters } from "../../hooks/FilterContext";
 import { formatScenarioLabel } from "../../utils/format";
 import { Button } from "../ui/Button";
+import { SelectField, TextInput } from "../ui/Field";
 
 const scenarioOptions = [
   { value: "", label: "Tots" },
@@ -9,9 +10,6 @@ const scenarioOptions = [
   { value: "tension", label: "Tensió" },
   { value: "ui", label: "UI (sense VR)" },
 ];
-
-const fieldClassName =
-  "mt-1 h-10 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 text-sm text-slate-100 outline-none transition placeholder:text-slate-600 focus:border-cyan-300/50 focus:ring-2 focus:ring-cyan-300/20";
 
 export function FilterBar({
   showParticipant = true,
@@ -27,66 +25,61 @@ export function FilterBar({
   const activeFilters = [
     filters.dateFrom ? `des de ${filters.dateFrom}` : null,
     filters.dateTo ? `fins a ${filters.dateTo}` : null,
-    showScenario && filters.scenario ? formatScenarioLabel(filters.scenario) : null,
-    showParticipant && filters.participantId ? `participant ${filters.participantId}` : null,
+    showScenario && filters.scenario
+      ? formatScenarioLabel(filters.scenario)
+      : null,
+    showParticipant && filters.participantId
+      ? `participant ${filters.participantId}`
+      : null,
   ].filter(Boolean) as string[];
 
   return (
     <section
-      className={`rounded-lg border border-slate-800 bg-slate-900/55 ${
+      className={`rounded-2xl border border-line bg-surface shadow-card ${
         compact ? "p-3" : "p-4"
       }`}
     >
       <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-          <label className="text-xs font-medium text-slate-400">
-            Data inicial
-            <input
-              className={fieldClassName}
-              onChange={(e) => setFilters({ dateFrom: e.target.value })}
-              type="date"
-              value={filters.dateFrom}
-            />
-          </label>
+          <TextInput
+            label="Data inicial"
+            onChange={(event) => setFilters({ dateFrom: event.target.value })}
+            type="date"
+            value={filters.dateFrom}
+          />
 
-          <label className="text-xs font-medium text-slate-400">
-            Data final
-            <input
-              className={fieldClassName}
-              onChange={(e) => setFilters({ dateTo: e.target.value })}
-              type="date"
-              value={filters.dateTo}
-            />
-          </label>
+          <TextInput
+            label="Data final"
+            onChange={(event) => setFilters({ dateTo: event.target.value })}
+            type="date"
+            value={filters.dateTo}
+          />
 
           {showScenario && (
-            <label className="text-xs font-medium text-slate-400">
-              Escenari
-              <select
-                className={fieldClassName}
-                onChange={(e) => setFilters({ scenario: e.target.value })}
-                value={filters.scenario}
-              >
-                {scenarioOptions.map((option) => (
-                  <option key={option.value || "all"} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <SelectField
+              label="Escenari"
+              onChange={(event) => setFilters({ scenario: event.target.value })}
+              value={filters.scenario}
+            >
+              {scenarioOptions.map((option) => (
+                <option key={option.value || "all"} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </SelectField>
           )}
 
           {showParticipant && (
-            <label className="text-xs font-medium text-slate-400">
-              Participant
-              <input
-                className={`${fieldClassName} font-mono`}
-                onChange={(e) => setFilters({ participantId: e.target.value })}
-                placeholder="UUID"
-                type="text"
-                value={filters.participantId}
-              />
-            </label>
+            <TextInput
+              autoComplete="off"
+              className="font-mono"
+              label="Participant"
+              onChange={(event) =>
+                setFilters({ participantId: event.target.value })
+              }
+              placeholder="Codi o UUID"
+              value={filters.participantId}
+            />
           )}
         </div>
 
@@ -102,7 +95,7 @@ export function FilterBar({
       </div>
 
       {activeFilters.length > 0 && (
-        <p className="mt-3 truncate text-xs text-slate-500">
+        <p className="mt-3 truncate text-xs text-ink-muted">
           Filtres actius: {activeFilters.join(" · ")}
         </p>
       )}

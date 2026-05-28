@@ -10,6 +10,7 @@
 } from "recharts";
 import type { ByScenarioItem } from "../../types/api";
 import { formatScenarioLabel } from "../../utils/format";
+import { axisTick, chartTheme, tooltipContentStyle, tooltipLabelStyle } from "./chartTheme";
 
 export function ScenarioAccuracyChart({ items }: { items: ByScenarioItem[] }) {
   const data = items.map((i) => ({
@@ -21,27 +22,28 @@ export function ScenarioAccuracyChart({ items }: { items: ByScenarioItem[] }) {
   }));
 
   if (!data.length) {
-    return <p className="text-center text-sm text-slate-500">Sense sessions per escenari.</p>;
+    return <p className="text-center text-sm text-ink-muted">Sense sessions per escenari.</p>;
   }
 
   return (
     <div className="h-72 w-full">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ top: 8, right: 8, left: 8, bottom: 8 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
-          <XAxis dataKey="scenario" tick={{ fill: "#94a3b8", fontSize: 11 }} />
-          <YAxis yAxisId="left" domain={[0, 100]} tick={{ fill: "#94a3b8", fontSize: 11 }} />
-          <YAxis yAxisId="right" orientation="right" tick={{ fill: "#94a3b8", fontSize: 11 }} />
+          <CartesianGrid strokeDasharray="3 3" stroke={chartTheme.grid} />
+          <XAxis dataKey="scenario" tick={axisTick} stroke={chartTheme.grid} />
+          <YAxis yAxisId="left" domain={[0, 100]} tick={axisTick} stroke={chartTheme.grid} />
+          <YAxis yAxisId="right" orientation="right" tick={axisTick} stroke={chartTheme.grid} />
           <Tooltip
-            contentStyle={{ background: "#0f172a", border: "1px solid #334155", borderRadius: 8 }}
+            contentStyle={tooltipContentStyle}
+            labelStyle={tooltipLabelStyle}
             formatter={(v: number, name: string) => {
               if (name === "precisio") return [`${v} %`, "Precisió"];
               return [v, name];
             }}
           />
-          <Legend />
-          <Bar yAxisId="left" dataKey="precisio" fill="#34d399" name="Precisió (%)" radius={[4, 4, 0, 0]} />
-          <Bar yAxisId="right" dataKey="trials" fill="#64748b" name="Trials" radius={[4, 4, 0, 0]} />
+          <Legend wrapperStyle={{ paddingTop: 8, color: chartTheme.tooltipText }} />
+          <Bar yAxisId="left" dataKey="precisio" fill={chartTheme.positive} name="Precisió (%)" radius={[6, 6, 0, 0]} />
+          <Bar yAxisId="right" dataKey="trials" fill={chartTheme.accent} name="Trials" radius={[6, 6, 0, 0]} />
         </BarChart>
       </ResponsiveContainer>
     </div>

@@ -1,3 +1,4 @@
+import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { sessionsApi } from "../api/client";
@@ -8,23 +9,23 @@ import { EmptyState } from "../components/ui/EmptyState";
 import { ErrorAlert } from "../components/ui/ErrorAlert";
 import { PageHeader } from "../components/ui/PageHeader";
 import { Spinner } from "../components/ui/Spinner";
+import { StatusPill } from "../components/ui/StatusPill";
 import { useResearchFilters } from "../hooks/FilterContext";
 import { useAsyncResource } from "../hooks/useAsyncResource";
 import { formatDateTime, formatScenarioLabel } from "../utils/format";
 import { buildSessionListQuery } from "../utils/queryParams";
 
-function getStatusClassName(status: string) {
-  const value = status.toLowerCase();
-
-  if (value.includes("complete") || value.includes("done") || value.includes("final")) {
-    return "border-emerald-400/20 bg-emerald-400/10 text-emerald-200";
-  }
-
-  if (value.includes("cancel") || value.includes("error") || value.includes("fail")) {
-    return "border-rose-400/20 bg-rose-400/10 text-rose-200";
-  }
-
-  return "border-amber-400/20 bg-amber-400/10 text-amber-200";
+function statusToTone(
+  status: string,
+): "success" | "warning" | "danger" | "info" {
+  const v = status.toLowerCase();
+  if (v.includes("complete") || v.includes("done") || v.includes("final"))
+    return "success";
+  if (v.includes("cancel") || v.includes("error") || v.includes("fail"))
+    return "danger";
+  if (v.includes("progress") || v.includes("active") || v.includes("running"))
+    return "info";
+  return "warning";
 }
 
 export default function SessionsPage() {
@@ -70,7 +71,7 @@ export default function SessionsPage() {
         <div className="mt-5">
           <Card
             actions={
-              <span className="rounded-full border border-slate-700 bg-slate-950 px-3 py-1 text-xs text-slate-300">
+              <span className="inline-flex items-center rounded-full border border-line bg-surface-subtle px-3 py-1 text-xs font-medium text-ink-soft">
                 Pàgina {Math.floor(skip / limit) + 1}
               </span>
             }
@@ -87,43 +88,42 @@ export default function SessionsPage() {
                 <div className="overflow-x-auto scrollbar-thin">
                   <table className="w-full min-w-[760px] text-left text-sm">
                     <thead>
-                      <tr className="border-b border-slate-800 text-xs uppercase tracking-[0.12em] text-slate-500">
-                        <th className="py-3 pr-3">Inici</th>
-                        <th className="py-3 pr-3">Escenari</th>
-                        <th className="py-3 pr-3">Estat</th>
-                        <th className="py-3 pr-3">Respostes</th>
-                        <th className="py-3 pr-3 font-mono text-[11px]">Participant</th>
-                        <th className="py-3 text-right">Acció</th>
+                      <tr className="border-b border-line text-[11px] uppercase tracking-[0.16em] text-ink-muted">
+                        <th className="py-3 pr-3 font-semibold">Inici</th>
+                        <th className="py-3 pr-3 font-semibold">Escenari</th>
+                        <th className="py-3 pr-3 font-semibold">Estat</th>
+                        <th className="py-3 pr-3 font-semibold">Respostes</th>
+                        <th className="py-3 pr-3 font-semibold">Participant</th>
+                        <th className="py-3 text-right font-semibold">Acció</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-800/80">
+                    <tbody className="divide-y divide-line/70">
                       {resource.data.items.map((session) => (
-                        <tr className="transition hover:bg-slate-950/40" key={session.id}>
-                          <td className="py-3 pr-3 text-slate-300">
+                        <tr className="transition hover:bg-surface-subtle" key={session.id}>
+                          <td className="py-3 pr-3 text-ink-soft">
                             {formatDateTime(session.inici_a)}
                           </td>
-                          <td className="py-3 pr-3 text-slate-300">
+                          <td className="py-3 pr-3 text-ink-soft">
                             {formatScenarioLabel(session.scenario)}
                           </td>
                           <td className="py-3 pr-3">
-                            <span
-                              className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-medium ${getStatusClassName(session.status)}`}
-                            >
+                            <StatusPill tone={statusToTone(session.status)}>
                               {session.status}
-                            </span>
+                            </StatusPill>
                           </td>
-                          <td className="py-3 pr-3 tabular-nums text-slate-400">
+                          <td className="py-3 pr-3 tabular-nums text-ink-muted">
                             {session.n_respostes}
                           </td>
-                          <td className="max-w-[12rem] truncate py-3 pr-3 font-mono text-[11px] text-slate-500">
+                          <td className="max-w-[12rem] truncate py-3 pr-3 font-mono text-[11px] text-ink-muted">
                             {session.participant_id}
                           </td>
                           <td className="py-3 text-right">
                             <Link
-                              className="inline-flex rounded-lg border border-cyan-300/20 bg-cyan-300/10 px-3 py-1 text-xs font-medium text-cyan-100 transition hover:bg-cyan-300/20"
+                              className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-ink-soft transition hover:border-ink-soft/30 hover:bg-surface-subtle"
                               to={`/sessions/${session.id}`}
                             >
                               Detall
+                              <ArrowRight className="h-3 w-3" strokeWidth={2.5} />
                             </Link>
                           </td>
                         </tr>
@@ -135,6 +135,7 @@ export default function SessionsPage() {
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                   <Button
                     disabled={skip <= 0}
+                    icon={ChevronLeft}
                     onClick={() => setSkip((value) => Math.max(0, value - limit))}
                     type="button"
                     variant="secondary"
@@ -142,13 +143,16 @@ export default function SessionsPage() {
                     Anterior
                   </Button>
 
-                  <span className="text-sm text-slate-500">
-                    {skip + 1} - {Math.min(skip + limit, resource.data.total)} de{" "}
-                    {resource.data.total}
+                  <span className="text-sm text-ink-muted">
+                    <span className="font-mono text-ink">
+                      {skip + 1}–{Math.min(skip + limit, resource.data.total)}
+                    </span>{" "}
+                    de {resource.data.total}
                   </span>
 
                   <Button
                     disabled={skip + limit >= resource.data.total}
+                    iconRight={ChevronRight}
                     onClick={() => setSkip((value) => value + limit)}
                     type="button"
                     variant="secondary"

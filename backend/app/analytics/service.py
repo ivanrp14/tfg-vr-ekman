@@ -5,12 +5,26 @@ Analítiques agregades (SQL). Filtres opcionals via JOIN a `sessions`.
 from __future__ import annotations
 
 import uuid
+import math
 from typing import Any
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.analytics.filters import AnalyticsFilters, respostes_from_filtered_sessions, session_where_sql
+
+EMOTIONS = ["alegria", "tristesa", "por", "enfado", "sorpresa", "fastig", "neutral"]
+
+VALENCE_MAP: dict[str, str] = {
+    "alegria": "positive",
+    "sorpresa": "positive",
+    "neutral": "neutral",
+    "tristesa": "negative",
+    "por": "negative",
+    "fastig": "negative",
+    "enfado": "negative",
+}
+VALENCE_BUCKETS: tuple[str, ...] = ("positive", "neutral", "negative")
 
 LITERATURE_SNAPSHOT: dict[str, Any] = {
     "ekman_friesen_1971": {
@@ -55,7 +69,11 @@ async def overview(db: AsyncSession, f: AnalyticsFilters | None = None) -> dict[
 
     sess_q = "SELECT COUNT(*)::bigint FROM sessions s WHERE 1=1" + sw
     sessions = (await db.execute(text(sess_q), sb)).scalar_one()
-    participants = (await db.execute(text("SELECT COUNT(*)::bigint FROM participants"))).scalar_one()
+    if f and f.active():
+        participants_q = "SELECT COUNT(DISTINCT s.participant_id)::bigint FROM sessions s WHERE 1=1" + sw
+        participants = (await db.execute(text(participants_q), sb)).scalar_one()
+    else:
+        participants = (await db.execute(text("SELECT COUNT(*)::bigint FROM participants"))).scalar_one()
 
     return {
         "participants": int(participants),
@@ -68,13 +86,16 @@ async def overview(db: AsyncSession, f: AnalyticsFilters | None = None) -> dict[
 
 
 async def by_emotion(db: AsyncSession, f: AnalyticsFilters | None = None) -> dict[str, Any]:
-    rf, bind = respostes_from_filtered_sessions(f)
-    sql = f"""
+    sw, bind = session_where_sql("s", f) if f and f.active() else ("", {})
+    sql = """
         SELECT i.emocio::text AS ground_truth, COUNT(*)::bigint AS trials,
                AVG(CASE WHEN r.encert THEN 1.0 ELSE 0.0 END)::float AS accuracy,
                AVG(r.temps_reaccio_ms)::float AS mean_rt_ms
-        {rf}
+        FROM respostes r
+        JOIN sessions s ON s.id = r.session_id
         JOIN imatges i ON i.id = r.imatge_id
+        WHERE 1=1
+        """ + sw + """
         GROUP BY i.emocio ORDER BY i.emocio
         """
     r = await db.execute(text(sql), bind)
@@ -82,26 +103,174 @@ async def by_emotion(db: AsyncSession, f: AnalyticsFilters | None = None) -> dic
 
 
 async def confusion_matrix(db: AsyncSession, f: AnalyticsFilters | None = None) -> dict[str, Any]:
-    rf, bind = respostes_from_filtered_sessions(f)
-    sql = f"""
-        SELECT i.emocio::text AS ground_truth, r.emocio_resposta::text AS predicted,
+    sw, bind = session_where_sql("s", f) if f and f.active() else ("", {})
+    sql = """
+        SELECT i.emocio::text AS real_emotion, r.emocio_resposta::text AS predicted_emotion,
                COUNT(*)::bigint AS count
-        {rf}
+        FROM respostes r
+        JOIN sessions s ON s.id = r.session_id
         JOIN imatges i ON i.id = r.imatge_id
+        WHERE 1=1
+        """ + sw + """
         GROUP BY i.emocio, r.emocio_resposta ORDER BY i.emocio, r.emocio_resposta
         """
     r = await db.execute(text(sql), bind)
-    return {"cells": [dict(x) for x in r.mappings().all()], "meta": _meta_filters(f)}
+    counts: dict[tuple[str, str], int] = {}
+    for row in r.mappings().all():
+        real = str(row["real_emotion"])
+        predicted = str(row["predicted_emotion"])
+        if real in EMOTIONS and predicted in EMOTIONS:
+            counts[(real, predicted)] = int(row["count"] or 0)
+
+    matrix = [[counts.get((real, predicted), 0) for predicted in EMOTIONS] for real in EMOTIONS]
+    per_emotion_accuracy: dict[str, float] = {}
+    total_trials = 0
+    for idx, emotion in enumerate(EMOTIONS):
+        row_total = sum(matrix[idx])
+        total_trials += row_total
+        per_emotion_accuracy[emotion] = (matrix[idx][idx] / row_total) if row_total else 0.0
+
+    cells = [
+        {"ground_truth": real, "predicted": predicted, "count": matrix[row_idx][col_idx]}
+        for row_idx, real in enumerate(EMOTIONS)
+        for col_idx, predicted in enumerate(EMOTIONS)
+        if matrix[row_idx][col_idx] > 0
+    ]
+    return {
+        "emotions": EMOTIONS,
+        "matrix": matrix,
+        "per_emotion_accuracy": per_emotion_accuracy,
+        "total_trials": total_trials,
+        "cells": cells,
+        "meta": _meta_filters(f),
+    }
+
+
+def _empty_valence_counts() -> dict[str, int]:
+    return {bucket: 0 for bucket in VALENCE_BUCKETS}
+
+
+def _valence_stats(counts: dict[str, int]) -> dict[str, dict[str, float]]:
+    total = sum(counts.values())
+    out: dict[str, dict[str, float]] = {}
+    for bucket in VALENCE_BUCKETS:
+        c = int(counts.get(bucket, 0))
+        proportion = (c / total) if total else 0.0
+        out[bucket] = {"count": c, "proportion": float(proportion)}
+    return out
+
+
+def _valence_bias(
+    response: dict[str, dict[str, float]],
+    ground_truth: dict[str, dict[str, float]],
+) -> dict[str, float]:
+    return {
+        bucket: float(response[bucket]["proportion"] - ground_truth[bucket]["proportion"])
+        for bucket in VALENCE_BUCKETS
+    }
+
+
+def _build_valence_block(
+    response_counts: dict[str, int],
+    ground_truth_counts: dict[str, int],
+) -> dict[str, Any]:
+    response = _valence_stats(response_counts)
+    ground_truth = _valence_stats(ground_truth_counts)
+    return {
+        "total_responses": int(sum(response_counts.values())),
+        "total_ground_truth": int(sum(ground_truth_counts.values())),
+        "response": response,
+        "ground_truth": ground_truth,
+        "bias": _valence_bias(response, ground_truth),
+    }
+
+
+async def valence_distribution(
+    db: AsyncSession, f: AnalyticsFilters | None = None
+) -> dict[str, Any]:
+    """
+    Distribució per valència de les respostes del participant vs. els estímuls
+    presentats. Reporta proporció per cubell i biaix (resposta − ground truth).
+    """
+    sw, bind = session_where_sql("s", f) if f and f.active() else ("", {})
+    sql = """
+        SELECT
+          s.escenari::text AS scenario,
+          i.emocio::text AS ground_truth,
+          r.emocio_resposta::text AS predicted,
+          COUNT(*)::bigint AS count
+        FROM respostes r
+        JOIN sessions s ON s.id = r.session_id
+        JOIN imatges i ON i.id = r.imatge_id
+        WHERE 1=1
+        """ + sw + """
+        GROUP BY s.escenari, i.emocio, r.emocio_resposta
+    """
+
+    rows = (await db.execute(text(sql), bind)).mappings().all()
+
+    global_response = _empty_valence_counts()
+    global_ground_truth = _empty_valence_counts()
+    per_scenario: dict[str, dict[str, dict[str, int]]] = {}
+
+    for row in rows:
+        scenario = str(row["scenario"])
+        ground_truth = str(row["ground_truth"])
+        predicted = str(row["predicted"])
+        count = int(row["count"] or 0)
+        if count <= 0:
+            continue
+
+        gt_bucket = VALENCE_MAP.get(ground_truth)
+        pred_bucket = VALENCE_MAP.get(predicted)
+
+        scenario_block = per_scenario.setdefault(
+            scenario,
+            {"response": _empty_valence_counts(), "ground_truth": _empty_valence_counts()},
+        )
+
+        if gt_bucket is not None:
+            global_ground_truth[gt_bucket] += count
+            scenario_block["ground_truth"][gt_bucket] += count
+        if pred_bucket is not None:
+            global_response[pred_bucket] += count
+            scenario_block["response"][pred_bucket] += count
+
+    by_scenario = [
+        {
+            "scenario": scenario,
+            **_build_valence_block(blocks["response"], blocks["ground_truth"]),
+        }
+        for scenario, blocks in sorted(per_scenario.items())
+    ]
+
+    return {
+        "global": _build_valence_block(global_response, global_ground_truth),
+        "by_scenario": by_scenario,
+        "meta": {
+            **_meta_filters(f),
+            "mapping": dict(VALENCE_MAP),
+            "buckets": list(VALENCE_BUCKETS),
+            "definition": (
+                "Proporció de respostes per cubell de valència (positiva/neutra/negativa) "
+                "comparada amb la valència real dels estímuls presentats. "
+                "Biaix = proporció resposta − proporció ground truth."
+            ),
+        },
+    }
 
 
 async def reaction_times(db: AsyncSession, f: AnalyticsFilters | None = None) -> dict[str, Any]:
-    rf, bind = respostes_from_filtered_sessions(f)
-    sql = f"""
+    sw, bind = session_where_sql("s", f) if f and f.active() else ("", {})
+    sql = """
         SELECT i.emocio::text AS ground_truth, COUNT(*)::bigint AS n,
                percentile_cont(0.5) WITHIN GROUP (ORDER BY r.temps_reaccio_ms)::float AS p50_ms,
                percentile_cont(0.9) WITHIN GROUP (ORDER BY r.temps_reaccio_ms)::float AS p90_ms
-        {rf}
+        FROM respostes r
+        JOIN sessions s ON s.id = r.session_id
         JOIN imatges i ON i.id = r.imatge_id
+        WHERE 1=1
+        """ + sw + """
         GROUP BY i.emocio ORDER BY i.emocio
         """
     r = await db.execute(text(sql), bind)
@@ -109,36 +278,76 @@ async def reaction_times(db: AsyncSession, f: AnalyticsFilters | None = None) ->
 
 
 async def hesitation(db: AsyncSession, f: AnalyticsFilters | None = None) -> dict[str, Any]:
-    if f and f.active():
-        sw, bind = session_where_sql("s", f)
-        sql = """
-            WITH fr AS (
-              SELECT r.temps_reaccio_ms FROM respostes r
-              JOIN sessions s ON s.id = r.session_id WHERE 1=1
-              """ + sw + """
-            ),
-            g AS (SELECT percentile_cont(0.75) WITHIN GROUP (ORDER BY temps_reaccio_ms) AS p75 FROM fr)
-            SELECT
-              COUNT(*) FILTER (WHERE fr.temps_reaccio_ms > GREATEST(2000, g.p75))::bigint AS hesitant_trials,
-              COUNT(*)::bigint AS total_trials
-            FROM fr CROSS JOIN g
-            """
-    else:
-        sql = """
-            WITH g AS (
-              SELECT percentile_cont(0.75) WITHIN GROUP (ORDER BY temps_reaccio_ms) AS p75 FROM respostes
-            )
-            SELECT
-              COUNT(*) FILTER (WHERE r.temps_reaccio_ms > GREATEST(2000, (SELECT p75 FROM g)))::bigint AS hesitant_trials,
-              COUNT(*)::bigint AS total_trials
-            FROM respostes r, g
-            """
-        bind = {}
-    row = (await db.execute(text(sql), bind if f and f.active() else {})).mappings().first()
+    sw, bind = session_where_sql("s", f) if f and f.active() else ("", {})
+    base_cte = """
+        WITH fr AS (
+          SELECT
+            r.temps_reaccio_ms,
+            r.encert,
+            i.emocio::text AS emotion
+          FROM respostes r
+          JOIN sessions s ON s.id = r.session_id
+          JOIN imatges i ON i.id = r.imatge_id
+          WHERE 1=1
+          """ + sw + """
+        ),
+        threshold AS (
+          SELECT percentile_cont(0.75) WITHIN GROUP (ORDER BY temps_reaccio_ms) AS p75 FROM fr
+        ),
+        marked AS (
+          SELECT
+            fr.*,
+            CASE
+              WHEN threshold.p75 IS NULL THEN false
+              ELSE fr.temps_reaccio_ms > GREATEST(2000, threshold.p75)
+            END AS hesitant
+          FROM fr CROSS JOIN threshold
+        )
+    """
+    summary_sql = base_cte + """
+        SELECT
+          COUNT(*) FILTER (WHERE hesitant)::bigint AS hesitant_trials,
+          COUNT(*)::bigint AS total_trials
+        FROM marked
+    """
+    row = (await db.execute(text(summary_sql), bind)).mappings().first()
     d = dict(row or {"hesitant_trials": 0, "total_trials": 0})
     total = int(d.get("total_trials") or 0)
     hes = int(d.get("hesitant_trials") or 0)
     d["hesitation_rate"] = (hes / total) if total else 0.0
+    by_emotion_sql = base_cte + """
+        SELECT
+          emotion,
+          COUNT(*) FILTER (WHERE hesitant)::float / NULLIF(COUNT(*), 0) AS hesitation_rate,
+          AVG(temps_reaccio_ms) FILTER (WHERE hesitant)::float AS avg_rt_hesitant_ms,
+          AVG(temps_reaccio_ms) FILTER (WHERE NOT hesitant)::float AS avg_rt_confident_ms,
+          AVG(CASE WHEN encert THEN 1.0 ELSE 0.0 END) FILTER (WHERE hesitant)::float AS accuracy_hesitant,
+          AVG(CASE WHEN encert THEN 1.0 ELSE 0.0 END) FILTER (WHERE NOT hesitant)::float AS accuracy_confident,
+          COUNT(*)::bigint AS n
+        FROM marked
+        GROUP BY emotion
+        ORDER BY emotion
+    """
+    d["by_emotion"] = [
+        {
+            "emotion": row["emotion"],
+            "hesitation_rate": float(row["hesitation_rate"] or 0),
+            "avg_rt_hesitant_ms": (
+                float(row["avg_rt_hesitant_ms"]) if row["avg_rt_hesitant_ms"] is not None else None
+            ),
+            "avg_rt_confident_ms": (
+                float(row["avg_rt_confident_ms"]) if row["avg_rt_confident_ms"] is not None else None
+            ),
+            "accuracy_hesitant": (
+                float(row["accuracy_hesitant"]) if row["accuracy_hesitant"] is not None else None
+            ),
+            "accuracy_confident": (
+                float(row["accuracy_confident"]) if row["accuracy_confident"] is not None else None
+            ),
+            "n": int(row["n"] or 0),
+        }
+        for row in (await db.execute(text(by_emotion_sql), bind)).mappings().all()
+    ]
     d["meta"] = {**_meta_filters(f), "definition": "RT > max(2000ms, p75 cohort)"}
     return d
 
@@ -167,6 +376,233 @@ async def by_scenario(db: AsyncSession, f: AnalyticsFilters | None = None) -> di
         """
     r = await db.execute(text(sql), bind)
     return {"items": [dict(x) for x in r.mappings().all()], "meta": _meta_filters(f)}
+
+
+async def learning_curve(db: AsyncSession, f: AnalyticsFilters | None = None) -> dict[str, Any]:
+    sw, bind = session_where_sql("s", f) if f and f.active() else ("", {})
+    sql = """
+        SELECT
+          r.ordre::int AS position,
+          AVG(CASE WHEN r.encert THEN 1.0 ELSE 0.0 END)::float AS avg_accuracy,
+          STDDEV_SAMP(CASE WHEN r.encert THEN 1.0 ELSE 0.0 END)::float AS std_accuracy,
+          AVG(r.temps_reaccio_ms)::float AS avg_rt_ms,
+          STDDEV_SAMP(r.temps_reaccio_ms)::float AS std_rt_ms,
+          COUNT(*)::bigint AS n,
+          COUNT(DISTINCT s.id)::bigint AS n_sessions
+        FROM respostes r
+        JOIN sessions s ON s.id = r.session_id
+        WHERE 1=1
+        """ + sw + """
+        GROUP BY r.ordre
+        ORDER BY r.ordre
+    """
+    rows = []
+    for row in (await db.execute(text(sql), bind)).mappings().all():
+        rows.append(
+            {
+                "position": int(row["position"]),
+                "avg_accuracy": float(row["avg_accuracy"] or 0),
+                "std_accuracy": float(row["std_accuracy"] or 0),
+                "avg_rt_ms": float(row["avg_rt_ms"] or 0),
+                "std_rt_ms": float(row["std_rt_ms"] or 0),
+                "n": int(row["n"] or 0),
+                "n_sessions": int(row["n_sessions"] or 0),
+            }
+        )
+    return {"by_trial_position": rows, "meta": _meta_filters(f)}
+
+
+def _anova(groups: list[list[float]]) -> dict[str, Any] | None:
+    valid_groups = [[v for v in group if v is not None] for group in groups]
+    if len(valid_groups) < 2 or any(len(group) < 3 for group in valid_groups):
+        return None
+    try:
+        from scipy.stats import f_oneway
+    except ImportError:
+        return None
+
+    result = f_oneway(*valid_groups)
+    if not math.isfinite(float(result.statistic)) or not math.isfinite(float(result.pvalue)):
+        return None
+    p_value = float(result.pvalue)
+    return {
+        "f_statistic": float(result.statistic),
+        "p_value": p_value,
+        "significant": p_value < 0.05,
+    }
+
+
+async def scenario_comparison(db: AsyncSession, f: AnalyticsFilters | None = None) -> dict[str, Any]:
+    sw, bind = session_where_sql("s", f) if f and f.active() else ("", {})
+    per_session_sql = """
+        SELECT
+          s.id::text AS session_id,
+          s.escenari::text AS scenario,
+          AVG(CASE WHEN r.encert THEN 1.0 ELSE 0.0 END)::float AS session_accuracy,
+          AVG(r.temps_reaccio_ms)::float AS session_rt_ms,
+          COUNT(r.id)::bigint AS n_trials
+        FROM sessions s
+        JOIN respostes r ON r.session_id = s.id
+        WHERE 1=1
+        """ + sw + """
+        GROUP BY s.id, s.escenari
+    """
+    session_rows = [dict(row) for row in (await db.execute(text(per_session_sql), bind)).mappings().all()]
+
+    grouped: dict[str, dict[str, Any]] = {}
+    accuracy_groups: dict[str, list[float]] = {}
+    rt_groups: dict[str, list[float]] = {}
+    for row in session_rows:
+        scenario = str(row["scenario"])
+        grouped.setdefault(
+            scenario,
+            {
+                "scenario": scenario,
+                "n_sessions": 0,
+                "n_trials": 0,
+                "accuracies": [],
+                "rts": [],
+                "per_emotion": {emotion: 0.0 for emotion in EMOTIONS},
+            },
+        )
+        g = grouped[scenario]
+        g["n_sessions"] += 1
+        g["n_trials"] += int(row["n_trials"] or 0)
+        if row["session_accuracy"] is not None:
+            value = float(row["session_accuracy"])
+            g["accuracies"].append(value)
+            accuracy_groups.setdefault(scenario, []).append(value)
+        if row["session_rt_ms"] is not None:
+            value = float(row["session_rt_ms"])
+            g["rts"].append(value)
+            rt_groups.setdefault(scenario, []).append(value)
+
+    per_emotion_sql = """
+        SELECT
+          s.escenari::text AS scenario,
+          i.emocio::text AS emotion,
+          AVG(CASE WHEN r.encert THEN 1.0 ELSE 0.0 END)::float AS accuracy
+        FROM sessions s
+        JOIN respostes r ON r.session_id = s.id
+        JOIN imatges i ON i.id = r.imatge_id
+        WHERE 1=1
+        """ + sw + """
+        GROUP BY s.escenari, i.emocio
+    """
+    for row in (await db.execute(text(per_emotion_sql), bind)).mappings().all():
+        scenario = str(row["scenario"])
+        emotion = str(row["emotion"])
+        if scenario in grouped and emotion in EMOTIONS:
+            grouped[scenario]["per_emotion"][emotion] = float(row["accuracy"] or 0)
+
+    def mean(values: list[float]) -> float | None:
+        return (sum(values) / len(values)) if values else None
+
+    def std(values: list[float]) -> float | None:
+        if len(values) < 2:
+            return None
+        avg = sum(values) / len(values)
+        return (sum((value - avg) ** 2 for value in values) / (len(values) - 1)) ** 0.5
+
+    scenarios = []
+    for scenario in sorted(grouped):
+        g = grouped[scenario]
+        scenarios.append(
+            {
+                "scenario": scenario,
+                "n_sessions": int(g["n_sessions"]),
+                "n_trials": int(g["n_trials"]),
+                "avg_accuracy": mean(g["accuracies"]),
+                "std_accuracy": std(g["accuracies"]),
+                "avg_rt_ms": mean(g["rts"]),
+                "std_rt_ms": std(g["rts"]),
+                "per_emotion": g["per_emotion"],
+            }
+        )
+
+    return {
+        "scenarios": scenarios,
+        "statistical_tests": {
+            "anova_accuracy": _anova(list(accuracy_groups.values())),
+            "anova_rt": _anova(list(rt_groups.values())),
+        },
+        "meta": _meta_filters(f),
+    }
+
+
+async def participant_segments(db: AsyncSession, f: AnalyticsFilters | None = None) -> dict[str, Any]:
+    sw, bind = session_where_sql("s", f) if f and f.active() else ("", {})
+    vr_sql = """
+        SELECT
+          CASE
+            WHEN p.exp_vr IN ('una_mica', 'em_defenso', 'molta', 'expert') THEN true
+            ELSE false
+          END AS exp_vr,
+          CASE
+            WHEN p.exp_vr IN ('una_mica', 'em_defenso', 'molta', 'expert') THEN 'Amb experiència'
+            ELSE 'Sense experiència'
+          END AS group_label,
+          COUNT(DISTINCT p.id)::bigint AS n,
+          AVG(CASE WHEN r.encert THEN 1.0 ELSE 0.0 END)::float AS avg_accuracy,
+          AVG(r.temps_reaccio_ms)::float AS avg_rt_ms
+        FROM sessions s
+        JOIN participants p ON p.id = s.participant_id
+        JOIN respostes r ON r.session_id = s.id
+        WHERE 1=1
+        """ + sw + """
+        GROUP BY exp_vr, group_label
+        ORDER BY exp_vr
+    """
+    by_vr_experience = [
+        {
+            "group": row["group_label"],
+            "exp_vr": bool(row["exp_vr"]),
+            "avg_accuracy": float(row["avg_accuracy"] or 0),
+            "avg_rt_ms": float(row["avg_rt_ms"] or 0),
+            "n": int(row["n"] or 0),
+        }
+        for row in (await db.execute(text(vr_sql), bind)).mappings().all()
+    ]
+
+    age_sql = """
+        SELECT
+          CASE
+            WHEN p.edat IS NULL THEN 'Sense valor'
+            WHEN p.edat < 26 THEN '18-25'
+            WHEN p.edat BETWEEN 26 AND 35 THEN '26-35'
+            ELSE '36+'
+          END AS group_label,
+          CASE
+            WHEN p.edat IS NULL THEN 4
+            WHEN p.edat < 26 THEN 1
+            WHEN p.edat BETWEEN 26 AND 35 THEN 2
+            ELSE 3
+          END AS order_key,
+          COUNT(DISTINCT p.id)::bigint AS n,
+          AVG(CASE WHEN r.encert THEN 1.0 ELSE 0.0 END)::float AS avg_accuracy,
+          AVG(r.temps_reaccio_ms)::float AS avg_rt_ms
+        FROM sessions s
+        JOIN participants p ON p.id = s.participant_id
+        JOIN respostes r ON r.session_id = s.id
+        WHERE 1=1
+        """ + sw + """
+        GROUP BY group_label, order_key
+        ORDER BY order_key
+    """
+    by_age_group = [
+        {
+            "group": row["group_label"],
+            "avg_accuracy": float(row["avg_accuracy"] or 0),
+            "avg_rt_ms": float(row["avg_rt_ms"] or 0),
+            "n": int(row["n"] or 0),
+        }
+        for row in (await db.execute(text(age_sql), bind)).mappings().all()
+    ]
+    return {
+        "by_vr_experience": by_vr_experience,
+        "by_age_group": by_age_group,
+        "meta": _meta_filters(f),
+    }
 
 
 async def face_tracking_concordance(db: AsyncSession, f: AnalyticsFilters | None = None) -> dict[str, Any]:
@@ -202,6 +638,218 @@ async def face_tracking_concordance(db: AsyncSession, f: AnalyticsFilters | None
         "by_correctness": rows,
         "by_encert": rows,
         "meta": {**_meta_filters(f), "definition": "mitjana valors numèrics JSON face tracking"},
+    }
+
+
+async def cross_scenario_repeats(
+    db: AsyncSession, f: AnalyticsFilters | None = None
+) -> dict[str, Any]:
+    """
+    Detecta imatges que un mateix participant ha vist en ≥2 escenaris diferents
+    i compara la resposta entre escenaris (control intra-subjecte).
+
+    - Per cada parell (participant, imatge) amb repetició:
+        · llista de trials per escenari (encert, emoció resposta, RT, ordre)
+        · `same_response_emotion`: ha respost la mateixa emoció a totes les
+          aparicions?
+        · `same_correctness`: ha encertat (o fallat) a totes per igual?
+    - Agregats globals + per emoció + per parell d'escenaris.
+
+    Si el filtre actiu ja restringeix a un sol escenari, la consulta no pot
+    creuar entorns; es retorna estructura buida amb una nota informativa.
+    """
+    note: str | None = None
+    if f is not None and f.scenario is not None:
+        note = (
+            "El filtre d'escenari està actiu: aquesta vista necessita ≥2 escenaris "
+            "per al mateix participant. Esborra el filtre d'escenari per veure repeticions."
+        )
+
+    sw, bind = session_where_sql("s", f) if f and f.active() else ("", {})
+
+    sql = f"""
+        WITH per_trial AS (
+          SELECT
+            s.participant_id,
+            r.imatge_id,
+            s.id AS session_id,
+            s.escenari::text AS scenario,
+            s.inici_a,
+            r.ordre,
+            r.encert,
+            r.emocio_resposta::text AS emocio_resposta,
+            r.temps_reaccio_ms,
+            i.emocio::text AS ground_truth,
+            i.codi AS image_codi,
+            p.codi AS participant_codi
+          FROM respostes r
+          JOIN sessions s ON s.id = r.session_id
+          JOIN imatges i ON i.id = r.imatge_id
+          JOIN participants p ON p.id = s.participant_id
+          WHERE 1=1
+          {sw}
+        ),
+        repeats AS (
+          SELECT participant_id, imatge_id
+          FROM per_trial
+          GROUP BY participant_id, imatge_id
+          HAVING COUNT(DISTINCT scenario) >= 2
+        )
+        SELECT pt.*
+        FROM per_trial pt
+        JOIN repeats rp
+          ON rp.participant_id = pt.participant_id
+         AND rp.imatge_id = pt.imatge_id
+        ORDER BY pt.participant_id, pt.imatge_id, pt.inici_a, pt.ordre
+    """
+
+    rows = (await db.execute(text(sql), bind)).mappings().all() if note is None else []
+
+    # Agrupació: { (participant_id, imatge_id) -> {info, trials: []} }
+    pair_index: dict[tuple[str, str], dict[str, Any]] = {}
+    for row in rows:
+        key = (str(row["participant_id"]), str(row["imatge_id"]))
+        pair = pair_index.get(key)
+        if pair is None:
+            pair = {
+                "participant_id": str(row["participant_id"]),
+                "participant_codi": row["participant_codi"],
+                "image_id": str(row["imatge_id"]),
+                "image_codi": row["image_codi"],
+                "ground_truth": row["ground_truth"],
+                "trials": [],
+            }
+            pair_index[key] = pair
+        pair["trials"].append(
+            {
+                "session_id": str(row["session_id"]),
+                "scenario": row["scenario"],
+                "inici_a": row["inici_a"].isoformat() if row["inici_a"] else None,
+                "ordre": int(row["ordre"]) if row["ordre"] is not None else None,
+                "encert": bool(row["encert"]),
+                "emocio_resposta": row["emocio_resposta"],
+                "temps_reaccio_ms": (
+                    int(row["temps_reaccio_ms"])
+                    if row["temps_reaccio_ms"] is not None
+                    else None
+                ),
+            }
+        )
+
+    pairs: list[dict[str, Any]] = []
+    consistent_response = 0
+    consistent_correctness = 0
+    accuracy_flip = 0  # encerta en un escenari i falla en un altre
+    per_emotion_counts: dict[str, dict[str, int]] = {}
+    per_scenario_pair: dict[tuple[str, str], dict[str, int]] = {}
+
+    for pair in pair_index.values():
+        trials = pair["trials"]
+        responses = {trial["emocio_resposta"] for trial in trials}
+        corrects = {trial["encert"] for trial in trials}
+        pair["same_response_emotion"] = len(responses) == 1
+        pair["same_correctness"] = len(corrects) == 1
+        pair["n_scenarios"] = len({trial["scenario"] for trial in trials})
+        pair["n_appearances"] = len(trials)
+
+        if pair["same_response_emotion"]:
+            consistent_response += 1
+        if pair["same_correctness"]:
+            consistent_correctness += 1
+        else:
+            accuracy_flip += 1
+
+        gt = pair["ground_truth"]
+        bucket = per_emotion_counts.setdefault(
+            gt,
+            {"pairs": 0, "consistent_response": 0, "accuracy_flip": 0},
+        )
+        bucket["pairs"] += 1
+        if pair["same_response_emotion"]:
+            bucket["consistent_response"] += 1
+        if not pair["same_correctness"]:
+            bucket["accuracy_flip"] += 1
+
+        scenarios_sorted = sorted({trial["scenario"] for trial in trials})
+        for i in range(len(scenarios_sorted)):
+            for j in range(i + 1, len(scenarios_sorted)):
+                pair_key = (scenarios_sorted[i], scenarios_sorted[j])
+                sb = per_scenario_pair.setdefault(
+                    pair_key,
+                    {"pairs": 0, "consistent_response": 0, "accuracy_flip": 0},
+                )
+                sb["pairs"] += 1
+                trials_a = [t for t in trials if t["scenario"] == scenarios_sorted[i]]
+                trials_b = [t for t in trials if t["scenario"] == scenarios_sorted[j]]
+                resp_a = {t["emocio_resposta"] for t in trials_a}
+                resp_b = {t["emocio_resposta"] for t in trials_b}
+                if resp_a == resp_b and len(resp_a) == 1:
+                    sb["consistent_response"] += 1
+                corr_a = {t["encert"] for t in trials_a}
+                corr_b = {t["encert"] for t in trials_b}
+                if corr_a != corr_b:
+                    sb["accuracy_flip"] += 1
+
+        pairs.append(pair)
+
+    total_pairs = len(pairs)
+    consistency_rate = consistent_response / total_pairs if total_pairs else 0.0
+    flip_rate = accuracy_flip / total_pairs if total_pairs else 0.0
+
+    emotion_breakdown = [
+        {
+            "emotion": emotion,
+            "pairs": stats["pairs"],
+            "consistency_rate": (
+                stats["consistent_response"] / stats["pairs"] if stats["pairs"] else 0.0
+            ),
+            "accuracy_flip_rate": (
+                stats["accuracy_flip"] / stats["pairs"] if stats["pairs"] else 0.0
+            ),
+        }
+        for emotion, stats in sorted(per_emotion_counts.items())
+    ]
+
+    scenario_pair_breakdown = [
+        {
+            "scenario_a": pair_key[0],
+            "scenario_b": pair_key[1],
+            "pairs": stats["pairs"],
+            "consistency_rate": (
+                stats["consistent_response"] / stats["pairs"] if stats["pairs"] else 0.0
+            ),
+            "accuracy_flip_rate": (
+                stats["accuracy_flip"] / stats["pairs"] if stats["pairs"] else 0.0
+            ),
+        }
+        for pair_key, stats in sorted(per_scenario_pair.items())
+    ]
+
+    n_participants = len({pair["participant_id"] for pair in pairs})
+    n_images = len({pair["image_id"] for pair in pairs})
+
+    meta = {
+        **_meta_filters(f),
+        "definition": (
+            "Imatges que un mateix participant ha vist en ≥2 escenaris. Comparem "
+            "si la resposta i l'encert es mantenen estables entre entorns."
+        ),
+    }
+    if note:
+        meta["note"] = note
+
+    return {
+        "summary": {
+            "pairs": total_pairs,
+            "participants": n_participants,
+            "images": n_images,
+            "consistency_rate": float(consistency_rate),
+            "accuracy_flip_rate": float(flip_rate),
+        },
+        "by_emotion": emotion_breakdown,
+        "by_scenario_pair": scenario_pair_breakdown,
+        "pairs": pairs,
+        "meta": meta,
     }
 
 
@@ -348,10 +996,12 @@ QUESTIONNAIRE_GROUP_SQL = """
                       AND flat.key NOT IN (
                         'answers',
                         '_questionnaire',
+                        'definition_id',
                         'questionnaire_id',
                         'version',
                         'scenario',
-                        'mode'
+                        'mode',
+                        'title'
                       )
                   ) AS keys
                   WHERE keys.key_name IS NOT NULL
@@ -410,10 +1060,12 @@ QUESTIONNAIRE_GROUP_SQL = """
         AND flat.key NOT IN (
           'answers',
           '_questionnaire',
+          'definition_id',
           'questionnaire_id',
           'version',
           'scenario',
-          'mode'
+          'mode',
+          'title'
         )
         AND jsonb_typeof(flat.value) IN ('string', 'number', 'boolean')
     ),

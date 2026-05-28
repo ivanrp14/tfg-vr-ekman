@@ -4,13 +4,16 @@ import type {
   ByEmotionOut,
   ByScenarioOut,
   ConfusionMatrixOut,
+  CrossScenarioRepeatsOut,
   FaceConcordanceOut,
   FaceTrackingBySessionOut,
   HesitationOut,
   ImageListResponse,
   ImageOut,
   ImageStatsOut,
+  LearningCurveOut,
   OverviewOut,
+  ParticipantSegmentsOut,
   ParticipantInitialRegisterPayload,
   ParticipantInitialRegisterResponse,
   ParticipantListResponse,
@@ -23,10 +26,12 @@ import type {
   QuestionnaireRegistrationOut,
   QuestionnaireOut,
   ReactionTimesOut,
+  ScenarioComparisonOut,
   SessionOut,
   SessionDetailOut,
   SessionListResponse,
   TokenPair,
+  ValenceDistributionOut,
   VsLiteratureOut,
 } from "../types/api";
 
@@ -216,9 +221,16 @@ export const questionnaireApi = {
 export const analyticsApi = {
   overview: (q: string) => apiJson<OverviewOut>(`/analytics/overview${q}`),
   byEmotion: (q: string) => apiJson<ByEmotionOut>(`/analytics/by-emotion${q}`),
+  valenceDistribution: (q: string) =>
+    apiJson<ValenceDistributionOut>(`/analytics/valence-distribution${q}`),
   confusion: (q: string) => apiJson<ConfusionMatrixOut>(`/analytics/confusion-matrix${q}`),
   reactionTimes: (q: string) => apiJson<ReactionTimesOut>(`/analytics/reaction-times${q}`),
   hesitation: (q: string) => apiJson<HesitationOut>(`/analytics/hesitation${q}`),
+  learningCurve: (q: string) => apiJson<LearningCurveOut>(`/analytics/learning-curve${q}`),
+  scenarioComparison: (q: string) =>
+    apiJson<ScenarioComparisonOut>(`/analytics/scenario-comparison${q}`),
+  participantSegments: (q: string) =>
+    apiJson<ParticipantSegmentsOut>(`/analytics/participant-segments${q}`),
   vsLiterature: (q: string) => apiJson<VsLiteratureOut>(`/analytics/vs-literature${q}`),
   byScenario: (q: string) => apiJson<ByScenarioOut>(`/analytics/by-scenario${q}`),
   questionnaireRegistration: (q: string) =>
@@ -227,6 +239,8 @@ export const analyticsApi = {
     apiJson<FaceConcordanceOut>(`/analytics/face-tracking/concordance${q}`),
   faceBySession: (sessionId: string) =>
     apiJson<FaceTrackingBySessionOut>(`/analytics/face-tracking/by-session/${sessionId}`),
+  crossScenarioRepeats: (q: string) =>
+    apiJson<CrossScenarioRepeatsOut>(`/analytics/cross-scenario-repeats${q}`),
 };
 
 export const exportApi = {

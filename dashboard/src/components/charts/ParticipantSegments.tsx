@@ -1,0 +1,108 @@
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import type { ParticipantSegmentRow, ParticipantSegmentsOut } from "../../types/api";
+import { formatMs, formatPercent } from "../../utils/format";
+import { axisTick, chartTheme, tooltipContentStyle, tooltipLabelStyle } from "./chartTheme";
+
+function segmentData(rows: ParticipantSegmentRow[]) {
+  return rows.map((row) => ({
+    group: row.group,
+    accuracy: Math.round(row.avg_accuracy * 1000) / 10,
+    rt: row.avg_rt_ms == null ? 0 : Math.round(row.avg_rt_ms),
+    n: row.n,
+  }));
+}
+
+function SegmentChart({ rows }: { rows: ParticipantSegmentRow[] }) {
+  if (rows.length === 0 || rows.some((row) => row.n < 5)) {
+    return (
+      <p className="rounded-lg border border-slate-800 bg-slate-950/40 px-4 py-5 text-sm text-slate-400">
+        Dades insuficients per aquesta mètrica.
+      </p>
+    );
+  }
+
+  return (
+    <div className="h-64 w-full">
+      <ResponsiveContainer height="100%" width="100%">
+        <BarChart data={segmentData(rows)} layout="vertical" margin={{ top: 8, right: 12, left: 18, bottom: 8 }}>
+          <CartesianGrid stroke={chartTheme.grid} strokeDasharray="3 3" />
+          <XAxis domain={[0, 100]} tick={axisTick} stroke={chartTheme.grid} type="number" />
+          <YAxis dataKey="group" tick={axisTick} stroke={chartTheme.grid} type="category" width={110} />
+          <Tooltip
+            contentStyle={tooltipContentStyle}
+            labelStyle={tooltipLabelStyle}
+            formatter={(value: number, name: string, props) => {
+              const payload = props.payload as { n: number; rt: number };
+              if (name === "accuracy") return [`${value} %`, `Precisió (n=${payload.n})`];
+              return [formatMs(payload.rt), "RT mitjà"];
+            }}
+          />
+          <Bar dataKey="accuracy" fill={chartTheme.positive} name="accuracy" radius={[0, 6, 6, 0]} />
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+export function ParticipantSegments({ data }: { data: ParticipantSegmentsOut }) {
+  const baseline = data.by_vr_experience.find((row) => !row.exp_vr);
+  const experienced = data.by_vr_experience.find((row) => row.exp_vr);
+  const diff =
+    baseline && experienced && baseline.avg_accuracy > 0
+      ? (experienced.avg_accuracy - baseline.avg_accuracy) / baseline.avg_accuracy
+      : null;
+
+  return (
+    <div className="grid gap-5 xl:grid-cols-2">
+      <div className="rounded-lg border border-slate-800 bg-slate-950/35 p-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-semibold text-white">Per experiència VR</h3>
+            <p className="mt-1 text-sm text-slate-500">Precisió i RT segons ús previ de VR.</p>
+          </div>
+          {diff != null && (
+            <span className="rounded-full border border-cyan-300/20 bg-cyan-300/10 px-3 py-1 text-xs text-cyan-100">
+              {diff >= 0 ? "+" : ""}
+              {formatPercent(diff)} vs sense experiència
+            </span>
+          )}
+        </div>
+        <div className="mt-4">
+          <SegmentChart rows={data.by_vr_experience} />
+        </div>
+        <div className="mt-3 grid gap-2 text-sm">
+          {data.by_vr_experience.map((row) => (
+            <p className="flex justify-between gap-3 text-slate-400" key={row.group}>
+              <span>{row.group}</span>
+              <span>{formatMs(row.avg_rt_ms)}</span>
+            </p>
+          ))}
+        </div>
+      </div>
+
+      <div className="rounded-lg border border-slate-800 bg-slate-950/35 p-4">
+        <h3 className="text-sm font-semibold text-white">Per franja d'edat</h3>
+        <p className="mt-1 text-sm text-slate-500">Agrupació descriptiva per edat del participant.</p>
+        <div className="mt-4">
+          <SegmentChart rows={data.by_age_group} />
+        </div>
+        <div className="mt-3 grid gap-2 text-sm">
+          {data.by_age_group.map((row) => (
+            <p className="flex justify-between gap-3 text-slate-400" key={row.group}>
+              <span>{row.group}</span>
+              <span>{formatMs(row.avg_rt_ms)}</span>
+            </p>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}

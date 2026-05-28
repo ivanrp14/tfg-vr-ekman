@@ -254,10 +254,26 @@ async def get_active_questionnaire(
 
 
 async def get_questionnaire(db: AsyncSession, session_id: UUID) -> QuestionnaireOut:
+    sess = await session_repository.get_by_id(db, session_id)
+    if not sess:
+        raise AppError("SESSION_NOT_FOUND", "Session not found", status_code=404)
+
     q = await questionari_repository.get_by_session(db, session_id)
-    if not q:
-        raise AppError("QUESTIONNAIRE_NOT_FOUND", "No questionnaire for this session", status_code=404)
-    return QuestionnaireOut.from_orm(q)
+    if q:
+        return QuestionnaireOut.from_orm(q)
+
+    inherited = await questionari_repository.get_latest_for_participant(
+        db,
+        sess.participant_id,
+        exclude_session_id=session_id,
+    )
+    if inherited:
+        return QuestionnaireOut.from_orm(
+            inherited,
+            inherited_from_session_id=inherited.session_id,
+        )
+
+    raise AppError("QUESTIONNAIRE_NOT_FOUND", "No questionnaire for this session", status_code=404)
 
 
 async def aggregate_questionnaires(db: AsyncSession) -> dict:

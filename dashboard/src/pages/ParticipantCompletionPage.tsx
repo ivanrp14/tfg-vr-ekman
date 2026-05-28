@@ -6,6 +6,7 @@ import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
 import { EmptyState } from "../components/ui/EmptyState";
 import { ErrorAlert } from "../components/ui/ErrorAlert";
+import { NumberInput, SelectField, TextInput } from "../components/ui/Field";
 import { PageHeader } from "../components/ui/PageHeader";
 import { Spinner } from "../components/ui/Spinner";
 import { useAsyncResource } from "../hooks/useAsyncResource";
@@ -50,11 +51,6 @@ const emptyForm: ParticipantFormState = {
   correccio_visual: "",
   mareig_vr: "",
 };
-
-const inputClassName =
-  "mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-slate-100 outline-none transition placeholder:text-slate-600 focus:border-cyan-300/70 focus:ring-2 focus:ring-cyan-300/20";
-
-const labelClassName = "block text-sm font-medium text-slate-300";
 
 type Option = {
   value: string;
@@ -213,20 +209,14 @@ function toNullableString(value: string): string | null {
   return clean ? clean : null;
 }
 
-function parseOptionalInt(value: string, label: string, max?: number): number | null {
+function parseRequiredAge(value: string): number {
   const clean = value.trim();
-  if (!clean) return null;
-  const parsed = Number(clean);
-  if (!Number.isInteger(parsed) || parsed < 0 || (max != null && parsed > max)) {
-    throw new Error(`${label} ha de ser un nombre vàlid.`);
+  if (!clean) {
+    throw new Error("L'edat és obligatòria.");
   }
-  return parsed;
-}
-
-function parseRequiredInt(value: string, label: string, max?: number): number {
-  const parsed = parseOptionalInt(value, label, max);
-  if (parsed == null) {
-    throw new Error(`${label} és obligatori.`);
+  const parsed = Number(clean);
+  if (!Number.isInteger(parsed) || parsed < 0 || parsed > 120) {
+    throw new Error("L'edat ha de ser un número entre 0 i 120.");
   }
   return parsed;
 }
@@ -236,7 +226,7 @@ function normalizeError(error: unknown): Error {
 }
 
 function formatSessionOption(session: SessionOut): string {
-  return `${formatDateTime(session.inici_a)} · ${formatScenarioLabel(session.scenario)} · ${session.status} · ${session.id}`;
+  return `${formatDateTime(session.inici_a)} · ${formatScenarioLabel(session.scenario)} · ${session.status}`;
 }
 
 function renderOptions(options: Option[]) {
@@ -378,7 +368,7 @@ export default function ParticipantCompletionPage() {
 
       const body: ParticipantUpdatePayload = {
         codi,
-        edat: parseRequiredInt(form.edat, "Edat", 120),
+        edat: parseRequiredAge(form.edat),
         genere: toNullableString(form.genere),
         pais: toNullableString(form.pais),
         ciutat: toNullableString(form.ciutat),
@@ -396,7 +386,7 @@ export default function ParticipantCompletionPage() {
       setSessions(linkedSessions);
       setForm(formFromParticipant(updated));
       setCodeInput(updated.codi);
-      setSuccessMessage("Dades guardades mantenint el mateix participant_id.");
+      setSuccessMessage("Dades guardades. El participant_id es manté.");
     } catch (error) {
       setSaveError(normalizeError(error));
     } finally {
@@ -405,108 +395,119 @@ export default function ParticipantCompletionPage() {
   }
 
   return (
-    <div>
+    <div className="flex flex-col gap-6">
       <PageHeader
         eyebrow="Registre"
         title="Registre de participants"
-        description="Completa participants provisionals sense confondre'ls amb sessions inacabades."
+        description="Crea registres provisionals i completa les dades reals sense trencar la traçabilitat."
       />
 
-      <div className="mt-5">
-        <Card
-          title="Nou registre"
-          subtitle="Selecciona una sessió amb dades de participant encara pendents."
+      <Card
+        title="Nou registre"
+        subtitle="Selecciona una sessió pendent. Si el codi ja existeix, es reutilitza el participant."
+      >
+        <form
+          className="grid gap-4 xl:grid-cols-[1fr_1.6fr_1fr_auto]"
+          onSubmit={handleInitialRegister}
         >
-          <form className="grid gap-4 xl:grid-cols-[1fr_1.6fr_1fr_auto]" onSubmit={handleInitialRegister}>
-            <label className={labelClassName}>
-              Codi provisional
-              <input
-                className={`${inputClassName} font-mono`}
-                maxLength={50}
-                onChange={(event) =>
-                  setInitialForm((current) => ({ ...current, codi: event.target.value }))
-                }
-                required
-                value={initialForm.codi}
-              />
-            </label>
+          <TextInput
+            className="font-mono"
+            label="Codi provisional"
+            maxLength={50}
+            onChange={(event) =>
+              setInitialForm((current) => ({
+                ...current,
+                codi: event.target.value,
+              }))
+            }
+            required
+            value={initialForm.codi}
+          />
 
-            <label className={labelClassName}>
-              Sessió existent
-              <select
-                className={inputClassName}
-                disabled={sessionOptions.loading}
-                onChange={(event) =>
-                  setInitialForm((current) => ({ ...current, sessionId: event.target.value }))
-                }
-                required
-                value={initialForm.sessionId}
-              >
-                <option value="">
-                  {sessionOptions.loading ? "Carregant sessions..." : "Selecciona una sessió pendent"}
-                </option>
-                {sessionOptions.data?.items.map((session) => (
-                  <option key={session.id} value={session.id}>
-                    {formatSessionOption(session)}
-                  </option>
-                ))}
-              </select>
-            </label>
+          <SelectField
+            disabled={sessionOptions.loading}
+            label="Sessió existent"
+            onChange={(event) =>
+              setInitialForm((current) => ({
+                ...current,
+                sessionId: event.target.value,
+              }))
+            }
+            required
+            value={initialForm.sessionId}
+          >
+            <option value="">
+              {sessionOptions.loading
+                ? "Carregant sessions..."
+                : "Selecciona una sessió pendent"}
+            </option>
+            {sessionOptions.data?.items.map((session) => (
+              <option key={session.id} value={session.id}>
+                {formatSessionOption(session)}
+              </option>
+            ))}
+          </SelectField>
 
-            <label className={labelClassName}>
-              Notes
-              <input
-                className={inputClassName}
-                maxLength={500}
-                onChange={(event) =>
-                  setInitialForm((current) => ({ ...current, notes: event.target.value }))
-                }
-                placeholder="opcional"
-                value={initialForm.notes}
-              />
-            </label>
+          <TextInput
+            label="Notes"
+            maxLength={500}
+            onChange={(event) =>
+              setInitialForm((current) => ({
+                ...current,
+                notes: event.target.value,
+              }))
+            }
+            placeholder="opcional"
+            value={initialForm.notes}
+          />
 
-            <div className="flex items-end">
-              <Button className="w-full" disabled={creating || sessionOptions.loading} type="submit">
-                {creating ? "Creant..." : "Crear registre"}
-              </Button>
-            </div>
-          </form>
-
-          <div className="mt-4 space-y-3">
-            <ErrorAlert error={sessionOptions.error} onRetry={sessionOptions.refetch} />
-            <ErrorAlert error={createError} />
-            {createdSessionId && participant && (
-              <div className="rounded-lg border border-emerald-400/25 bg-emerald-400/10 px-4 py-3 text-sm text-emerald-100">
-                Registre creat i assignat a session_id:{" "}
-                <span className="break-all font-mono">{createdSessionId}</span>
-                <span className="mx-2 text-emerald-200/60">·</span>
-                participant_id: <span className="break-all font-mono">{participant.id}</span>
-              </div>
-            )}
+          <div className="flex items-end">
+            <Button
+              className="w-full"
+              disabled={creating || sessionOptions.loading}
+              type="submit"
+            >
+              {creating ? "Creant..." : "Crear registre"}
+            </Button>
           </div>
-        </Card>
-      </div>
+        </form>
 
-      <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+        <div className="mt-4 space-y-3">
+          <ErrorAlert error={sessionOptions.error} onRetry={sessionOptions.refetch} />
+          <ErrorAlert error={createError} />
+          {createdSessionId && participant && (
+            <div className="rounded-xl border border-emerald-200 bg-emerald-900/70 px-4 py-3 text-sm text-emerald-100">
+              Sessió assignada a{" "}
+              <span className="break-all font-mono">{createdSessionId}</span> · participant{" "}
+              <span className="break-all font-mono">{participant.id}</span> (
+              {participant.codi})
+            </div>
+          )}
+        </div>
+      </Card>
+
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
         <div className="space-y-5">
-          <Card title="Carregar registre existent" subtitle="Busca un codi provisional ja creat.">
-            <form className="flex flex-col gap-3 sm:flex-row" onSubmit={handleSearch}>
-              <label className="min-w-0 flex-1 text-sm font-medium text-slate-300">
-                Codi
-                <input
-                  className={`${inputClassName} font-mono`}
-                  maxLength={50}
-                  onChange={(event) => setCodeInput(event.target.value)}
-                  placeholder="VR-20260517123045-001"
-                  value={codeInput}
-                />
-              </label>
-              <div className="flex items-end">
-                <Button className="w-full sm:w-auto" disabled={loading} type="submit">
-                  {loading ? "Cercant..." : "Cercar"}
-                </Button>
-              </div>
+          <Card
+            title="Carregar registre existent"
+            subtitle="Busca un codi provisional ja creat."
+          >
+            <form
+              className="flex flex-col gap-3 sm:flex-row sm:items-end"
+              onSubmit={handleSearch}
+            >
+              <TextInput
+                className="font-mono"
+                label="Codi"
+                maxLength={50}
+                onChange={(event) => setCodeInput(event.target.value)}
+                placeholder="VR-20260517123045-001"
+                value={codeInput}
+                wrapperClassName="min-w-0 flex-1"
+              />
+              <Button disabled={loading} type="submit">
+                {loading ? "Cercant..." : "Cercar"}
+              </Button>
             </form>
 
             <div className="mt-4">
@@ -515,7 +516,10 @@ export default function ParticipantCompletionPage() {
                   <Spinner />
                 </div>
               )}
-              <ErrorAlert error={loadError} onRetry={() => void loadParticipant()} />
+              <ErrorAlert
+                error={loadError}
+                onRetry={() => void loadParticipant()}
+              />
             </div>
           </Card>
 
@@ -531,57 +535,74 @@ export default function ParticipantCompletionPage() {
               <div className="space-y-4">
                 <dl className="grid gap-3 text-sm sm:grid-cols-2">
                   <div>
-                    <dt className="text-slate-500">Participant id</dt>
-                    <dd className="break-all font-mono text-xs text-slate-300">{participant.id}</dd>
+                    <dt className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-muted">
+                      Participant id
+                    </dt>
+                    <dd className="mt-1 break-all font-mono text-xs text-ink-soft">
+                      {participant.id}
+                    </dd>
                   </div>
                   <div>
-                    <dt className="text-slate-500">Estat</dt>
-                    <dd className="text-slate-200">
+                    <dt className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-muted">
+                      Estat
+                    </dt>
+                    <dd className="mt-1 text-sm text-ink">
                       {isPending ? "Pendent de completar" : "Dades completades"}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-slate-500">Codi actual</dt>
-                    <dd className="font-semibold text-white">{participant.codi}</dd>
+                    <dt className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-muted">
+                      Codi actual
+                    </dt>
+                    <dd className="mt-1 font-semibold text-ink">{participant.codi}</dd>
                   </div>
                   <div>
-                    <dt className="text-slate-500">Creat</dt>
-                    <dd className="text-slate-300">{formatDateTime(participant.creat_a)}</dd>
+                    <dt className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-muted">
+                      Creat
+                    </dt>
+                    <dd className="mt-1 text-sm text-ink-soft">
+                      {formatDateTime(participant.creat_a)}
+                    </dd>
                   </div>
                 </dl>
 
                 {sessions.length === 0 ? (
-                  <p className="rounded-lg border border-slate-800 bg-slate-950/50 px-4 py-3 text-sm text-slate-500">
+                  <p className="rounded-xl border border-dashed border-line-strong bg-surface-subtle px-4 py-3 text-sm text-ink-muted">
                     Aquest participant encara no té sessions registrades.
                   </p>
                 ) : (
                   <div className="overflow-x-auto scrollbar-thin">
                     <table className="w-full min-w-[620px] text-left text-sm">
                       <thead>
-                        <tr className="border-b border-slate-800 text-xs uppercase tracking-[0.12em] text-slate-500">
-                          <th className="py-3 pr-3">Inici</th>
-                          <th className="py-3 pr-3">Escenari</th>
-                          <th className="py-3 pr-3">Estat</th>
-                          <th className="py-3 pr-3">Resultats</th>
-                          <th className="py-3 text-right">Acció</th>
+                        <tr className="border-b border-line text-[11px] uppercase tracking-[0.16em] text-ink-muted">
+                          <th className="py-3 pr-3 font-semibold">Inici</th>
+                          <th className="py-3 pr-3 font-semibold">Escenari</th>
+                          <th className="py-3 pr-3 font-semibold">Estat</th>
+                          <th className="py-3 pr-3 font-semibold">Resultats</th>
+                          <th className="py-3 text-right font-semibold">Acció</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-800/80">
+                      <tbody className="divide-y divide-line/70">
                         {sessions.map((session) => (
-                          <tr className="transition hover:bg-slate-950/40" key={session.id}>
-                            <td className="py-3 pr-3 text-slate-300">
+                          <tr
+                            className="transition hover:bg-surface-subtle"
+                            key={session.id}
+                          >
+                            <td className="py-3 pr-3 text-ink-soft">
                               {formatDateTime(session.inici_a)}
                             </td>
-                            <td className="py-3 pr-3 text-slate-300">
+                            <td className="py-3 pr-3 text-ink-soft">
                               {formatScenarioLabel(session.scenario)}
                             </td>
-                            <td className="py-3 pr-3 text-slate-400">{session.status}</td>
-                            <td className="py-3 pr-3 tabular-nums text-slate-300">
+                            <td className="py-3 pr-3 text-ink-muted">
+                              {session.status}
+                            </td>
+                            <td className="py-3 pr-3 tabular-nums text-ink">
                               {session.n_respostes}
                             </td>
                             <td className="py-3 text-right">
                               <Link
-                                className="inline-flex rounded-lg border border-cyan-300/20 bg-cyan-300/10 px-3 py-1 text-xs font-medium text-cyan-100 transition hover:bg-cyan-300/20"
+                                className="inline-flex rounded-lg border border-line-strong bg-surface px-3 py-1 text-xs font-semibold text-ink-soft transition hover:border-ink-soft/40 hover:bg-surface-subtle"
                                 to={`/sessions/${session.id}`}
                               >
                                 Detall
@@ -610,172 +631,148 @@ export default function ParticipantCompletionPage() {
           ) : (
             <form className="space-y-5" onSubmit={handleSave}>
               <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                <label className={labelClassName}>
-                  Codi definitiu
-                  <input
-                    className={inputClassName}
-                    maxLength={50}
-                    onChange={(event) =>
-                      setForm((current) => ({ ...current, codi: event.target.value }))
-                    }
-                    required
-                    value={form.codi}
-                  />
-                </label>
+                <TextInput
+                  label="Codi definitiu"
+                  maxLength={50}
+                  onChange={(event) =>
+                    setForm((current) => ({ ...current, codi: event.target.value }))
+                  }
+                  required
+                  value={form.codi}
+                />
 
-                <label className={labelClassName}>
-                  Edat
-                  <input
-                    className={inputClassName}
-                    max={120}
-                    min={0}
-                    onChange={(event) =>
-                      setForm((current) => ({ ...current, edat: event.target.value }))
-                    }
-                    required
-                    type="number"
-                    value={form.edat}
-                  />
-                </label>
+                <NumberInput
+                  label="Edat"
+                  maxLength={3}
+                  onValueChange={(value) =>
+                    setForm((current) => ({ ...current, edat: value }))
+                  }
+                  placeholder="0–120"
+                  required
+                  value={form.edat}
+                />
 
-                <label className={labelClassName}>
-                  Gènere
-                  <select
-                    className={inputClassName}
-                    onChange={(event) =>
-                      setForm((current) => ({ ...current, genere: event.target.value }))
-                    }
-                    required
-                    value={form.genere}
-                  >
-                    {renderOptions(genderOptions)}
-                  </select>
-                </label>
+                <SelectField
+                  label="Gènere"
+                  onChange={(event) =>
+                    setForm((current) => ({ ...current, genere: event.target.value }))
+                  }
+                  required
+                  value={form.genere}
+                >
+                  {renderOptions(genderOptions)}
+                </SelectField>
 
-                <label className={labelClassName}>
-                  País
-                  <select
-                    className={inputClassName}
-                    onChange={(event) =>
-                      setForm((current) => ({ ...current, pais: event.target.value }))
-                    }
-                    required
-                    value={form.pais}
-                  >
-                    {renderOptions(countryOptions)}
-                  </select>
-                </label>
+                <SelectField
+                  label="País"
+                  onChange={(event) =>
+                    setForm((current) => ({ ...current, pais: event.target.value }))
+                  }
+                  required
+                  value={form.pais}
+                >
+                  {renderOptions(countryOptions)}
+                </SelectField>
 
-                <label className={labelClassName}>
-                  Ciutat
-                  <select
-                    className={inputClassName}
-                    onChange={(event) =>
-                      setForm((current) => ({ ...current, ciutat: event.target.value }))
-                    }
-                    required
-                    value={form.ciutat}
-                  >
-                    {renderOptions(cityOptions)}
-                  </select>
-                </label>
+                <SelectField
+                  label="Ciutat"
+                  onChange={(event) =>
+                    setForm((current) => ({ ...current, ciutat: event.target.value }))
+                  }
+                  required
+                  value={form.ciutat}
+                >
+                  {renderOptions(cityOptions)}
+                </SelectField>
 
-                <label className={labelClassName}>
-                  Àmbit
-                  <select
-                    className={inputClassName}
-                    onChange={(event) =>
-                      setForm((current) => ({ ...current, ambit: event.target.value }))
-                    }
-                    required
-                    value={form.ambit}
-                  >
-                    {renderOptions(scopeOptions)}
-                  </select>
-                </label>
+                <SelectField
+                  label="Àmbit"
+                  onChange={(event) =>
+                    setForm((current) => ({ ...current, ambit: event.target.value }))
+                  }
+                  required
+                  value={form.ambit}
+                >
+                  {renderOptions(scopeOptions)}
+                </SelectField>
 
-                <label className={labelClassName}>
-                  Estudis
-                  <select
-                    className={inputClassName}
-                    onChange={(event) =>
-                      setForm((current) => ({ ...current, estudis: event.target.value }))
-                    }
-                    required
-                    value={form.estudis}
-                  >
-                    {renderOptions(studiesOptions)}
-                  </select>
-                </label>
+                <SelectField
+                  label="Estudis"
+                  onChange={(event) =>
+                    setForm((current) => ({ ...current, estudis: event.target.value }))
+                  }
+                  required
+                  value={form.estudis}
+                >
+                  {renderOptions(studiesOptions)}
+                </SelectField>
 
-                <label className={labelClassName}>
-                  Experiència VR
-                  <select
-                    className={inputClassName}
-                    onChange={(event) =>
-                      setForm((current) => ({ ...current, exp_vr: event.target.value }))
-                    }
-                    required
-                    value={form.exp_vr}
-                  >
-                    {renderOptions(vrExperienceOptions)}
-                  </select>
-                </label>
+                <SelectField
+                  label="Experiència VR"
+                  onChange={(event) =>
+                    setForm((current) => ({ ...current, exp_vr: event.target.value }))
+                  }
+                  required
+                  value={form.exp_vr}
+                >
+                  {renderOptions(vrExperienceOptions)}
+                </SelectField>
 
-                <label className={labelClassName}>
-                  Mà dominant
-                  <select
-                    className={inputClassName}
-                    onChange={(event) =>
-                      setForm((current) => ({ ...current, ma_dominant: event.target.value }))
-                    }
-                    required
-                    value={form.ma_dominant}
-                  >
-                    {renderOptions(dominantHandOptions)}
-                  </select>
-                </label>
+                <SelectField
+                  label="Mà dominant"
+                  onChange={(event) =>
+                    setForm((current) => ({
+                      ...current,
+                      ma_dominant: event.target.value,
+                    }))
+                  }
+                  required
+                  value={form.ma_dominant}
+                >
+                  {renderOptions(dominantHandOptions)}
+                </SelectField>
 
-                <label className={labelClassName}>
-                  Correcció visual
-                  <select
-                    className={inputClassName}
-                    onChange={(event) =>
-                      setForm((current) => ({ ...current, correccio_visual: event.target.value }))
-                    }
-                    required
-                    value={form.correccio_visual}
-                  >
-                    {renderOptions(visualCorrectionOptions)}
-                  </select>
-                </label>
+                <SelectField
+                  label="Correcció visual"
+                  onChange={(event) =>
+                    setForm((current) => ({
+                      ...current,
+                      correccio_visual: event.target.value,
+                    }))
+                  }
+                  required
+                  value={form.correccio_visual}
+                >
+                  {renderOptions(visualCorrectionOptions)}
+                </SelectField>
 
-                <label className={labelClassName}>
-                  Mareig en VR
-                  <select
-                    className={inputClassName}
-                    onChange={(event) =>
-                      setForm((current) => ({ ...current, mareig_vr: event.target.value }))
-                    }
-                    required
-                    value={form.mareig_vr}
-                  >
-                    {renderOptions(vrSicknessOptions)}
-                  </select>
-                </label>
+                <SelectField
+                  label="Mareig en VR"
+                  onChange={(event) =>
+                    setForm((current) => ({
+                      ...current,
+                      mareig_vr: event.target.value,
+                    }))
+                  }
+                  required
+                  value={form.mareig_vr}
+                >
+                  {renderOptions(vrSicknessOptions)}
+                </SelectField>
               </div>
 
               <ErrorAlert error={saveError} />
 
               {successMessage && (
-                <div className="rounded-lg border border-emerald-400/25 bg-emerald-400/10 px-4 py-3 text-sm text-emerald-100">
+                <div className="rounded-xl border border-emerald-200 bg-emerald-900/70 px-4 py-3 text-sm text-emerald-100">
                   {successMessage}
                 </div>
               )}
 
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 pt-4">
-                <p className="max-w-xl text-xs leading-5 text-slate-500">
-                  Les sessions i resultats continuen apuntant a {participant.id}.
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+                <p className="max-w-xl text-xs leading-5 text-ink-muted">
+                  Les sessions i resultats continuen apuntant a{" "}
+                  <span className="font-mono text-ink-soft">{participant.id}</span>.
                 </p>
                 <Button disabled={saving} type="submit">
                   {saving ? "Guardant..." : "Guardar canvis"}

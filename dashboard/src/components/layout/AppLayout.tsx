@@ -1,7 +1,9 @@
+import { ChevronRight, LogOut, Menu, Search } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
 import { Button } from "../ui/Button";
+import { StatusPill } from "../ui/StatusPill";
 import { Sidebar, navigationItems } from "./Sidebar";
 
 function getCurrentPage(pathname: string) {
@@ -20,7 +22,10 @@ export function AppLayout() {
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  const currentPage = useMemo(() => getCurrentPage(location.pathname), [location.pathname]);
+  const currentPage = useMemo(
+    () => getCurrentPage(location.pathname),
+    [location.pathname],
+  );
 
   useLayoutEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: "auto" });
@@ -31,49 +36,76 @@ export function AppLayout() {
   }, [location.pathname]);
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
+    <div className="min-h-screen bg-surface-muted text-ink-soft">
       <Sidebar mobileOpen={mobileOpen} onClose={() => setMobileOpen(false)} />
 
-      <div className="min-h-screen lg:pl-64">
-        <header className="sticky top-0 z-20 border-b border-slate-800 bg-slate-950/95 backdrop-blur">
+      <div className="min-h-screen lg:pl-72">
+        <header className="sticky top-0 z-20 border-b border-line bg-surface/85 backdrop-blur">
           <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
             <div className="flex min-w-0 items-center gap-3">
               <Button
+                aria-label="Obrir menú"
                 className="lg:hidden"
+                icon={Menu}
                 onClick={() => setMobileOpen((open) => !open)}
+                size="sm"
                 type="button"
                 variant="secondary"
-              >
-                Menú
-              </Button>
+              />
 
-              <div className="min-w-0">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-cyan-300">
-                  Investigació VR
-                </p>
-                <p className="truncate text-base font-semibold text-white">
-                  {currentPage?.label ?? "Panell"}
-                </p>
-              </div>
+              <nav
+                aria-label="Ubicació actual"
+                className="flex min-w-0 items-center gap-1.5 text-sm"
+              >
+                <span className="text-ink-muted">Panell</span>
+                <ChevronRight
+                  aria-hidden
+                  className="h-3.5 w-3.5 text-ink-muted/60"
+                  strokeWidth={2}
+                />
+                <span className="truncate font-medium text-ink">
+                  {currentPage?.label ?? "Inici"}
+                </span>
+              </nav>
             </div>
 
-            <Button
-              className="text-xs sm:text-sm"
-              onClick={() => {
-                void logout().finally(() => {
-                  window.location.href = "/login";
-                });
-              }}
-              type="button"
-              variant="ghost"
-            >
-              Tancar sessió
-            </Button>
+            <div className="flex items-center gap-2">
+              <div
+                aria-hidden
+                className="hidden h-9 items-center gap-2 rounded-xl border border-line bg-surface-subtle px-3 text-xs text-ink-muted md:flex"
+              >
+                <Search className="h-3.5 w-3.5" strokeWidth={2} />
+                <span>Cerca ràpida</span>
+                <kbd className="ml-2 rounded-md border border-line bg-surface px-1.5 py-0.5 font-mono text-[10px] text-ink-muted">
+                  /
+                </kbd>
+              </div>
+
+              <div className="hidden sm:block">
+                <StatusPill pulse tone="success">
+                  API connectada
+                </StatusPill>
+              </div>
+
+              <Button
+                icon={LogOut}
+                onClick={() => {
+                  void logout().finally(() => {
+                    window.location.href = "/login";
+                  });
+                }}
+                size="sm"
+                type="button"
+                variant="ghost"
+              >
+                <span className="hidden sm:inline">Sortir</span>
+              </Button>
+            </div>
           </div>
         </header>
 
-        <main className="px-4 py-5 sm:px-6 lg:px-8">
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-5">
+        <main className="px-4 py-8 sm:px-6 lg:px-10">
+          <div className="mx-auto flex w-full max-w-7xl flex-col gap-8">
             <Outlet />
           </div>
         </main>

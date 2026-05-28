@@ -1,36 +1,53 @@
+import type { LucideIcon } from "lucide-react";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 
 type Variant = "primary" | "secondary" | "ghost" | "danger";
+type Size = "sm" | "md" | "lg";
 
 const baseClassName =
-  "inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold transition duration-200 focus:outline-none focus:ring-2 focus:ring-cyan-400/60 focus:ring-offset-2 focus:ring-offset-slate-950 disabled:pointer-events-none disabled:opacity-50";
+  "inline-flex items-center justify-center gap-2 rounded-xl font-semibold tracking-tight transition duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:pointer-events-none disabled:opacity-50";
+
+const sizes: Record<Size, string> = {
+  sm: "h-8 px-3 text-xs",
+  md: "h-10 px-4 text-sm",
+  lg: "h-11 px-5 text-sm",
+};
 
 const variants: Record<Variant, string> = {
   primary:
-    "border border-cyan-300/40 bg-cyan-400 text-slate-950 hover:bg-cyan-300",
+    "border border-ink-soft bg-ink-soft text-surface shadow-card hover:bg-ink hover:border-ink",
   secondary:
-    "border border-slate-700 bg-slate-900/90 text-slate-100 hover:border-slate-600 hover:bg-slate-800",
+    "border border-line-strong bg-surface text-ink-soft hover:border-ink-soft/40 hover:bg-surface-subtle",
   ghost:
-    "border border-transparent bg-transparent text-slate-300 hover:border-slate-800 hover:bg-slate-900/80 hover:text-white",
-  danger: "border border-rose-500/30 bg-rose-500/12 text-rose-100 hover:bg-rose-500/20",
+    "border border-transparent bg-transparent text-ink-soft hover:bg-surface-subtle hover:text-ink",
+  danger:
+    "border border-rose-200 bg-rose-950 text-rose-100 hover:border-rose-300 hover:bg-rose-900",
 };
 
 export function Button({
   children,
   variant = "primary",
+  size = "md",
+  icon: Icon,
+  iconRight: IconRight,
   className = "",
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & {
-  children: ReactNode;
+  children?: ReactNode;
   variant?: Variant;
+  size?: Size;
+  icon?: LucideIcon;
+  iconRight?: LucideIcon;
 }) {
   return (
     <button
-      className={`${baseClassName} ${variants[variant]} ${className}`}
+      className={`${baseClassName} ${sizes[size]} ${variants[variant]} ${className}`}
       type="button"
       {...props}
     >
+      {Icon && <Icon className="h-4 w-4 shrink-0" strokeWidth={2} />}
       {children}
+      {IconRight && <IconRight className="h-4 w-4 shrink-0" strokeWidth={2} />}
     </button>
   );
 }
