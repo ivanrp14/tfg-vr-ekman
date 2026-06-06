@@ -1,8 +1,10 @@
 import { ChevronRight, LogOut, Menu, Search } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
 import { Button } from "../ui/Button";
+import { LanguageSelector } from "../ui/LanguageSelector";
 import { StatusPill } from "../ui/StatusPill";
 import { Sidebar, navigationItems } from "./Sidebar";
 
@@ -19,6 +21,7 @@ function getCurrentPage(pathname: string) {
 
 export function AppLayout() {
   const { logout } = useAuth();
+  const { t } = useTranslation();
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -44,7 +47,7 @@ export function AppLayout() {
           <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
             <div className="flex min-w-0 items-center gap-3">
               <Button
-                aria-label="Obrir menú"
+                aria-label={t("shell.openMenu")}
                 className="lg:hidden"
                 icon={Menu}
                 onClick={() => setMobileOpen((open) => !open)}
@@ -54,17 +57,17 @@ export function AppLayout() {
               />
 
               <nav
-                aria-label="Ubicació actual"
+                aria-label={t("shell.currentLocation")}
                 className="flex min-w-0 items-center gap-1.5 text-sm"
               >
-                <span className="text-ink-muted">Panell</span>
+                <span className="text-ink-muted">{t("shell.panel")}</span>
                 <ChevronRight
                   aria-hidden
                   className="h-3.5 w-3.5 text-ink-muted/60"
                   strokeWidth={2}
                 />
                 <span className="truncate font-medium text-ink">
-                  {currentPage?.label ?? "Inici"}
+                  {currentPage ? t(`nav.${currentPage.navKey}`, { defaultValue: currentPage.label }) : t("shell.home")}
                 </span>
               </nav>
             </div>
@@ -75,7 +78,7 @@ export function AppLayout() {
                 className="hidden h-9 items-center gap-2 rounded-xl border border-line bg-surface-subtle px-3 text-xs text-ink-muted md:flex"
               >
                 <Search className="h-3.5 w-3.5" strokeWidth={2} />
-                <span>Cerca ràpida</span>
+                <span>{t("shell.quickSearch")}</span>
                 <kbd className="ml-2 rounded-md border border-line bg-surface px-1.5 py-0.5 font-mono text-[10px] text-ink-muted">
                   /
                 </kbd>
@@ -83,9 +86,11 @@ export function AppLayout() {
 
               <div className="hidden sm:block">
                 <StatusPill pulse tone="success">
-                  API connectada
+                  {t("shell.apiConnected")}
                 </StatusPill>
               </div>
+
+              <LanguageSelector ariaLabel="Idioma / Language" />
 
               <Button
                 icon={LogOut}
@@ -98,7 +103,7 @@ export function AppLayout() {
                 type="button"
                 variant="ghost"
               >
-                <span className="hidden sm:inline">Sortir</span>
+                <span className="hidden sm:inline">{t("shell.logout")}</span>
               </Button>
             </div>
           </div>

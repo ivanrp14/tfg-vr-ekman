@@ -1,20 +1,21 @@
-import type { PageLanguage } from "../../hooks/usePageLanguage";
+import { useTranslation } from "react-i18next";
 
-const languageOptions: { value: PageLanguage; label: string }[] = [
+type Lang = "ca" | "es" | "en";
+
+const languageOptions: { value: Lang; label: string }[] = [
   { value: "ca", label: "CA" },
   { value: "es", label: "ES" },
   { value: "en", label: "EN" },
 ];
 
-export function LanguageSelector({
-  language,
-  onChange,
-  ariaLabel = "Language",
-}: {
-  language: PageLanguage;
-  onChange: (language: PageLanguage) => void;
-  ariaLabel?: string;
-}) {
+/**
+ * Global language selector. When used inside pages that previously relied on
+ * usePageLanguage, it now drives the global i18n language instead.
+ */
+export function LanguageSelector({ ariaLabel = "Language" }: { ariaLabel?: string }) {
+  const { i18n } = useTranslation();
+  const current = (i18n.resolvedLanguage ?? i18n.language ?? "ca") as Lang;
+
   return (
     <div
       aria-label={ariaLabel}
@@ -23,14 +24,14 @@ export function LanguageSelector({
     >
       {languageOptions.map((option) => (
         <button
-          aria-pressed={language === option.value}
+          aria-pressed={current === option.value}
           className={`min-w-10 rounded-lg px-2.5 text-xs font-semibold transition ${
-            language === option.value
+            current === option.value
               ? "bg-ink-soft text-surface shadow-card"
               : "text-ink-muted hover:bg-surface-subtle hover:text-ink"
           }`}
           key={option.value}
-          onClick={() => onChange(option.value)}
+          onClick={() => void i18n.changeLanguage(option.value)}
           type="button"
         >
           {option.label}

@@ -11,6 +11,9 @@ const apiPrefixes = [
   "/analytics",
   "/export",
   "/questionnaires",
+  "/forms",
+  "/settings",
+  "/scenario-orders",
   "/health",
 ];
 

@@ -14,6 +14,7 @@ import QuestionnaireAnalyticsPage from "./pages/QuestionnaireAnalyticsPage";
 import QuestionnairesPage from "./pages/QuestionnairesPage";
 import SessionDetailPage from "./pages/SessionDetailPage";
 import SessionsPage from "./pages/SessionsPage";
+import SettingsPage from "./pages/SettingsPage";
 
 function PrivateRoute() {
   const { ready } = useAuth();
@@ -48,6 +49,7 @@ export default function App() {
           <Route path="analytics/questionnaires" element={<QuestionnaireAnalyticsPage />} />
           <Route path="analytics" element={<AnalyticsPage />} />
           <Route path="exports" element={<ExportsPage />} />
+          <Route path="settings" element={<SettingsPage />} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

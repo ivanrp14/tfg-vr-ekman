@@ -7,14 +7,17 @@ import {
   LayoutDashboard,
   ListChecks,
   type LucideIcon,
+  Settings,
   UserPlus,
   Users,
   Waves,
 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { NavLink } from "react-router-dom";
 
 export type SidebarItem = {
   readonly to: string;
+  readonly navKey: string;
   readonly label: string;
   readonly description?: string;
   readonly end?: boolean;
@@ -25,6 +28,7 @@ export type SidebarItem = {
 export const navigationItems: SidebarItem[] = [
   {
     to: "/",
+    navKey: "dashboard",
     label: "Resum",
     description: "Visió general de l'estudi i mètriques clau.",
     end: true,
@@ -33,6 +37,7 @@ export const navigationItems: SidebarItem[] = [
   },
   {
     to: "/participants",
+    navKey: "participants",
     label: "Participants",
     description: "Llistat i accés a sessions.",
     end: true,
@@ -41,6 +46,7 @@ export const navigationItems: SidebarItem[] = [
   },
   {
     to: "/sessions",
+    navKey: "sessions",
     label: "Sessions",
     description: "Revisió d'execucions i estats.",
     icon: Waves,
@@ -48,6 +54,7 @@ export const navigationItems: SidebarItem[] = [
   },
   {
     to: "/images",
+    navKey: "images",
     label: "Imatges",
     description: "Catàleg d'estímuls.",
     icon: ImageIcon,
@@ -55,6 +62,7 @@ export const navigationItems: SidebarItem[] = [
   },
   {
     to: "/questionnaires",
+    navKey: "questionnaires",
     label: "Qüestionaris",
     description: "Preguntes VR actives.",
     icon: ClipboardList,
@@ -62,6 +70,7 @@ export const navigationItems: SidebarItem[] = [
   },
   {
     to: "/forms",
+    navKey: "forms",
     label: "Formularis",
     description: "Formularis previs per a Unity.",
     icon: ListChecks,
@@ -69,6 +78,7 @@ export const navigationItems: SidebarItem[] = [
   },
   {
     to: "/analytics",
+    navKey: "analytics",
     label: "Analítiques",
     description: "Rendiment experimental.",
     end: true,
@@ -77,6 +87,7 @@ export const navigationItems: SidebarItem[] = [
   },
   {
     to: "/analytics/questionnaires",
+    navKey: "questAnalysis",
     label: "Qüest. anàlisi",
     description: "Respostes i registre.",
     icon: FileText,
@@ -84,6 +95,7 @@ export const navigationItems: SidebarItem[] = [
   },
   {
     to: "/participants/complete",
+    navKey: "register",
     label: "Registre",
     description: "Crea registres inicials i completa dades.",
     icon: UserPlus,
@@ -91,18 +103,21 @@ export const navigationItems: SidebarItem[] = [
   },
   {
     to: "/exports",
+    navKey: "exports",
     label: "Exportacions",
     description: "Descàrrega de dades.",
     icon: Download,
     section: "tools",
   },
+  {
+    to: "/settings",
+    navKey: "settings",
+    label: "Configuració",
+    description: "Ordre d'escenaris i repeticions.",
+    icon: Settings,
+    section: "tools",
+  },
 ];
-
-const sectionLabels: Record<NonNullable<SidebarItem["section"]>, string> = {
-  data: "Dades",
-  analysis: "Anàlisi",
-  tools: "Eines",
-};
 
 const sectionOrder: NonNullable<SidebarItem["section"]>[] = [
   "data",
@@ -125,6 +140,8 @@ export function Sidebar({
   mobileOpen?: boolean;
   onClose?: () => void;
 }) {
+  const { t } = useTranslation();
+
   const groups = sectionOrder.map((section) => ({
     section,
     items: navigationItems.filter((item) => item.section === section),
@@ -133,7 +150,7 @@ export function Sidebar({
   return (
     <>
       <button
-        aria-label="Tancar menú lateral"
+        aria-label={t("shell.closeMenu")}
         className={`fixed inset-0 z-30 bg-ink/30 backdrop-blur-sm transition lg:hidden ${
           mobileOpen ? "opacity-100" : "pointer-events-none opacity-0"
         }`}
@@ -161,7 +178,7 @@ export function Sidebar({
           {groups.map(({ section, items }) => (
             <div key={section}>
               <p className="mb-2 px-2 text-[10px] font-semibold uppercase tracking-[0.22em] text-ink-muted/80">
-                {sectionLabels[section]}
+                {t(`section.${section}`)}
               </p>
               <div className="flex flex-col gap-0.5">
                 {items.map((item) => {
@@ -190,7 +207,7 @@ export function Sidebar({
                             />
                           )}
                           <span className="min-w-0 flex-1 truncate">
-                            {item.label}
+                            {t(`nav.${item.navKey}`)}
                           </span>
                         </>
                       )}
@@ -212,10 +229,10 @@ export function Sidebar({
             </span>
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold text-ink">
-                Investigador
+                {t("shell.researcher")}
               </p>
               <p className="truncate text-[11px] text-ink-muted">
-                Sessió activa · TFG UPC
+                {t("shell.activeSession")}
               </p>
             </div>
           </div>

@@ -1,4 +1,5 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { ApiError, imagesApi } from "../api/client";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
@@ -14,24 +15,17 @@ import { ImageThumb } from "../components/ui/ImageThumb";
 import { PageHeader } from "../components/ui/PageHeader";
 import { Spinner } from "../components/ui/Spinner";
 import { useAsyncResource } from "../hooks/useAsyncResource";
-import { formatEmotionLabel } from "../utils/emotions";
+import { emotionOrder, formatEmotionLabel } from "../utils/emotions";
 
-const emotionOptions = [
-  { value: "alegria", label: "Alegria" },
-  { value: "tristesa", label: "Tristesa" },
-  { value: "por", label: "Por" },
-  { value: "enfado", label: "Enuig" },
-  { value: "sorpresa", label: "Sorpresa" },
-  { value: "fastig", label: "Fàstic" },
-  { value: "neutral", label: "Neutral" },
-] as const;
+const emotionValues = ["alegria", "tristesa", "por", "enfado", "sorpresa", "fastig", "neutral"] as const;
+type EmotionValue = (typeof emotionValues)[number];
 
 const tagClassName =
   "inline-flex items-center rounded-full border border-line bg-surface-subtle px-2.5 py-1 text-[11px] font-medium text-ink-soft";
 
 type UploadFormState = {
   codi: string;
-  emocio: (typeof emotionOptions)[number]["value"];
+  emocio: EmotionValue;
   tipus: string;
   identitat: string;
   activa: boolean;
@@ -59,6 +53,8 @@ function deriveCodeFromFilename(filename: string): string {
 }
 
 export default function ImagesPage() {
+  useTranslation(); // triggers re-render on language change for emotion labels
+  const emotionOptions = emotionOrder.map((v) => ({ value: v, label: formatEmotionLabel(v) }));
   const [skip, setSkip] = useState(0);
   const [uploadForm, setUploadForm] = useState<UploadFormState>(() =>
     makeEmptyUploadForm(),
@@ -205,7 +201,7 @@ export default function ImagesPage() {
                   onChange={(e) =>
                     setUploadForm((current) => ({
                       ...current,
-                      emocio: e.target.value as UploadFormState["emocio"],
+                      emocio: e.target.value as EmotionValue,
                     }))
                   }
                   value={uploadForm.emocio}

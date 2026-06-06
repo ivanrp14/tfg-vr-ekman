@@ -273,3 +273,35 @@ export const exportApi = {
   faceTrackingCsv: (q: string) => downloadBlob(`/export/face-tracking.csv${q}`, "face-tracking.csv"),
   fullJson: () => downloadFullJson(),
 };
+
+export type ScenarioOrderMode = "random" | "balanced" | "fixed";
+
+export type ScenarioOrderSettings = {
+  scenario_order_mode: ScenarioOrderMode;
+  scenario_order_fixed_header: string | null;
+  valid_headers: string[];
+};
+
+export type ScenarioSettingsItem = {
+  escenari: string;
+  max_imatges_repetides: number;
+};
+
+export const settingsApi = {
+  getScenarioOrder: () => apiJson<ScenarioOrderSettings>("/settings/scenario-order"),
+  putScenarioOrder: (body: { scenario_order_mode: ScenarioOrderMode; scenario_order_fixed_header?: string | null }) =>
+    apiJson<ScenarioOrderSettings>("/settings/scenario-order", {
+      method: "PUT",
+      body: JSON.stringify(body),
+    }),
+  listScenarioSettings: () => apiJson<ScenarioSettingsItem[]>("/settings/scenario-settings"),
+  putScenarioSetting: (escenari: string, max_imatges_repetides: number) =>
+    apiJson<ScenarioSettingsItem>(`/settings/scenario-settings/${escenari}`, {
+      method: "PUT",
+      body: JSON.stringify({ max_imatges_repetides }),
+    }),
+};
+
+export const withinRepeatsApi = {
+  get: (q: string) => apiJson<unknown>(`/analytics/within-scenario-repeats${q}`),
+};

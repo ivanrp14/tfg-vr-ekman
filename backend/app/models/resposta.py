@@ -30,6 +30,7 @@ class Resposta(Base):
         nullable=False,
     )
     encert: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    es_repeticio: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     temps_reaccio_ms: Mapped[int] = mapped_column(Integer, nullable=False)
     trajectoria_ma_json: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB, nullable=True)
     face_tracking_json: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)

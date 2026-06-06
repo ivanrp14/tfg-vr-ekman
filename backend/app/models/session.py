@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import DateTime, Enum as SAEnum, ForeignKey, String, Text, func
+from sqlalchemy import DateTime, Enum as SAEnum, ForeignKey, Integer, String, Text, func
 from sqlalchemy.dialects.postgresql import ARRAY, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -28,6 +28,7 @@ class Session(Base):
         default=ScenarioEnum.museu,
     )
     ordre_imatges: Mapped[list[uuid.UUID]] = mapped_column(ARRAY(UUID(as_uuid=True)), nullable=False)
+    repeticions_ordre: Mapped[list[int] | None] = mapped_column(ARRAY(Integer()), nullable=True)
     estat: Mapped[str] = mapped_column(String(20), nullable=False, default="activa")
     inici_a: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     fi_a: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

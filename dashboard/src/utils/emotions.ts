@@ -1,3 +1,5 @@
+import i18n from "../i18n";
+
 export const emotionOrder = [
   "alegria",
   "tristesa",
@@ -18,17 +20,9 @@ export const emotionColors: Record<string, string> = {
   neutral: "#888780",
 };
 
+/** Returns the localised display label for a backend emotion key. */
 export function formatEmotionLabel(value: string): string {
-  const labels: Record<string, string> = {
-    alegria: "Alegria",
-    tristesa: "Tristesa",
-    por: "Por",
-    enfado: "Enuig",
-    sorpresa: "Sorpresa",
-    fastig: "Fàstic",
-    neutral: "Neutral",
-  };
-  return labels[value] ?? value;
+  return i18n.t(`emotion.${value}`, { defaultValue: value });
 }
 
 export type Valence = "positive" | "neutral" | "negative";
@@ -56,10 +50,5 @@ export const valenceColors: Record<Valence, string> = {
 };
 
 export function valenceLabel(value: Valence): string {
-  const labels: Record<Valence, string> = {
-    positive: "Positiva",
-    neutral: "Neutra",
-    negative: "Negativa",
-  };
-  return labels[value];
+  return i18n.t(`valence.${value}`, { defaultValue: value });
 }

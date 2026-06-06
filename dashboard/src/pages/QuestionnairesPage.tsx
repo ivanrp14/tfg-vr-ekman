@@ -9,7 +9,9 @@ import { LanguageSelector } from "../components/ui/LanguageSelector";
 import { PageHeader } from "../components/ui/PageHeader";
 import { Spinner } from "../components/ui/Spinner";
 import { useAsyncResource } from "../hooks/useAsyncResource";
-import { usePageLanguage, type PageLanguage } from "../hooks/usePageLanguage";
+import { useTranslation } from "react-i18next";
+
+type PageLanguage = "ca" | "es" | "en";
 import type {
   QuestionnaireDefinition,
   QuestionnaireDefinitionPayload,
@@ -332,8 +334,9 @@ function trimPayload(
 }
 
 export default function QuestionnairesPage() {
-  const [language, setLanguage] = usePageLanguage();
-  const copy = questionnaireCopy[language];
+  const { i18n } = useTranslation();
+  const language = (i18n.resolvedLanguage ?? i18n.language ?? "ca") as PageLanguage;
+  const copy = questionnaireCopy[language] ?? questionnaireCopy["ca"];
   const list = useAsyncResource("questionnaire-definitions", () =>
     questionnaireApi.listDefinitions("?skip=0&limit=100"),
   );
@@ -484,11 +487,7 @@ export default function QuestionnairesPage() {
       <PageHeader
         actions={
           <div className="flex flex-wrap items-center justify-end gap-3">
-            <LanguageSelector
-              ariaLabel={copy.languageLabel}
-              language={language}
-              onChange={setLanguage}
-            />
+            <LanguageSelector ariaLabel={copy.languageLabel} />
             <Button onClick={startNew} type="button" variant="secondary">
               {copy.newQuestionnaire}
             </Button>

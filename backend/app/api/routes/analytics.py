@@ -139,6 +139,19 @@ async def analytics_cross_scenario_repeats(
     return await analytics_service.cross_scenario_repeats(db, f)
 
 
+@router.get(
+    "/within-scenario-repeats",
+    summary="Fiabilitat test-retest dins d'un escenari",
+    description=(
+        "Per cada imatge presentada dues vegades en el mateix escenari, compara la resposta "
+        "de la primera presentació amb la repetició: tasa de consistència, encert i temps de "
+        "reacció medià, agregats per escenari i per emoció real."
+    ),
+)
+async def analytics_within_scenario_repeats(db: DbSession, _user: DashboardUser, f: Filters):
+    return await analytics_service.within_scenario_repeats(db, f)
+
+
 @router.get("/questionnaire-registration")
 async def analytics_questionnaire_registration(db: DbSession, _user: DashboardUser, f: Filters):
     return await analytics_service.questionnaire_and_registration(db, f)

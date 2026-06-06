@@ -1,15 +1,7 @@
+import { useTranslation } from "react-i18next";
 import { useResearchFilters } from "../../hooks/FilterContext";
-import { formatScenarioLabel } from "../../utils/format";
 import { Button } from "../ui/Button";
 import { SelectField, TextInput } from "../ui/Field";
-
-const scenarioOptions = [
-  { value: "", label: "Tots" },
-  { value: "museum", label: "Museu" },
-  { value: "relaxed", label: "Relaxat" },
-  { value: "tension", label: "Tensió" },
-  { value: "ui", label: "UI (sense VR)" },
-];
 
 export function FilterBar({
   showParticipant = true,
@@ -20,16 +12,25 @@ export function FilterBar({
   showScenario?: boolean;
   compact?: boolean;
 }) {
+  const { t } = useTranslation();
   const { filters, setFilters, resetFilters } = useResearchFilters();
 
+  const scenarioOptions = [
+    { value: "", label: t("filter.allScenarios") },
+    { value: "museum", label: t("scenario.museum") },
+    { value: "relaxed", label: t("scenario.relaxed") },
+    { value: "tension", label: t("scenario.tension") },
+    { value: "ui", label: t("scenario.ui") },
+  ];
+
   const activeFilters = [
-    filters.dateFrom ? `des de ${filters.dateFrom}` : null,
-    filters.dateTo ? `fins a ${filters.dateTo}` : null,
+    filters.dateFrom ? `${t("filter.from")} ${filters.dateFrom}` : null,
+    filters.dateTo ? `${t("filter.to")} ${filters.dateTo}` : null,
     showScenario && filters.scenario
-      ? formatScenarioLabel(filters.scenario)
+      ? t(`scenario.${filters.scenario}`, { defaultValue: filters.scenario })
       : null,
     showParticipant && filters.participantId
-      ? `participant ${filters.participantId}`
+      ? `${t("filter.scenarioParticipant")} ${filters.participantId}`
       : null,
   ].filter(Boolean) as string[];
 
@@ -42,14 +43,14 @@ export function FilterBar({
       <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
           <TextInput
-            label="Data inicial"
+            label={t("filter.dateFrom")}
             onChange={(event) => setFilters({ dateFrom: event.target.value })}
             type="date"
             value={filters.dateFrom}
           />
 
           <TextInput
-            label="Data final"
+            label={t("filter.dateTo")}
             onChange={(event) => setFilters({ dateTo: event.target.value })}
             type="date"
             value={filters.dateTo}
@@ -57,7 +58,7 @@ export function FilterBar({
 
           {showScenario && (
             <SelectField
-              label="Escenari"
+              label={t("filter.scenario")}
               onChange={(event) => setFilters({ scenario: event.target.value })}
               value={filters.scenario}
             >
@@ -73,11 +74,11 @@ export function FilterBar({
             <TextInput
               autoComplete="off"
               className="font-mono"
-              label="Participant"
+              label={t("filter.participant")}
               onChange={(event) =>
                 setFilters({ participantId: event.target.value })
               }
-              placeholder="Codi o UUID"
+              placeholder={t("filter.participantPlaceholder")}
               value={filters.participantId}
             />
           )}
@@ -90,13 +91,13 @@ export function FilterBar({
           type="button"
           variant="secondary"
         >
-          Neteja filtres
+          {t("filter.clearFilters")}
         </Button>
       </div>
 
       {activeFilters.length > 0 && (
         <p className="mt-3 truncate text-xs text-ink-muted">
-          Filtres actius: {activeFilters.join(" · ")}
+          {t("filter.activeFilters")} {activeFilters.join(" · ")}
         </p>
       )}
     </section>

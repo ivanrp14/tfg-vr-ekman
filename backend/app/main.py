@@ -17,6 +17,7 @@ from app.api.routes import (
     results,
     scenario_orders,
     sessions,
+    settings,
 )
 from app.core.config import get_settings
 from app.core.exceptions import (
@@ -65,3 +66,4 @@ app.include_router(images.router)
 app.include_router(results.router)
 app.include_router(analytics.router)
 app.include_router(export.router)
+app.include_router(settings.router)

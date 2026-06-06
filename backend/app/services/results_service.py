@@ -27,6 +27,7 @@ async def bulk_insert_results(db: AsyncSession, session_id: UUID, body: ResultsB
 
     expected = list(sess.ordre_imatges)
     n = len(expected)
+    repeat_positions: set[int] = set(sess.repeticions_ordre or [])
     items = body.respostes
 
     if len(items) != n:
@@ -71,6 +72,7 @@ async def bulk_insert_results(db: AsyncSession, session_id: UUID, body: ResultsB
                 trajectoria_ma_json=it.trajectoria_ma,
                 face_tracking_json=it.face_tracking,
                 encert=False,
+                es_repeticio=(ordre in repeat_positions),
             )
         )
 

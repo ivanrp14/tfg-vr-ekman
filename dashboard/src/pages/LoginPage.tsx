@@ -1,5 +1,6 @@
 import { ArrowRight, Eye, Lock, Sparkles, User } from "lucide-react";
 import { useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { Navigate, useNavigate } from "react-router-dom";
 import { ApiError } from "../api/client";
 import { BrandMark } from "../components/ui/BrandMark";
@@ -7,6 +8,7 @@ import { Button } from "../components/ui/Button";
 import { ErrorAlert } from "../components/ui/ErrorAlert";
 import { StatusPill } from "../components/ui/StatusPill";
 import { useAuth } from "../hooks/useAuth";
+import { emotionColors, formatEmotionLabel } from "../utils/emotions";
 
 const fieldClassName =
   "h-11 w-full rounded-xl border border-line bg-surface-subtle pl-10 pr-3 text-sm text-ink outline-none transition placeholder:text-ink-muted/70 focus:border-ink-soft/40 focus:bg-surface focus:ring-2 focus:ring-ink/15";
@@ -14,17 +16,18 @@ const fieldClassName =
 const labelTextClassName =
   "block text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-muted";
 
-const emotions = [
-  { code: "AL", label: "Alegria", color: "#EF9F27" },
-  { code: "TR", label: "Tristesa", color: "#378ADD" },
-  { code: "EN", label: "Enuig", color: "#E24B4A" },
-  { code: "SO", label: "Sorpresa", color: "#1D9E75" },
-  { code: "PO", label: "Por", color: "#7F77DD" },
-  { code: "FA", label: "Fàstic", color: "#D4537E" },
+const emotionKeys = [
+  { code: "AL", key: "alegria" },
+  { code: "TR", key: "tristesa" },
+  { code: "EN", key: "enfado" },
+  { code: "SO", key: "sorpresa" },
+  { code: "PO", key: "por" },
+  { code: "FA", key: "fastig" },
 ];
 
 export default function LoginPage() {
   const { ready, login } = useAuth();
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -81,7 +84,7 @@ export default function LoginPage() {
                 VR Ekman
               </p>
               <p className="mt-1 text-[11px] font-medium uppercase tracking-[0.18em] text-surface/60">
-                Panell de recerca · TFG UPC
+                {t("login.researchPanel")}
               </p>
             </div>
           </div>
@@ -90,37 +93,34 @@ export default function LoginPage() {
           <div className="relative">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-surface/20 bg-surface/[0.06] px-3 py-1 text-[11px] font-medium uppercase tracking-[0.18em] text-surface/80">
               <Sparkles className="h-3 w-3" strokeWidth={2} />
-              Estudi en curs
+              {t("login.studyInProgress")}
             </span>
 
             <h1 className="mt-6 font-display text-[56px] font-medium leading-[1.02] tracking-tight text-surface">
-              Reconeixement
-              <br />
-              d'emocions
-              <span className="block italic text-surface/70">en realitat virtual.</span>
+              {t("login.heroTitle")}
+              <span className="block italic text-surface/70">{t("login.heroSubtitle")}</span>
             </h1>
 
             <p className="mt-5 max-w-md text-[15px] leading-7 text-surface/75">
-              Un panell discret per seguir participants, sessions i resultats
-              de l'experiment sense soroll innecessari.
+              {t("login.heroDescription")}
             </p>
 
             {/* Emotion grid */}
             <div className="mt-10 grid grid-cols-3 gap-3 sm:max-w-md">
-              {emotions.map((emotion) => (
+              {emotionKeys.map(({ code, key }) => (
                 <div
                   className="flex items-center gap-2 rounded-xl border border-surface/15 bg-surface/[0.04] px-3 py-2.5 backdrop-blur-sm"
-                  key={emotion.code}
+                  key={code}
                 >
                   <span
                     aria-hidden
                     className="grid h-7 w-7 place-items-center rounded-lg font-mono text-[10px] font-medium text-ink"
-                    style={{ backgroundColor: emotion.color }}
+                    style={{ backgroundColor: emotionColors[key] }}
                   >
-                    {emotion.code}
+                    {code}
                   </span>
                   <span className="text-xs font-medium text-surface/85">
-                    {emotion.label}
+                    {formatEmotionLabel(key)}
                   </span>
                 </div>
               ))}
@@ -131,7 +131,7 @@ export default function LoginPage() {
           <div className="relative flex items-center justify-between gap-3 text-[11px] text-surface/60">
             <span className="font-mono">v0.2 · maig 2026</span>
             <StatusPill pulse tone="success">
-              API connectada
+              {t("shell.apiConnected")}
             </StatusPill>
           </div>
         </aside>
@@ -147,27 +147,26 @@ export default function LoginPage() {
                   VR Ekman
                 </p>
                 <p className="mt-1 text-[11px] font-medium uppercase tracking-[0.18em] text-ink-muted">
-                  Panell de recerca
+                  {t("login.researchPanel")}
                 </p>
               </div>
             </div>
 
             <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-ink-muted">
-              Accés al panell
+              {t("login.panelAccess")}
             </p>
             <h2 className="mt-2 font-display text-[34px] font-medium leading-tight tracking-tight text-ink">
-              Benvingut/da
-              <span className="block italic text-ink-muted">de tornada.</span>
+              {t("login.welcome")}
+              <span className="block italic text-ink-muted">{t("login.welcomeBack")}</span>
             </h2>
             <p className="mt-3 text-sm leading-6 text-ink-muted">
-              Fes servir les credencials de l'API per continuar amb la revisió
-              de l'estudi.
+              {t("login.credentialsHint")}
             </p>
 
             <form className="mt-8 space-y-4" onSubmit={onSubmit}>
               <div>
                 <label className={labelTextClassName} htmlFor="login-user">
-                  Usuari
+                  {t("login.username")}
                 </label>
                 <div className="relative mt-2">
                   <User
@@ -188,7 +187,7 @@ export default function LoginPage() {
 
               <div>
                 <label className={labelTextClassName} htmlFor="login-pass">
-                  Contrasenya
+                  {t("login.password")}
                 </label>
                 <div className="relative mt-2">
                   <Lock
@@ -208,8 +207,8 @@ export default function LoginPage() {
                   <button
                     aria-label={
                       showPassword
-                        ? "Amaga la contrasenya"
-                        : "Mostra la contrasenya"
+                        ? t("login.hidePassword")
+                        : t("login.showPassword")
                     }
                     className="absolute right-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-lg text-ink-muted transition hover:bg-surface-muted hover:text-ink"
                     onClick={() => setShowPassword((v) => !v)}
@@ -229,20 +228,19 @@ export default function LoginPage() {
                 size="lg"
                 type="submit"
               >
-                {loading ? "Entrant..." : "Entrar al panell"}
+                {loading ? t("login.entering") : t("login.enter")}
               </Button>
             </form>
 
             <div className="mt-8 rounded-xl border border-line bg-surface-subtle p-4">
               <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-muted">
-                Configuració
+                {t("login.configTitle")}
               </p>
               <p className="mt-2 text-xs leading-5 text-ink-muted">
                 <code className="rounded bg-surface px-1.5 py-0.5 font-mono text-[11px] text-ink">
                   VITE_API_URL
                 </code>{" "}
-                ha d'apuntar a la base de l'API i el backend ha de permetre
-                CORS per a l'origen del panell.
+                {t("login.configHint")}
               </p>
             </div>
           </div>

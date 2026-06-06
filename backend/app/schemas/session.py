@@ -20,6 +20,7 @@ class TrialImageOut(BaseModel):
     imatge_id: uuid.UUID
     emocio: str
     url: str
+    es_repeticio: bool = False
 
 
 class SessionCreateResponse(BaseModel):
@@ -118,6 +119,7 @@ class RespostaOut(BaseModel):
     ordre: int
     emocio_resposta: str | EmocioEnum
     encert: bool
+    es_repeticio: bool = False
     temps_reaccio_ms: int
     trajectoria_ma_json: list[dict] | None = None
     face_tracking_json: dict | None = None

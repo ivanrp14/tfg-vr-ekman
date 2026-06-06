@@ -1253,3 +1253,153 @@ async def questionnaire_and_registration(
             ),
         },
     }
+
+
+# ---------------------------------------------------------------------------
+# Within-scenario repeats (test-retest reliability)
+# ---------------------------------------------------------------------------
+
+_WITHIN_REPEATS_GLOBAL_SQL = """
+WITH repeat_pairs AS (
+    SELECT
+        s.escenari::text AS scenario,
+        r_orig.imatge_id,
+        r_orig.emocio_resposta::text AS emocio_1,
+        r_rep.emocio_resposta::text  AS emocio_2,
+        r_orig.encert                AS encert_1,
+        r_rep.encert                 AS encert_2,
+        r_orig.temps_reaccio_ms      AS rt_1,
+        r_rep.temps_reaccio_ms       AS rt_2,
+        im.emocio::text              AS emocio_real
+    FROM respostes r_rep
+    JOIN sessions s       ON s.id = r_rep.session_id
+    JOIN respostes r_orig ON r_orig.session_id = r_rep.session_id
+                         AND r_orig.imatge_id   = r_rep.imatge_id
+                         AND r_orig.es_repeticio = false
+    JOIN imatges im       ON im.id = r_rep.imatge_id
+    WHERE r_rep.es_repeticio = true
+    {extra_where}
+)
+SELECT
+    scenario,
+    COUNT(*)                                             AS n_pairs,
+    ROUND(AVG(CASE WHEN emocio_1 = emocio_2 THEN 1.0 ELSE 0.0 END)::numeric, 4) AS consistency_rate,
+    ROUND(AVG(encert_1::int)::numeric, 4)               AS accuracy_1st,
+    ROUND(AVG(encert_2::int)::numeric, 4)               AS accuracy_2nd,
+    ROUND(PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY rt_1)::numeric, 1) AS median_rt_1st_ms,
+    ROUND(PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY rt_2)::numeric, 1) AS median_rt_2nd_ms
+FROM repeat_pairs
+GROUP BY scenario
+ORDER BY scenario
+"""
+
+_WITHIN_REPEATS_BY_EMOTION_SQL = """
+WITH repeat_pairs AS (
+    SELECT
+        r_rep.emocio_resposta::text AS emocio_resposta_1,
+        r_orig.emocio_resposta::text AS emocio_resposta_2,
+        im.emocio::text              AS emocio_real,
+        r_orig.encert                AS encert_1,
+        r_rep.encert                 AS encert_2,
+        r_orig.temps_reaccio_ms      AS rt_1,
+        r_rep.temps_reaccio_ms       AS rt_2
+    FROM respostes r_rep
+    JOIN sessions s       ON s.id = r_rep.session_id
+    JOIN respostes r_orig ON r_orig.session_id = r_rep.session_id
+                         AND r_orig.imatge_id   = r_rep.imatge_id
+                         AND r_orig.es_repeticio = false
+    JOIN imatges im       ON im.id = r_rep.imatge_id
+    WHERE r_rep.es_repeticio = true
+    {extra_where}
+)
+SELECT
+    emocio_real,
+    COUNT(*)                                             AS n_pairs,
+    ROUND(AVG(CASE WHEN emocio_resposta_1 = emocio_resposta_2 THEN 1.0 ELSE 0.0 END)::numeric, 4) AS consistency_rate,
+    ROUND(AVG(encert_1::int)::numeric, 4)               AS accuracy_1st,
+    ROUND(AVG(encert_2::int)::numeric, 4)               AS accuracy_2nd,
+    ROUND(PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY rt_1)::numeric, 1) AS median_rt_1st_ms,
+    ROUND(PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY rt_2)::numeric, 1) AS median_rt_2nd_ms
+FROM repeat_pairs
+GROUP BY emocio_real
+ORDER BY emocio_real
+"""
+
+
+async def within_scenario_repeats(
+    db: AsyncSession,
+    f: AnalyticsFilters | None = None,
+) -> dict[str, Any]:
+    sw, sb = session_where_sql("s", f) if f and f.active() else ("", {})
+    extra_where = f"AND {sw}" if sw else ""
+
+    by_scenario = [
+        dict(row)
+        for row in (
+            await db.execute(
+                text(_WITHIN_REPEATS_GLOBAL_SQL.format(extra_where=extra_where)),
+                sb,
+            )
+        )
+        .mappings()
+        .all()
+    ]
+
+    by_emotion = [
+        dict(row)
+        for row in (
+            await db.execute(
+                text(_WITHIN_REPEATS_BY_EMOTION_SQL.format(extra_where=extra_where)),
+                sb,
+            )
+        )
+        .mappings()
+        .all()
+    ]
+
+    total_pairs = sum(int(r["n_pairs"]) for r in by_scenario)
+    overall_consistency = (
+        round(
+            sum(float(r["consistency_rate"]) * int(r["n_pairs"]) for r in by_scenario) / total_pairs,
+            4,
+        )
+        if total_pairs > 0
+        else None
+    )
+
+    return {
+        "total_repeat_pairs": total_pairs,
+        "overall_consistency_rate": overall_consistency,
+        "by_scenario": [
+            {
+                **r,
+                "n_pairs": int(r["n_pairs"]),
+                "consistency_rate": float(r["consistency_rate"]),
+                "accuracy_1st": float(r["accuracy_1st"]),
+                "accuracy_2nd": float(r["accuracy_2nd"]),
+                "median_rt_1st_ms": float(r["median_rt_1st_ms"]),
+                "median_rt_2nd_ms": float(r["median_rt_2nd_ms"]),
+            }
+            for r in by_scenario
+        ],
+        "by_emotion": [
+            {
+                **r,
+                "n_pairs": int(r["n_pairs"]),
+                "consistency_rate": float(r["consistency_rate"]),
+                "accuracy_1st": float(r["accuracy_1st"]),
+                "accuracy_2nd": float(r["accuracy_2nd"]),
+                "median_rt_1st_ms": float(r["median_rt_1st_ms"]),
+                "median_rt_2nd_ms": float(r["median_rt_2nd_ms"]),
+            }
+            for r in by_emotion
+        ],
+        "meta": {
+            **_meta_filters(f),
+            "description": (
+                "Fiabilitat test-retest dins d'un mateix escenari: "
+                "per a cada parell (1a presentació, repetició) es calcula si la resposta emocional "
+                "coincideix (consistency_rate), l'encert en cada presentació i el temps de reacció medià."
+            ),
+        },
+    }

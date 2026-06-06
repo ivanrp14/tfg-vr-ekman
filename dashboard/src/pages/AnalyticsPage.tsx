@@ -1,4 +1,4 @@
-import { analyticsApi } from "../api/client";
+import { analyticsApi, withinRepeatsApi } from "../api/client";
 import { AccuracyByEmotionChart } from "../components/charts/AccuracyByEmotionChart";
 import { ConfusionMatrix } from "../components/charts/ConfusionMatrix";
 import { CrossScenarioRepeats } from "../components/charts/CrossScenarioRepeats";
@@ -7,6 +7,7 @@ import { HesitationDetail } from "../components/charts/HesitationDetail";
 import { LearningCurve } from "../components/charts/LearningCurve";
 import { LiteratureComparison } from "../components/charts/LiteratureComparison";
 import { ParticipantSegments } from "../components/charts/ParticipantSegments";
+import { WithinScenarioRepeats } from "../components/charts/WithinScenarioRepeats";
 import { ReactionTimesChart } from "../components/charts/ReactionTimesChart";
 import { ScenarioComparison } from "../components/charts/ScenarioComparison";
 import { ValenceDistributionChart } from "../components/charts/ValenceDistribution";
@@ -124,6 +125,9 @@ export default function AnalyticsPage() {
   const vsLiterature = useAsyncResource(`vl:${queryKey}`, () =>
     analyticsApi.vsLiterature(queryKey),
   );
+  const withinRepeats = useAsyncResource(`wr:${queryKey}`, () =>
+    withinRepeatsApi.get(queryKey),
+  );
 
   return (
     <div className="flex flex-col gap-8">
@@ -193,6 +197,17 @@ export default function AnalyticsPage() {
             />
             {crossScenario.data && !crossScenario.loading && (
               <CrossScenarioRepeats data={crossScenario.data} />
+            )}
+          </Card>
+
+          <Card
+            title="Fiabilitat test-retest (dins l'escenari)"
+            subtitle="Consistència, encert i temps de reacció entre la 1a presentació d'una imatge i la seva repetició dins la mateixa sessió."
+          >
+            {withinRepeats.loading && <LoadingBlock />}
+            <ErrorAlert error={withinRepeats.error} onRetry={withinRepeats.refetch} />
+            {withinRepeats.data != null && !withinRepeats.loading && (
+              <WithinScenarioRepeats data={withinRepeats.data as Parameters<typeof WithinScenarioRepeats>[0]["data"]} />
             )}
           </Card>
         </section>
