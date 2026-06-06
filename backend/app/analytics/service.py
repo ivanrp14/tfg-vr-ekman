@@ -948,10 +948,12 @@ QUESTIONNAIRE_GROUP_SQL = """
         fs.participant_id,
         COALESCE(
           NULLIF(q.respostes_json #>> '{{_questionnaire,questionnaire_id}}', ''),
+          NULLIF(q.respostes_json #>> '{{_form,name}}', ''),
           NULLIF(q.respostes_json ->> 'questionnaire_id', '')
         ) AS questionnaire_id,
         COALESCE(
           NULLIF(q.respostes_json #>> '{{_questionnaire,version}}', ''),
+          NULLIF(q.respostes_json #>> '{{_form,version}}', ''),
           NULLIF(q.respostes_json ->> 'version', '')
         ) AS version,
         COALESCE(
@@ -962,9 +964,17 @@ QUESTIONNAIRE_GROUP_SQL = """
         COALESCE(
           NULLIF(q.respostes_json #>> '{{_questionnaire,mode}}', ''),
           NULLIF(q.respostes_json ->> 'mode', ''),
+          CASE
+            WHEN NULLIF(q.respostes_json #>> '{{_form,name}}', '') IS NOT NULL THEN 'form'
+            ELSE NULL
+          END,
           'vr'
         ) AS mode,
-        NULLIF(q.respostes_json #>> '{{_questionnaire,title}}', '') AS title
+        COALESCE(
+          NULLIF(q.respostes_json #>> '{{_questionnaire,title}}', ''),
+          NULLIF(q.respostes_json #>> '{{_form,title}}', ''),
+          NULLIF(q.respostes_json ->> 'title', '')
+        ) AS title
       FROM questionari_previ q
       JOIN filtered_sessions fs ON fs.id = q.session_id
     ),
@@ -995,6 +1005,7 @@ QUESTIONNAIRE_GROUP_SQL = """
                     WHERE jsonb_typeof(q.respostes_json -> 'answers') IS DISTINCT FROM 'array'
                       AND flat.key NOT IN (
                         'answers',
+                        '_form',
                         '_questionnaire',
                         'definition_id',
                         'questionnaire_id',
@@ -1059,6 +1070,7 @@ QUESTIONNAIRE_GROUP_SQL = """
       WHERE jsonb_typeof(k.respostes_json -> 'answers') IS DISTINCT FROM 'array'
         AND flat.key NOT IN (
           'answers',
+          '_form',
           '_questionnaire',
           'definition_id',
           'questionnaire_id',

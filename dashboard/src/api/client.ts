@@ -7,6 +7,9 @@ import type {
   CrossScenarioRepeatsOut,
   FaceConcordanceOut,
   FaceTrackingBySessionOut,
+  FormDefinition,
+  FormDefinitionListResponse,
+  FormDefinitionPayload,
   HesitationOut,
   ImageListResponse,
   ImageOut,
@@ -214,6 +217,26 @@ export const questionnaireApi = {
     }),
   activateDefinition: (id: string) =>
     apiJson<QuestionnaireDefinition>(`/questionnaires/${id}/activate`, {
+      method: "POST",
+    }),
+};
+
+export const formsApi = {
+  listDefinitions: (q = "") => apiJson<FormDefinitionListResponse>(`/forms${q}`),
+  createDefinition: (body: FormDefinitionPayload) =>
+    apiJson<FormDefinition>("/forms", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  updateDefinition: (id: string, body: FormDefinitionPayload) =>
+    apiJson<FormDefinition>(`/forms/${id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  activateDefinition: (id: string) =>
+    apiJson<FormDefinition>(`/forms/${id}/activate`, {
       method: "POST",
     }),
 };

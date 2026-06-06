@@ -207,7 +207,7 @@ export default function AnalyticsPage() {
           <div className="grid gap-6 xl:grid-cols-2">
             <Card
               title="Efecte d'aprenentatge i fatiga durant la sessió"
-              subtitle="Evolució per posició del trial"
+              subtitle="Evolució per posició de la prova"
             >
               {learningCurve.loading && <LoadingBlock />}
               <ErrorAlert error={learningCurve.error} onRetry={learningCurve.refetch} />

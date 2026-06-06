@@ -18,23 +18,23 @@ import { formatMs, formatPercent, formatScenarioLabel } from "../utils/format";
 
 const registrationValueLabels: Record<string, Record<string, string>> = {
   genere: {
-    home: "Hombre",
-    dona: "Mujer",
-    no_binari: "No binario",
-    altre: "Otro",
-    prefereixo_no_dir: "Prefiero no decirlo",
-    na: "Pendiente",
-    web_pending: "Pendiente",
+    home: "Home",
+    dona: "Dona",
+    no_binari: "No-binari",
+    altre: "Altre",
+    prefereixo_no_dir: "Prefereixo no dir-ho",
+    na: "Pendent",
+    web_pending: "Pendent",
   },
   pais: {
-    espanya: "España",
-    franca: "Francia",
-    italia: "Italia",
-    alemanya: "Alemania",
+    espanya: "Espanya",
+    franca: "França",
+    italia: "Itàlia",
+    alemanya: "Alemanya",
     portugal: "Portugal",
-    regne_unit: "Reino Unido",
-    paisos_baixos: "Países Bajos",
-    altres: "Otros",
+    regne_unit: "Regne Unit",
+    paisos_baixos: "Països Baixos",
+    altres: "Altres",
   },
   ciutat: {
     barcelona: "Barcelona",
@@ -47,84 +47,84 @@ const registrationValueLabels: Record<string, Record<string, string>> = {
     lleida: "Lleida",
     tarragona: "Tarragona",
     madrid: "Madrid",
-    valencia: "Valencia",
-    altres: "Otros",
+    valencia: "València",
+    altres: "Altres",
   },
   ambit: {
-    estudiant_grau: "Estudiante de grado",
-    estudiant_master: "Estudiante de máster",
-    estudiant_doctorat: "Estudiante de doctorado",
-    professorat: "Profesorado",
-    recerca: "Personal de investigación",
-    professional_tecnic: "Profesional técnico",
-    professional_no_tecnic: "Profesional no técnico",
-    altres: "Otros",
+    estudiant_grau: "Estudiant de grau",
+    estudiant_master: "Estudiant de màster",
+    estudiant_doctorat: "Estudiant de doctorat",
+    professorat: "Professorat",
+    recerca: "Personal de recerca",
+    professional_tecnic: "Professional tècnic",
+    professional_no_tecnic: "Professional no tècnic",
+    altres: "Altres",
   },
   estudis: {
-    secundaria: "Secundaria o bachillerato",
-    fp: "Formación profesional",
-    grau: "Grado universitario",
-    master: "Máster",
-    doctorat: "Doctorado",
-    altres: "Otros",
+    secundaria: "Secundària o batxillerat",
+    fp: "Formació professional",
+    grau: "Grau universitari",
+    master: "Màster",
+    doctorat: "Doctorat",
+    altres: "Altres",
   },
   exp_vr: {
-    cap: "Ninguna",
-    una_mica: "Un poco",
-    em_defenso: "Me defiendo",
-    molta: "Mucha",
-    expert: "Tengo experiencia",
-    web_pending: "Pendiente",
+    cap: "Cap",
+    una_mica: "Una mica",
+    em_defenso: "Em defenso",
+    molta: "Molta",
+    expert: "Soc experimentat/da",
+    web_pending: "Pendent",
   },
   ma_dominant: {
-    dreta: "Derecha",
-    esquerra: "Izquierda",
-    ambidextre: "Ambidiestro/a",
+    dreta: "Dreta",
+    esquerra: "Esquerra",
+    ambidextre: "Ambidextre",
   },
   correccio_visual: {
-    cap: "Ninguna",
-    ulleres: "Gafas",
-    lents_contacte: "Lentes de contacto",
-    cirurgia: "Cirugía refractiva",
-    altres: "Otros",
+    cap: "Cap",
+    ulleres: "Ulleres",
+    lents_contacte: "Lents de contacte",
+    cirurgia: "Cirurgia refractiva",
+    altres: "Altres",
   },
   mareig_vr: {
-    mai: "Nunca",
-    alguna_vegada: "Alguna vez",
-    sovint: "A menudo",
-    molt_sovint: "Muy a menudo",
+    mai: "Mai",
+    alguna_vegada: "Alguna vegada",
+    sovint: "Sovint",
+    molt_sovint: "Molt sovint",
   },
 };
 
 const registrationFieldLabels: Record<string, string> = {
-  edat: "Edad",
-  genere: "Género",
+  edat: "Edat",
+  genere: "Gènere",
   pais: "País",
-  ciutat: "Ciudad",
-  ambit: "Ámbito",
-  estudis: "Estudios",
-  exp_vr: "Experiencia VR",
-  ma_dominant: "Mano dominante",
-  correccio_visual: "Corrección visual",
-  mareig_vr: "Mareo en VR",
+  ciutat: "Ciutat",
+  ambit: "Àmbit",
+  estudis: "Estudis",
+  exp_vr: "Experiència VR",
+  ma_dominant: "Mà dominant",
+  correccio_visual: "Correcció visual",
+  mareig_vr: "Mareig en VR",
 };
 
 const quickGuide = [
   {
-    title: "Grupo",
-    text: "Una respuesta del cuestionario o un dato de registro.",
+    title: "Grup",
+    text: "Una resposta del qüestionari o una dada de registre.",
   },
   {
-    title: "Muestra",
-    text: "Cuántas personas, sesiones y pruebas entran en esa fila.",
+    title: "Mostra",
+    text: "Quantes persones, sessions i proves entren en aquesta fila.",
   },
   {
-    title: "Aciertos",
-    text: "Porcentaje de pruebas respondidas correctamente. Antes aparecía como precisión.",
+    title: "Encerts",
+    text: "Percentatge de proves respostes correctament. Abans apareixia com a precisió.",
   },
   {
-    title: "Tiempo medio",
-    text: "Media de lo que tarda el participante en responder.",
+    title: "Temps mitjà",
+    text: "Mitjana del temps que triga el participant a respondre.",
   },
 ];
 
@@ -133,7 +133,7 @@ function formatAccuracy(value: number | null): string {
 }
 
 function formatValue(value: string, registrationField?: string): string {
-  if (value === "Sense valor") return "Sin dato";
+  if (value === "Sense valor") return "Sense dada";
   if (registrationField) return registrationValueLabels[registrationField]?.[value] ?? value;
   if (value === "true") return "Sí";
   if (value === "false") return "No";
@@ -166,10 +166,10 @@ function Summary({ data }: { data: QuestionnaireRegistrationOut }) {
 
   return (
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      <SummaryTile label="Cuestionarios" value={data.questionnaire_groups.length} />
-      <SummaryTile label="Preguntas" value={questionCount} />
-      <SummaryTile label="Sesiones" value={sessions} />
-      <SummaryTile label="Datos de registro" value={data.registration_groups.length} />
+      <SummaryTile label="Qüestionaris" value={data.questionnaire_groups.length} />
+      <SummaryTile label="Preguntes" value={questionCount} />
+      <SummaryTile label="Sessions" value={sessions} />
+      <SummaryTile label="Dades de registre" value={data.registration_groups.length} />
     </div>
   );
 }
@@ -177,8 +177,8 @@ function Summary({ data }: { data: QuestionnaireRegistrationOut }) {
 function QuickGuide() {
   return (
     <Card
-      subtitle="Cada tabla compara grupos. Sirve para ver pistas, no para afirmar causalidad."
-      title="Guía rápida"
+      subtitle="Cada taula compara grups. Serveix per veure pistes, no per afirmar causalitat."
+      title="Guia ràpida"
     >
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         {quickGuide.map((item) => (
@@ -203,7 +203,7 @@ function ComparisonTable({
   registrationField?: string;
 }) {
   if (values.length === 0) {
-    return <p className="text-sm text-ink-muted">Sin datos comparables.</p>;
+    return <p className="text-sm text-ink-muted">Sense dades comparables.</p>;
   }
 
   return (
@@ -211,10 +211,10 @@ function ComparisonTable({
       <table className="w-full min-w-[520px] text-left text-sm">
         <thead>
           <tr className="border-b border-line text-[11px] uppercase tracking-[0.16em] text-ink-muted">
-            <th className="py-2 pr-3 font-semibold">Grupo</th>
-            <th className="py-2 pr-3 font-semibold">Muestra</th>
-            <th className="py-2 pr-3 font-semibold">Aciertos</th>
-            <th className="py-2 pr-3 font-semibold">Tiempo medio</th>
+            <th className="py-2 pr-3 font-semibold">Grup</th>
+            <th className="py-2 pr-3 font-semibold">Mostra</th>
+            <th className="py-2 pr-3 font-semibold">Encerts</th>
+            <th className="py-2 pr-3 font-semibold">Temps mitjà</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-line/70">
@@ -225,11 +225,11 @@ function ComparisonTable({
               </td>
               <td className="py-2 pr-3 text-ink-soft">
                 <span className="block font-medium text-ink">
-                  {formatCount(value.participants, "persona", "personas")}
+                  {formatCount(value.participants, "persona", "persones")}
                 </span>
                 <span className="mt-0.5 block text-xs text-ink-muted">
-                  {formatCount(value.sessions, "sesión", "sesiones")} ·{" "}
-                  {formatCount(value.trials, "prueba", "pruebas")}
+                  {formatCount(value.sessions, "sessió", "sessions")} ·{" "}
+                  {formatCount(value.trials, "prova", "proves")}
                 </span>
               </td>
               <td className="py-2 pr-3 tabular-nums text-ink-soft">
@@ -258,14 +258,14 @@ function QuestionBlock({ question }: { question: QuestionnaireQuestionComparison
 }
 
 function QuestionnaireGroupCard({ group }: { group: QuestionnaireComparisonGroup }) {
-  const title = group.title || group.questionnaire_id || "Cuestionario sin nombre";
-  const scenario = group.scenario ? formatScenarioLabel(group.scenario) : "Sin escenario";
+  const title = group.title || group.questionnaire_id || "Qüestionari sense nom";
+  const scenario = group.scenario ? formatScenarioLabel(group.scenario) : "Sense escenari";
 
   return (
     <Card
       actions={
         <span className="inline-flex items-center rounded-full border border-line bg-surface-subtle px-3 py-1 text-xs font-medium text-ink-soft">
-          {group.sessions} sesiones
+          {group.sessions} sessions
         </span>
       }
       subtitle={`${group.questionnaire_id || group.key} · v${group.version || "-"} · ${scenario} · ${
@@ -274,7 +274,7 @@ function QuestionnaireGroupCard({ group }: { group: QuestionnaireComparisonGroup
       title={title}
     >
       {group.questions.length === 0 ? (
-        <EmptyState title="Sin preguntas comparables" />
+        <EmptyState title="Sense preguntes comparables" />
       ) : (
         <div className="grid gap-4">
           {group.questions.map((question) => (
@@ -289,10 +289,10 @@ function QuestionnaireGroupCard({ group }: { group: QuestionnaireComparisonGroup
 function QuestionnaireSection({ groups }: { groups: QuestionnaireComparisonGroup[] }) {
   if (groups.length === 0) {
     return (
-      <Card title="Cuestionario inicial">
+      <Card title="Qüestionari inicial">
         <EmptyState
-          hint="Cuando haya cuestionarios enviados, aparecerán aquí agrupados por definición."
-          title="Todavía no hay datos de cuestionario"
+          hint="Quan hi hagi qüestionaris enviats, apareixeran aquí agrupats per definició."
+          title="Encara no hi ha dades de qüestionari"
         />
       </Card>
     );
@@ -312,8 +312,8 @@ function RegistrationSection({ groups }: { groups: RegistrationComparisonGroup[]
 
   return (
     <Card
-      subtitle="Son datos del participante. Están separados para no mezclarlos con las preguntas del cuestionario."
-      title="Datos de registro"
+      subtitle="Són dades del participant. Estan separades per no barrejar-les amb les preguntes del qüestionari."
+      title="Dades de registre"
     >
       <div className="grid gap-3">
         {groups.map((group) => (
@@ -343,9 +343,9 @@ export default function QuestionnaireAnalyticsPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Cuestionarios"
-        title="Cuestionarios y registro"
-        description="Resumen sencillo de cómo se relacionan las respuestas del cuestionario y los datos de registro con los resultados del experimento."
+        eyebrow="Qüestionaris"
+        title="Qüestionaris i registre"
+        description="Resum senzill de com es relacionen les respostes del qüestionari i les dades de registre amb els resultats de l'experiment."
       />
 
       <div className="mt-4">
@@ -367,10 +367,10 @@ export default function QuestionnaireAnalyticsPage() {
           <section className="space-y-4">
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-ink-muted">
-                Bloque principal
+                Bloc principal
               </p>
               <h2 className="mt-2 font-display text-2xl font-medium tracking-tight text-ink">
-                Respuestas del cuestionario
+                Respostes del qüestionari
               </h2>
             </div>
             <QuestionnaireSection groups={resource.data.questionnaire_groups} />
@@ -379,10 +379,10 @@ export default function QuestionnaireAnalyticsPage() {
           <section className="space-y-4">
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-ink-muted">
-                Contexto
+                Context
               </p>
               <h2 className="mt-2 font-display text-2xl font-medium tracking-tight text-ink">
-                Datos de registro
+                Dades de registre
               </h2>
             </div>
             <RegistrationSection groups={resource.data.registration_groups} />

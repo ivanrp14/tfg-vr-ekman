@@ -65,7 +65,7 @@ export function ConfusionMatrix({ data }: { data: ConfusionMatrixOut }) {
           onClick={() => setAsPercent((value) => !value)}
           type="button"
         >
-          {asPercent ? "Mostrar com a conteigs" : "Mostrar com a %"}
+          {asPercent ? "Mostrar com a recomptes" : "Mostrar com a %"}
         </button>
       </div>
 
@@ -119,7 +119,7 @@ export function ConfusionMatrix({ data }: { data: ConfusionMatrixOut }) {
                       onMouseEnter={() => setHovered({ row: rowIndex, col: colIndex })}
                       onMouseLeave={() => setHovered(null)}
                       style={{ backgroundColor: cellColor(value, rowMaxes[rowIndex], diagonal) }}
-                      title={`Real: ${formatEmotionLabel(real)} → Respondida: ${formatEmotionLabel(
+                      title={`Real: ${formatEmotionLabel(real)} → Resposta: ${formatEmotionLabel(
                         predicted,
                       )} — ${value} vegades (${formatPercent(pct)})`}
                     >
@@ -138,7 +138,7 @@ export function ConfusionMatrix({ data }: { data: ConfusionMatrixOut }) {
       {hovered && (
         <div className="rounded-lg border border-slate-800 bg-slate-950/70 px-4 py-3 text-sm text-slate-300">
           Real: <span className="font-semibold text-white">{formatEmotionLabel(data.emotions[hovered.row])}</span>{" "}
-          → Respondida:{" "}
+          → Resposta:{" "}
           <span className="font-semibold text-white">{formatEmotionLabel(data.emotions[hovered.col])}</span>{" "}
           — {hoveredValue} vegades ({formatPercent(hoveredPct)})
         </div>

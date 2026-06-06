@@ -43,7 +43,7 @@ export function ScenarioAccuracyChart({ items }: { items: ByScenarioItem[] }) {
           />
           <Legend wrapperStyle={{ paddingTop: 8, color: chartTheme.tooltipText }} />
           <Bar yAxisId="left" dataKey="precisio" fill={chartTheme.positive} name="Precisió (%)" radius={[6, 6, 0, 0]} />
-          <Bar yAxisId="right" dataKey="trials" fill={chartTheme.accent} name="Trials" radius={[6, 6, 0, 0]} />
+          <Bar yAxisId="right" dataKey="trials" fill={chartTheme.accent} name="Proves" radius={[6, 6, 0, 0]} />
         </BarChart>
       </ResponsiveContainer>
     </div>

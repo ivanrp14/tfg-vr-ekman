@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.participant import Participant
@@ -78,3 +78,17 @@ async def list_sessions_for_participant(
         select(Session).where(Session.participant_id == participant_id).order_by(Session.inici_a.desc())
     )
     return list(r.scalars().all())
+
+
+async def count_by_code_headers(db: AsyncSession, headers: list[str]) -> dict[str, int]:
+    if not headers:
+        return {}
+
+    header_expr = func.substring(Participant.codi, 1, 3).label("header")
+    filters = [Participant.codi.like(f"{header}-%") for header in headers]
+    result = await db.execute(
+        select(header_expr, func.count(Participant.id).label("count"))
+        .where(or_(*filters))
+        .group_by(header_expr)
+    )
+    return {str(row["header"]): int(row["count"]) for row in result.mappings().all()}

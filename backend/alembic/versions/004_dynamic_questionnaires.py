@@ -108,20 +108,20 @@ def upgrade() -> None:
           INSERT INTO questionnaire_definitions
             (id, questionnaire_id, title, version, scenario, mode, is_active)
           VALUES
-            (gen_random_uuid(), 'baseline-vr', 'Cuestionario inicial VR', '1', 'museu', 'vr', true)
+            (gen_random_uuid(), 'baseline-vr', 'Qüestionari inicial VR', '1', 'museu', 'vr', true)
           RETURNING id
         ),
         arousal AS (
           INSERT INTO questionnaire_questions
             (id, questionnaire_id, question_id, field, title, ordre)
-          SELECT gen_random_uuid(), q.id, 'arousal', 'activacio', 'Nivel de activacion', 1
+          SELECT gen_random_uuid(), q.id, 'arousal', 'activacio', 'Nivell d''activació', 1
           FROM q
           RETURNING id
         ),
         valence AS (
           INSERT INTO questionnaire_questions
             (id, questionnaire_id, question_id, field, title, ordre)
-          SELECT gen_random_uuid(), q.id, 'valence', 'valencia', 'Valencia emocional', 2
+          SELECT gen_random_uuid(), q.id, 'valence', 'valencia', 'València emocional', 2
           FROM q
           RETURNING id
         )

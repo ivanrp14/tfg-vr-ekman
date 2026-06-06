@@ -296,7 +296,7 @@ export function CrossScenarioRepeats({
                 <thead>
                   <tr className="border-b border-line text-[11px] uppercase tracking-[0.16em] text-ink-muted">
                     <th className="py-2 pr-3 font-semibold">Emoció</th>
-                    <th className="py-2 pr-3 font-semibold">Pars</th>
+                    <th className="py-2 pr-3 font-semibold">Parells</th>
                     <th className="py-2 pr-3 font-semibold">Resposta estable</th>
                     <th className="py-2 pr-3 font-semibold">Encert canvia</th>
                   </tr>
@@ -345,7 +345,7 @@ export function CrossScenarioRepeats({
                   <thead>
                     <tr className="border-b border-line text-[11px] uppercase tracking-[0.16em] text-ink-muted">
                       <th className="py-2 pr-3 font-semibold">Comparativa</th>
-                      <th className="py-2 pr-3 font-semibold">Pars</th>
+                      <th className="py-2 pr-3 font-semibold">Parells</th>
                       <th className="py-2 pr-3 font-semibold">Resposta estable</th>
                       <th className="py-2 pr-3 font-semibold">Encert canvia</th>
                     </tr>

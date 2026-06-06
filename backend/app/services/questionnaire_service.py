@@ -37,7 +37,7 @@ async def save_questionnaire(db: AsyncSession, session_id: UUID, body: Questionn
         )
 
     responses = dict(body.responses)
-    if "_questionnaire" not in responses:
+    if "_questionnaire" not in responses and "_form" not in responses:
         definition = await questionnaire_definition_repository.get_active(
             db,
             scenario=sess.escenari.value,

@@ -14,12 +14,13 @@ import { ImageThumb } from "../components/ui/ImageThumb";
 import { PageHeader } from "../components/ui/PageHeader";
 import { Spinner } from "../components/ui/Spinner";
 import { useAsyncResource } from "../hooks/useAsyncResource";
+import { formatEmotionLabel } from "../utils/emotions";
 
 const emotionOptions = [
   { value: "alegria", label: "Alegria" },
   { value: "tristesa", label: "Tristesa" },
   { value: "por", label: "Por" },
-  { value: "enfado", label: "Enfadat" },
+  { value: "enfado", label: "Enuig" },
   { value: "sorpresa", label: "Sorpresa" },
   { value: "fastig", label: "Fàstic" },
   { value: "neutral", label: "Neutral" },
@@ -164,7 +165,7 @@ export default function ImagesPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         eyebrow="Catàleg"
-        title="Imatges de l'estímul"
+        title="Imatges d'estímul"
         description="Puja imatges i etiqueta-les amb emoció, tipus i identitat abans d'usar-les a Unity."
       />
 
@@ -256,7 +257,7 @@ export default function ImagesPage() {
                   }
                   type="checkbox"
                 />
-                Activa per als següents trials
+                Activa per a les proves següents
               </label>
             </div>
 
@@ -322,7 +323,9 @@ export default function ImagesPage() {
                 <div className="flex flex-wrap gap-2">
                   {stats.data.by_emotion.map((row, i) => (
                     <span className={tagClassName} key={i}>
-                      {((row.emocio ?? (row as { emotion?: string }).emotion) as string) ?? "?"}{" "}
+                      {formatEmotionLabel(
+                        ((row.emocio ?? (row as { emotion?: string }).emotion) as string) ?? "?",
+                      )}{" "}
                       ({(row.count ?? row.n) as number})
                     </span>
                   ))}
@@ -374,7 +377,7 @@ export default function ImagesPage() {
                         </td>
                         <td className="py-2 pr-3">
                           <div className="flex flex-wrap gap-2">
-                            <span className={tagClassName}>{img.emocio}</span>
+                            <span className={tagClassName}>{formatEmotionLabel(img.emocio)}</span>
                             <span className={tagClassName}>{img.tipus}</span>
                             <span className={tagClassName}>
                               {img.identitat ? img.identitat : "sense identitat"}

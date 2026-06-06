@@ -5,16 +5,209 @@ import { Card } from "../components/ui/Card";
 import { EmptyState } from "../components/ui/EmptyState";
 import { ErrorAlert } from "../components/ui/ErrorAlert";
 import { SelectField, TextInput } from "../components/ui/Field";
+import { LanguageSelector } from "../components/ui/LanguageSelector";
 import { PageHeader } from "../components/ui/PageHeader";
 import { Spinner } from "../components/ui/Spinner";
 import { useAsyncResource } from "../hooks/useAsyncResource";
+import { usePageLanguage, type PageLanguage } from "../hooks/usePageLanguage";
 import type {
   QuestionnaireDefinition,
   QuestionnaireDefinitionPayload,
   QuestionnaireOptionDefinition,
   QuestionnaireQuestionDefinition,
 } from "../types/api";
-import { formatDateTime, formatScenarioLabel } from "../utils/format";
+import { formatDateTime } from "../utils/format";
+
+type QuestionnaireCopy = {
+  defaultTitle: string;
+  defaultArousal: string;
+  defaultValence: string;
+  newQuestionnaire: string;
+  pageDescription: string;
+  pageTitle: string;
+  languageLabel: string;
+  versionsTitle: string;
+  versionsSubtitle: string;
+  emptyTitle: string;
+  emptyHint: string;
+  active: string;
+  questionsCount: (count: number) => string;
+  edit: string;
+  activate: string;
+  activating: string;
+  editTitle: string;
+  newTitle: string;
+  editorSubtitle: string;
+  activeCheckbox: string;
+  titleLabel: string;
+  identifierLabel: string;
+  versionLabel: string;
+  scenarioLabel: string;
+  scenarioLabels: Record<string, string>;
+  questionsTitle: string;
+  questionsHint: string;
+  add: string;
+  questionLabel: string;
+  remove: string;
+  buttonsTitle: string;
+  optionButtonLabel: (index: number) => string;
+  updated: string;
+  created: string;
+  activeMessage: (scenario: string, mode: string, id: string) => string;
+  save: string;
+  saving: string;
+  clear: string;
+};
+
+const questionnaireCopy: Record<PageLanguage, QuestionnaireCopy> = {
+  ca: {
+    defaultTitle: "Qüestionari inicial VR",
+    defaultArousal: "Nivell d'activació",
+    defaultValence: "València emocional",
+    newQuestionnaire: "Nou qüestionari",
+    pageDescription:
+      "Edita el qüestionari inicial amb una línia per pregunta i textos de resposta propis.",
+    pageTitle: "Qüestionaris",
+    languageLabel: "Idioma",
+    versionsTitle: "Versions",
+    versionsSubtitle: "Cada escenari i mode pot tenir una versió activa.",
+    emptyTitle: "Sense qüestionaris",
+    emptyHint: "Crea la primera versió des del formulari.",
+    active: "actiu",
+    questionsCount: (count) => `${count} ${count === 1 ? "pregunta" : "preguntes"}`,
+    edit: "Editar",
+    activate: "Activar",
+    activating: "Activant...",
+    editTitle: "Editar qüestionari",
+    newTitle: "Nou qüestionari",
+    editorSubtitle: "Cada pregunta pot tenir els seus propis textos als cinc botons.",
+    activeCheckbox: "Actiu",
+    titleLabel: "Títol",
+    identifierLabel: "Identificador",
+    versionLabel: "Versió",
+    scenarioLabel: "Escenari",
+    scenarioLabels: {
+      museu: "Museu",
+      museum: "Museu",
+      tensio: "Tensió",
+      tension: "Tensió",
+      relaxat: "Relaxat",
+      relaxed: "Relaxat",
+      ui: "UI (sense VR)",
+    },
+    questionsTitle: "Preguntes",
+    questionsHint: "Escriu el text de cada pregunta i els textos dels seus botons.",
+    add: "Afegir",
+    questionLabel: "Pregunta",
+    remove: "Treure",
+    buttonsTitle: "Botons d'aquesta pregunta",
+    optionButtonLabel: (index) => `Botó ${index + 1}`,
+    updated: "Qüestionari actualitzat.",
+    created: "Qüestionari creat.",
+    activeMessage: (scenario, mode, id) => `Actiu per a ${scenario}/${mode}: ${id}.`,
+    save: "Guardar",
+    saving: "Guardant...",
+    clear: "Netejar",
+  },
+  es: {
+    defaultTitle: "Cuestionario inicial VR",
+    defaultArousal: "Nivel de activación",
+    defaultValence: "Valencia emocional",
+    newQuestionnaire: "Nuevo cuestionario",
+    pageDescription:
+      "Edita el cuestionario inicial con una línea por pregunta y textos de respuesta propios.",
+    pageTitle: "Cuestionarios",
+    languageLabel: "Idioma",
+    versionsTitle: "Versiones",
+    versionsSubtitle: "Cada escenario y modo puede tener una versión activa.",
+    emptyTitle: "Sin cuestionarios",
+    emptyHint: "Crea la primera versión desde el formulario.",
+    active: "activo",
+    questionsCount: (count) => `${count} ${count === 1 ? "pregunta" : "preguntas"}`,
+    edit: "Editar",
+    activate: "Activar",
+    activating: "Activando...",
+    editTitle: "Editar cuestionario",
+    newTitle: "Nuevo cuestionario",
+    editorSubtitle: "Cada pregunta puede tener sus propios textos en los cinco botones.",
+    activeCheckbox: "Activo",
+    titleLabel: "Título",
+    identifierLabel: "Identificador",
+    versionLabel: "Versión",
+    scenarioLabel: "Escenario",
+    scenarioLabels: {
+      museu: "Museo",
+      museum: "Museo",
+      tensio: "Tensión",
+      tension: "Tensión",
+      relaxat: "Relajado",
+      relaxed: "Relajado",
+      ui: "UI (sin VR)",
+    },
+    questionsTitle: "Preguntas",
+    questionsHint: "Escribe el texto de cada pregunta y los textos de sus botones.",
+    add: "Añadir",
+    questionLabel: "Pregunta",
+    remove: "Quitar",
+    buttonsTitle: "Botones de esta pregunta",
+    optionButtonLabel: (index) => `Botón ${index + 1}`,
+    updated: "Cuestionario actualizado.",
+    created: "Cuestionario creado.",
+    activeMessage: (scenario, mode, id) => `Activo para ${scenario}/${mode}: ${id}.`,
+    save: "Guardar",
+    saving: "Guardando...",
+    clear: "Limpiar",
+  },
+  en: {
+    defaultTitle: "Initial VR questionnaire",
+    defaultArousal: "Activation level",
+    defaultValence: "Emotional valence",
+    newQuestionnaire: "New questionnaire",
+    pageDescription:
+      "Edit the initial questionnaire with one row per question and custom response labels.",
+    pageTitle: "Questionnaires",
+    languageLabel: "Language",
+    versionsTitle: "Versions",
+    versionsSubtitle: "Each scenario and mode can have one active version.",
+    emptyTitle: "No questionnaires",
+    emptyHint: "Create the first version from the form.",
+    active: "active",
+    questionsCount: (count) => `${count} ${count === 1 ? "question" : "questions"}`,
+    edit: "Edit",
+    activate: "Activate",
+    activating: "Activating...",
+    editTitle: "Edit questionnaire",
+    newTitle: "New questionnaire",
+    editorSubtitle: "Each question can have its own labels for the five buttons.",
+    activeCheckbox: "Active",
+    titleLabel: "Title",
+    identifierLabel: "Identifier",
+    versionLabel: "Version",
+    scenarioLabel: "Scenario",
+    scenarioLabels: {
+      museu: "Museum",
+      museum: "Museum",
+      tensio: "Tension",
+      tension: "Tension",
+      relaxat: "Relaxed",
+      relaxed: "Relaxed",
+      ui: "UI (no VR)",
+    },
+    questionsTitle: "Questions",
+    questionsHint: "Write each question text and the labels for its buttons.",
+    add: "Add",
+    questionLabel: "Question",
+    remove: "Remove",
+    buttonsTitle: "Buttons for this question",
+    optionButtonLabel: (index) => `Button ${index + 1}`,
+    updated: "Questionnaire updated.",
+    created: "Questionnaire created.",
+    activeMessage: (scenario, mode, id) => `Active for ${scenario}/${mode}: ${id}.`,
+    save: "Save",
+    saving: "Saving...",
+    clear: "Clear",
+  },
+};
 
 function makeLikertOptions(
   labels: string[] = ["1", "2", "3", "4", "5"],
@@ -41,17 +234,18 @@ function makeQuestion(
   };
 }
 
-function makeDefaultQuestionnaire(): QuestionnaireDefinitionPayload {
+function makeDefaultQuestionnaire(language: PageLanguage): QuestionnaireDefinitionPayload {
+  const copy = questionnaireCopy[language];
   return {
     questionnaire_id: "baseline-vr",
-    title: "Qüestionari inicial VR",
+    title: copy.defaultTitle,
     version: "1",
     scenario: "museu",
     mode: "vr",
     is_active: true,
     questions: [
-      makeQuestion(1, "Nivell d'activació"),
-      makeQuestion(2, "València emocional"),
+      makeQuestion(1, copy.defaultArousal),
+      makeQuestion(2, copy.defaultValence),
     ],
   };
 }
@@ -138,12 +332,14 @@ function trimPayload(
 }
 
 export default function QuestionnairesPage() {
+  const [language, setLanguage] = usePageLanguage();
+  const copy = questionnaireCopy[language];
   const list = useAsyncResource("questionnaire-definitions", () =>
     questionnaireApi.listDefinitions("?skip=0&limit=100"),
   );
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<QuestionnaireDefinitionPayload>(() =>
-    makeDefaultQuestionnaire(),
+    makeDefaultQuestionnaire(language),
   );
   const [saving, setSaving] = useState(false);
   const [activatingId, setActivatingId] = useState<string | null>(null);
@@ -161,9 +357,13 @@ export default function QuestionnairesPage() {
     setInitialSelectionDone(true);
   }, [editingId, initialSelectionDone, list.data]);
 
+  function scenarioLabel(value: string): string {
+    return copy.scenarioLabels[value] ?? value;
+  }
+
   function startNew() {
     setEditingId(null);
-    setForm(makeDefaultQuestionnaire());
+    setForm(makeDefaultQuestionnaire(language));
     setActionError(null);
     setSuccess(null);
     setInitialSelectionDone(true);
@@ -241,7 +441,7 @@ export default function QuestionnairesPage() {
         : await questionnaireApi.createDefinition(payload);
       setEditingId(saved.id);
       setForm(payloadFromDefinition(saved));
-      setSuccess(editingId ? "Qüestionari actualitzat." : "Qüestionari creat.");
+      setSuccess(editingId ? copy.updated : copy.created);
       list.refetch();
     } catch (e) {
       setActionError(
@@ -263,7 +463,11 @@ export default function QuestionnairesPage() {
         setForm(payloadFromDefinition(activated));
       }
       setSuccess(
-        `Actiu per a ${formatScenarioLabel(activated.scenario)}/${activated.mode}: ${activated.questionnaire_id}.`,
+        copy.activeMessage(
+          scenarioLabel(activated.scenario),
+          activated.mode,
+          activated.questionnaire_id,
+        ),
       );
       list.refetch();
     } catch (e) {
@@ -279,20 +483,24 @@ export default function QuestionnairesPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         actions={
-          <Button onClick={startNew} type="button" variant="secondary">
-            Nou qüestionari
-          </Button>
+          <div className="flex flex-wrap items-center justify-end gap-3">
+            <LanguageSelector
+              ariaLabel={copy.languageLabel}
+              language={language}
+              onChange={setLanguage}
+            />
+            <Button onClick={startNew} type="button" variant="secondary">
+              {copy.newQuestionnaire}
+            </Button>
+          </div>
         }
-        description="Edita el qüestionari inicial amb una línia per pregunta i textos de resposta propis."
+        description={copy.pageDescription}
         eyebrow="Unity VR"
-        title="Qüestionaris"
+        title={copy.pageTitle}
       />
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,0.85fr),minmax(0,1.4fr)]">
-        <Card
-          title="Versions"
-          subtitle="Cada escenari i mode pot tenir una versió activa."
-        >
+        <Card title={copy.versionsTitle} subtitle={copy.versionsSubtitle}>
           {list.loading && (
             <div className="flex justify-center py-8">
               <Spinner />
@@ -303,10 +511,7 @@ export default function QuestionnairesPage() {
           {list.data && !list.loading && (
             <>
               {list.data.items.length === 0 ? (
-                <EmptyState
-                  title="Sense qüestionaris"
-                  hint="Crea la primera versió des del formulari."
-                />
+                <EmptyState title={copy.emptyTitle} hint={copy.emptyHint} />
               ) : (
                 <div className="space-y-3">
                   {list.data.items.map((definition) => {
@@ -326,19 +531,19 @@ export default function QuestionnairesPage() {
                               {definition.title}
                             </p>
                             <p className="mt-1 font-mono text-xs text-ink-muted">
-                              {definition.questionnaire_id} · v{definition.version}
+                              {definition.questionnaire_id} - v{definition.version}
                             </p>
                           </div>
                           {definition.is_active && (
                             <span className="rounded-full border border-emerald-200 bg-emerald-900/70 px-2 py-0.5 text-[11px] font-medium text-emerald-100">
-                              actiu
+                              {copy.active}
                             </span>
                           )}
                         </div>
 
                         <p className="mt-2 text-xs text-ink-muted">
-                          {formatScenarioLabel(definition.scenario)} /{" "}
-                          {definition.mode} · {definition.questions.length} preguntes ·{" "}
+                          {scenarioLabel(definition.scenario)} / {definition.mode} -{" "}
+                          {copy.questionsCount(definition.questions.length)} -{" "}
                           {formatDateTime(definition.updated_at)}
                         </p>
 
@@ -349,7 +554,7 @@ export default function QuestionnairesPage() {
                             type="button"
                             variant="secondary"
                           >
-                            Editar
+                            {copy.edit}
                           </Button>
                           <Button
                             disabled={
@@ -362,8 +567,8 @@ export default function QuestionnairesPage() {
                             variant="ghost"
                           >
                             {activatingId === definition.id
-                              ? "Activant..."
-                              : "Activar"}
+                              ? copy.activating
+                              : copy.activate}
                           </Button>
                         </div>
                       </div>
@@ -389,16 +594,16 @@ export default function QuestionnairesPage() {
                 }
                 type="checkbox"
               />
-              Actiu
+              {copy.activeCheckbox}
             </label>
           }
-          subtitle="Cada pregunta pot tenir els seus propis textos als cinc botons."
-          title={editingId ? "Editar qüestionari" : "Nou qüestionari"}
+          subtitle={copy.editorSubtitle}
+          title={editingId ? copy.editTitle : copy.newTitle}
         >
           <form className="space-y-5" onSubmit={save}>
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
               <TextInput
-                label="Títol"
+                label={copy.titleLabel}
                 maxLength={255}
                 onChange={(event) =>
                   setForm((current) => ({
@@ -412,7 +617,7 @@ export default function QuestionnairesPage() {
               />
 
               <TextInput
-                label="Identificador"
+                label={copy.identifierLabel}
                 maxLength={100}
                 onChange={(event) =>
                   setForm((current) => ({
@@ -425,7 +630,7 @@ export default function QuestionnairesPage() {
               />
 
               <TextInput
-                label="Versió"
+                label={copy.versionLabel}
                 maxLength={50}
                 onChange={(event) =>
                   setForm((current) => ({
@@ -438,7 +643,7 @@ export default function QuestionnairesPage() {
               />
 
               <SelectField
-                label="Escenari"
+                label={copy.scenarioLabel}
                 onChange={(event) =>
                   setForm((current) => ({
                     ...current,
@@ -448,19 +653,21 @@ export default function QuestionnairesPage() {
                 }
                 value={form.scenario}
               >
-                <option value="museu">Museu</option>
-                <option value="tensio">Tensió</option>
-                <option value="relaxat">Relaxat</option>
-                <option value="ui">UI (sense VR)</option>
+                <option value="museu">{copy.scenarioLabels.museu}</option>
+                <option value="tensio">{copy.scenarioLabels.tensio}</option>
+                <option value="relaxat">{copy.scenarioLabels.relaxat}</option>
+                <option value="ui">{copy.scenarioLabels.ui}</option>
               </SelectField>
             </div>
 
             <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="text-sm font-semibold text-ink">Preguntes</h2>
+                  <h2 className="text-sm font-semibold text-ink">
+                    {copy.questionsTitle}
+                  </h2>
                   <p className="mt-1 text-xs text-ink-muted">
-                    Escriu el text de cada pregunta i els textos dels seus botons.
+                    {copy.questionsHint}
                   </p>
                 </div>
                 <Button
@@ -469,7 +676,7 @@ export default function QuestionnairesPage() {
                   type="button"
                   variant="secondary"
                 >
-                  Afegir
+                  {copy.add}
                 </Button>
               </div>
 
@@ -484,7 +691,7 @@ export default function QuestionnairesPage() {
                     </span>
 
                     <TextInput
-                      label="Pregunta"
+                      label={copy.questionLabel}
                       maxLength={500}
                       onChange={(event) =>
                         updateQuestion(questionIndex, event.target.value)
@@ -501,20 +708,20 @@ export default function QuestionnairesPage() {
                         type="button"
                         variant="danger"
                       >
-                        Treure
+                        {copy.remove}
                       </Button>
                     </div>
 
                     <div className="md:col-span-3">
                       <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-muted">
-                        Botons d'aquesta pregunta
+                        {copy.buttonsTitle}
                       </p>
                       <div className="mt-2 grid gap-3 sm:grid-cols-5">
                         {getQuestionOptionLabels(question).map(
                           (label, optionIndex) => (
                             <TextInput
                               key={optionIndex}
-                              label={`Botó ${optionIndex + 1}`}
+                              label={copy.optionButtonLabel(optionIndex)}
                               maxLength={100}
                               onChange={(event) =>
                                 updateOptionLabel(
@@ -544,10 +751,10 @@ export default function QuestionnairesPage() {
 
             <div className="flex flex-wrap items-center gap-3">
               <Button disabled={saving} type="submit">
-                {saving ? "Guardant..." : "Guardar"}
+                {saving ? copy.saving : copy.save}
               </Button>
               <Button onClick={startNew} type="button" variant="ghost">
-                Netejar
+                {copy.clear}
               </Button>
             </div>
           </form>

@@ -49,7 +49,7 @@ def test_questionnaire_accepts_dynamic_answers_array():
 def test_dynamic_questionnaire_definition_validates_unique_questions():
     payload = {
         "questionnaire_id": "baseline-vr",
-        "title": "Cuestionario inicial VR",
+        "title": "Qüestionari inicial VR",
         "version": "1",
         "scenario": "Museu",
         "mode": "VR",
@@ -58,14 +58,14 @@ def test_dynamic_questionnaire_definition_validates_unique_questions():
             {
                 "id": "arousal",
                 "field": "activacio",
-                "title": "Nivel de activacion",
+                "title": "Nivell d'activació",
                 "ordre": 1,
                 "options": [{"label": "1", "value": "1", "numeric_value": 1, "ordre": 1}],
             },
             {
                 "id": "arousal",
                 "field": "valencia",
-                "title": "Valencia emocional",
+                "title": "València emocional",
                 "ordre": 2,
                 "options": [{"label": "1", "value": "1", "numeric_value": 1, "ordre": 1}],
             },
@@ -80,7 +80,7 @@ def test_dynamic_questionnaire_definition_normalizes_scope():
     body = QuestionnaireDefinitionCreate.model_validate(
         {
             "questionnaire_id": "baseline-vr",
-            "title": "Cuestionario inicial VR",
+            "title": "Qüestionari inicial VR",
             "version": "1",
             "scenario": " Museu ",
             "mode": " VR ",
@@ -89,7 +89,7 @@ def test_dynamic_questionnaire_definition_normalizes_scope():
                 {
                     "id": "arousal",
                     "field": "activacio",
-                    "title": "Nivel de activacion",
+                    "title": "Nivell d'activació",
                     "ordre": 1,
                     "options": [{"label": "1", "value": "1", "numeric_value": 1, "ordre": 1}],
                 }

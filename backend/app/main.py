@@ -9,11 +9,13 @@ from app.api.routes import (
     analytics,
     auth,
     export,
+    forms,
     health,
     images,
     participants,
     questionnaire,
     results,
+    scenario_orders,
     sessions,
 )
 from app.core.config import get_settings
@@ -55,8 +57,10 @@ app.add_middleware(SlowAPIMiddleware)
 app.include_router(health.router)
 app.include_router(auth.router)
 app.include_router(participants.router)
+app.include_router(scenario_orders.router)
 app.include_router(sessions.router)
 app.include_router(questionnaire.router)
+app.include_router(forms.router)
 app.include_router(images.router)
 app.include_router(results.router)
 app.include_router(analytics.router)

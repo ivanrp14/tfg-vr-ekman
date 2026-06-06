@@ -17,7 +17,7 @@ const labelTextClassName =
 const emotions = [
   { code: "AL", label: "Alegria", color: "#EF9F27" },
   { code: "TR", label: "Tristesa", color: "#378ADD" },
-  { code: "EN", label: "Enfadat", color: "#E24B4A" },
+  { code: "EN", label: "Enuig", color: "#E24B4A" },
   { code: "SO", label: "Sorpresa", color: "#1D9E75" },
   { code: "PO", label: "Por", color: "#7F77DD" },
   { code: "FA", label: "Fàstic", color: "#D4537E" },

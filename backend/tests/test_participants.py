@@ -22,6 +22,12 @@ def test_unity_provisional_code_format_is_accepted():
     assert body.codi == "VR-20260517123045-001"
 
 
+def test_unity_scenario_header_code_format_is_accepted():
+    body = ParticipantCreate(codi="123-erifnd-dfdfdf", edat=18)
+
+    assert body.codi == "123-erifnd-dfdfdf"
+
+
 def test_participant_update_allows_real_data_payload():
     body = ParticipantUpdate(
         codi="P001",

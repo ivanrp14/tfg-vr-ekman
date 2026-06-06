@@ -84,7 +84,7 @@ export function ScenarioComparison({ data }: { data: ScenarioComparisonOut }) {
       </div>
 
       <div className="flex flex-wrap gap-2">
-        <TestBadge label="accuracy" result={data.statistical_tests.anova_accuracy} />
+        <TestBadge label="precisió" result={data.statistical_tests.anova_accuracy} />
         <TestBadge label="RT" result={data.statistical_tests.anova_rt} />
       </div>
 
@@ -120,7 +120,7 @@ export function ScenarioComparison({ data }: { data: ScenarioComparisonOut }) {
       )}
 
       <p className="text-xs leading-5 text-slate-500">
-        Test ANOVA d'un factor sobre accuracy per sessió i temps mitjà per sessió.
+        Test ANOVA d'un factor sobre precisió per sessió i temps mitjà per sessió.
       </p>
     </div>
   );

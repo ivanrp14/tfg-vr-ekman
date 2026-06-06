@@ -17,6 +17,7 @@ Els documents inclosos en aquesta carpeta són els següents:
 - [05-metodologia-experimental-i-pla-d-analisi.md](./05-metodologia-experimental-i-pla-d-analisi.md): sintetitza el disseny experimental, les preguntes de recerca i el tipus d'anàlisi que el projecte pretén facilitar.
 - [06-contracte-d-integracio-amb-unity.md](./06-contracte-d-integracio-amb-unity.md): especifica el contracte funcional esperat per a un client Unity, incloent ordre de crides, càrregues útils i validacions.
 - [07-documentacion-api-endpoints.md](./07-documentacion-api-endpoints.md): recull una especificació tècnica dels endpoints, paràmetres, autenticació i respostes de l'API, pensada per passar-la a una IA o a un desenvolupador.
+- [08-resumen-del-proyecto-y-funcionamiento.md](./08-resumen-del-proyecto-y-funcionamiento.md): resume en castellano que se quiere conseguir con el proyecto, como funciona el flujo experimental y que papel tiene cada parte del sistema.
 - [contexto-para-ia-evaluacion.md](./contexto-para-ia-evaluacion.md): resumeix l'estat real del projecte i inclou un prompt preparat per demanar a una IA externa quines millores convé prioritzar.
 
 ## 3. Criteris de redacció

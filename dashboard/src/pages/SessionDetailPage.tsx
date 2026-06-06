@@ -247,7 +247,7 @@ export default function SessionDetailPage() {
 
           <Card
             title="Face tracking per prova"
-            subtitle="Encert i temps de reacció trial a trial."
+            subtitle="Encert i temps de reacció prova a prova."
             actions={
               face.data?.trials.length ? (
                 <button
@@ -331,7 +331,7 @@ export default function SessionDetailPage() {
                 </table>
                 {face.data.trials.length === 0 && (
                   <p className="py-4 text-center text-sm text-ink-muted">
-                    Sense trials registrades.
+                    Sense proves registrades.
                   </p>
                 )}
               </div>

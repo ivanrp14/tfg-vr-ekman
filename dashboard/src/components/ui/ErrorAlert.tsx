@@ -3,7 +3,7 @@ import { Button } from "./Button";
 
 const catalanMessages: Record<string, string> = {
   BEARER_REQUIRED: "Cal iniciar sessió per continuar.",
-  DUPLICATE_ORDER: "Hi ha ordres repetits en els trials.",
+  DUPLICATE_ORDER: "Hi ha ordres repetits en les proves.",
   FILE_AUTH_REQUIRED: "Cal iniciar sessió o usar el token de Unity.",
   IMAGE_CODE_EXISTS: "Ja existeix una imatge amb aquest codi.",
   IMAGE_FILE_EMPTY: "La imatge pujada és buida.",
@@ -13,12 +13,12 @@ const catalanMessages: Record<string, string> = {
   IMAGE_METADATA_INVALID: "El codi i el tipus de la imatge són obligatoris.",
   IMAGE_NOT_FOUND: "No s'ha trobat la imatge.",
   INVALID_EMOTION: "L'emoció indicada no és vàlida.",
-  INVALID_ORDER_SEQUENCE: "L'ordre dels trials ha de ser consecutiu.",
+  INVALID_ORDER_SEQUENCE: "L'ordre de les proves ha de ser consecutiu.",
   INVALID_REGISTRATION_STATUS: "El filtre de registre no és vàlid.",
   INVALID_SCENARIO: "L'escenari indicat no és vàlid.",
   INVALID_SESSION_STATUS: "L'estat de la sessió no és vàlid.",
   LOGIN_FAILED: "Usuari o contrasenya incorrectes.",
-  MISSING_ORDER: "Falta un trial en l'ordre enviat.",
+  MISSING_ORDER: "Falta una prova en l'ordre enviat.",
   NO_ACTIVE_IMAGES: "No hi ha imatges actives per crear una sessió.",
   PARTICIPANT_CODE_EXISTS: "Ja existeix un participant amb aquest codi.",
   PARTICIPANT_CODE_REQUIRED: "El codi del participant és obligatori.",

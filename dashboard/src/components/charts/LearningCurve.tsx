@@ -81,7 +81,7 @@ export function LearningCurve({ points }: { points: LearningCurvePoint[] }) {
                 if (name === "rt") return [formatMs(value), `Temps (n=${n})`];
                 return [value, name];
               }}
-              labelFormatter={(label) => `Trial ${label}`}
+              labelFormatter={(label) => `Prova ${label}`}
             />
             <Legend wrapperStyle={{ paddingTop: 8, color: chartTheme.tooltipText }} />
             <Area

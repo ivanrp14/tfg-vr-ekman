@@ -179,6 +179,43 @@ export interface QuestionnaireDefinitionListResponse {
   items: QuestionnaireDefinition[];
 }
 
+export type FormFieldType = "number_pair" | "text" | "word_list";
+
+export interface FormOptionDefinition {
+  label: string;
+  value: string;
+  ordre: number;
+}
+
+export interface FormFieldDefinition {
+  field: string;
+  label: string;
+  type: FormFieldType;
+  ordre: number;
+  required: boolean;
+  options: FormOptionDefinition[];
+}
+
+export interface FormDefinition {
+  id: string;
+  name: string;
+  title: string;
+  version: string;
+  is_active: boolean;
+  fields: FormFieldDefinition[];
+  created_at: string;
+  updated_at: string;
+}
+
+export type FormDefinitionPayload = Omit<FormDefinition, "id" | "created_at" | "updated_at">;
+
+export interface FormDefinitionListResponse {
+  total: number;
+  skip: number;
+  limit: number;
+  items: FormDefinition[];
+}
+
 export interface AnalyticsMetaFilter {
   date_from: string | null;
   date_to: string | null;

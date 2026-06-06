@@ -23,7 +23,7 @@ export function formatEmotionLabel(value: string): string {
     alegria: "Alegria",
     tristesa: "Tristesa",
     por: "Por",
-    enfado: "Enfadat",
+    enfado: "Enuig",
     sorpresa: "Sorpresa",
     fastig: "Fàstic",
     neutral: "Neutral",

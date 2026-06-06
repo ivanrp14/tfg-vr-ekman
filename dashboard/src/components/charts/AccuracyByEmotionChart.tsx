@@ -44,7 +44,7 @@ export function AccuracyByEmotionChart({ items }: { items: ByEmotionItem[] }) {
             contentStyle={tooltipContentStyle}
             formatter={(value: number, _name, props) => [
               `${value} %`,
-              `Precisió (${props.payload.trials} trials)`,
+              `Precisió (${props.payload.trials} proves)`,
             ]}
             labelStyle={tooltipLabelStyle}
           />

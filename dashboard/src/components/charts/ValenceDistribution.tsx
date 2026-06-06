@@ -200,7 +200,7 @@ export function ValenceDistributionChart({ data }: { data: ValenceDistributionOu
 
       <p className="text-xs leading-5 text-ink-muted">
         Biaix = proporció de respostes − proporció dels estímuls presentats. Sorpresa i alegria
-        s'agrupen com a positives, neutral com a neutra, i tristesa/por/fàstic/enfado com a
+        s'agrupen com a positives, neutral com a neutra, i tristesa/por/fàstic/enuig com a
         negatives. Total respostes a la vista: {activeBlock.total_responses}.
       </p>
     </div>

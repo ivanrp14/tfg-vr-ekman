@@ -6,6 +6,9 @@ from sqlalchemy import create_engine
 from app.core.config import get_settings
 from app.core.database import Base
 from app.models import (  # noqa: F401
+    FormDefinition,
+    FormField,
+    FormOption,
     Imatge,
     Participant,
     QuestionariPrevi,

@@ -4,6 +4,7 @@ import { FilterProvider } from "./hooks/FilterContext";
 import { useAuth } from "./hooks/useAuth";
 import AnalyticsPage from "./pages/AnalyticsPage";
 import ExportsPage from "./pages/ExportsPage";
+import FormsPage from "./pages/FormsPage";
 import ImagesPage from "./pages/ImagesPage";
 import LoginPage from "./pages/LoginPage";
 import OverviewPage from "./pages/OverviewPage";
@@ -43,6 +44,7 @@ export default function App() {
           <Route path="sessions" element={<SessionsPage />} />
           <Route path="images" element={<ImagesPage />} />
           <Route path="questionnaires" element={<QuestionnairesPage />} />
+          <Route path="forms" element={<FormsPage />} />
           <Route path="analytics/questionnaires" element={<QuestionnaireAnalyticsPage />} />
           <Route path="analytics" element={<AnalyticsPage />} />
           <Route path="exports" element={<ExportsPage />} />

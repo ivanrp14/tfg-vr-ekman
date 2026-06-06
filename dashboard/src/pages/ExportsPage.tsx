@@ -109,7 +109,7 @@ export default function ExportsPage() {
             </div>
             <div className="rounded-2xl border border-amber-200 bg-amber-900/70 p-4">
               <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-amber-100/90">
-                Export complet
+                Exportació completa
               </p>
               <p className="mt-3 text-sm leading-6 text-amber-100">
                 Millor per a lliuraments finals, còpies de seguretat o anàlisis globals.
@@ -126,7 +126,7 @@ export default function ExportsPage() {
       <div className="mt-6 grid gap-4 xl:grid-cols-[minmax(0,1.25fr),360px]">
         <Card
           subtitle="Aquests fitxers respecten exactament la selecció actual del panell."
-          title="Exports filtrats"
+          title="Exportacions filtrades"
         >
           <div className="mb-4 flex flex-wrap gap-2">
             {filterLabels.length > 0 ? (
@@ -173,7 +173,7 @@ export default function ExportsPage() {
 
         <Card
           subtitle="Aquest endpoint ignora filtres i retorna el dataset complet."
-          title="Dataset complet"
+          title="Conjunt de dades complet"
         >
           <div className="rounded-2xl border border-amber-200 bg-amber-900/70 p-4">
             <p className="text-sm leading-6 text-amber-100">

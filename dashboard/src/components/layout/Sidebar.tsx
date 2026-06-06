@@ -5,13 +5,13 @@ import {
   FileText,
   Image as ImageIcon,
   LayoutDashboard,
+  ListChecks,
   type LucideIcon,
   UserPlus,
   Users,
   Waves,
 } from "lucide-react";
 import { NavLink } from "react-router-dom";
-import { BrandMark } from "../ui/BrandMark";
 
 export type SidebarItem = {
   readonly to: string;
@@ -58,6 +58,13 @@ export const navigationItems: SidebarItem[] = [
     label: "Qüestionaris",
     description: "Preguntes VR actives.",
     icon: ClipboardList,
+    section: "data",
+  },
+  {
+    to: "/forms",
+    label: "Formularis",
+    description: "Formularis previs per a Unity.",
+    icon: ListChecks,
     section: "data",
   },
   {
@@ -140,7 +147,6 @@ export function Sidebar({
         }`}
       >
         <header className="flex items-center gap-3 pb-5">
-          <BrandMark size={40} />
           <div className="min-w-0">
             <p className="font-display text-xl font-medium leading-none tracking-tight text-ink">
               VR Ekman
