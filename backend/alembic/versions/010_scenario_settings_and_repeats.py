@@ -11,7 +11,7 @@ import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects import postgresql
 
-revision: str = "010_scenario_settings_and_repeats"
+revision: str = "010_scenario_repeats"
 down_revision: Union[str, None] = "009_dynamic_forms"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
