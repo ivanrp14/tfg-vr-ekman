@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AppError
 from app.repositories import app_settings_repository, participant_repository
-from app.schemas.scenario_order import ScenarioOrderHeaderOut
+from app.schemas.scenario_order import ScenarioOrderByCodeOut, ScenarioOrderHeaderOut
 
 SCENARIO_DIGIT_MAPPING: dict[str, str] = {
     "1": "museum",
@@ -48,6 +48,29 @@ async def get_scenario_order_header(db: AsyncSession) -> ScenarioOrderHeaderOut:
         header = choose_balanced_header(counts)
 
     return ScenarioOrderHeaderOut(
+        header=header,
+        order=order_for_header(header),
+        mapping=SCENARIO_DIGIT_MAPPING,
+    )
+
+
+async def get_order_for_code(db: AsyncSession, codi: str) -> ScenarioOrderByCodeOut:
+    """Return the participant UUID and scenario order for a web-created participant code."""
+    participant = await participant_repository.get_by_codi(db, codi.strip())
+    if participant is None:
+        raise AppError("PARTICIPANT_NOT_FOUND", "Participant code not found", status_code=404)
+
+    header = codi[:3]
+    if header not in VALID_HEADERS:
+        raise AppError(
+            "INVALID_HEADER",
+            "The first 3 characters of this code do not form a valid scenario order",
+            status_code=422,
+        )
+
+    return ScenarioOrderByCodeOut(
+        participant_id=participant.id,
+        codi=participant.codi,
         header=header,
         order=order_for_header(header),
         mapping=SCENARIO_DIGIT_MAPPING,

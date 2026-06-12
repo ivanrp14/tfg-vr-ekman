@@ -10,26 +10,9 @@ import { PageHeader } from "../components/ui/PageHeader";
 import { Spinner } from "../components/ui/Spinner";
 import { useResearchFilters } from "../hooks/FilterContext";
 import { useAsyncResource } from "../hooks/useAsyncResource";
-import type { ParticipantOut } from "../types/api";
 import { formatDateTime } from "../utils/format";
+import { isParticipantRegistrationPending } from "../utils/participantLabels";
 import { buildParticipantListQuery } from "../utils/queryParams";
-
-const pendingValues = new Set(["", "na", "web_pending", "pendent"]);
-
-function isParticipantPending(participant: ParticipantOut): boolean {
-  return (
-    participant.edat == null ||
-    pendingValues.has(participant.genere ?? "") ||
-    pendingValues.has(participant.pais ?? "") ||
-    pendingValues.has(participant.ciutat ?? "") ||
-    pendingValues.has(participant.ambit ?? "") ||
-    pendingValues.has(participant.estudis ?? "") ||
-    pendingValues.has(participant.exp_vr ?? "") ||
-    pendingValues.has(participant.ma_dominant ?? "") ||
-    pendingValues.has(participant.correccio_visual ?? "") ||
-    pendingValues.has(participant.mareig_vr ?? "")
-  );
-}
 
 export default function ParticipantsPage() {
   const { filters } = useResearchFilters();
@@ -48,13 +31,13 @@ export default function ParticipantsPage() {
       <PageHeader
         eyebrow="Mostra"
         title="Participants"
-        description="Llistat de persones registrades i accés ràpid a les seves sessions."
+        description="Llistat de participants i acces rapid a les seves sessions."
         actions={
           <Link
             className="inline-flex items-center gap-1.5 rounded-xl border border-ink-soft bg-ink-soft px-3 py-2 text-sm font-semibold text-surface shadow-card transition hover:border-ink hover:bg-ink"
-            to="/participants/complete"
+            to="/participants/new"
           >
-            Nou registre
+            Nou participant
           </Link>
         }
       />
@@ -78,12 +61,12 @@ export default function ParticipantsPage() {
                 {resource.data.items.length} visibles
               </span>
             }
-            subtitle={`Mostrant fins a ${limit} registres per pàgina.`}
+            subtitle={`Mostrant fins a ${limit} participants per pagina.`}
             title={`Participants (${resource.data.total})`}
           >
             {resource.data.items.length === 0 ? (
               <EmptyState
-                hint="Amplia el rang de dates o crea un registre inicial."
+                hint="Amplia el rang de dates o revisa les sessions creades."
                 title="No hi ha participants en aquest rang"
               />
             ) : (
@@ -97,12 +80,12 @@ export default function ParticipantsPage() {
                         <th className="py-3 pr-3 font-semibold">Id</th>
                         <th className="py-3 pr-3 font-semibold">Edat</th>
                         <th className="py-3 pr-3 font-semibold">Creat</th>
-                        <th className="py-3 text-right font-semibold">Acció</th>
+                        <th className="py-3 text-right font-semibold">Accio</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-line/70">
                       {resource.data.items.map((participant) => {
-                        const pending = isParticipantPending(participant);
+                        const pending = isParticipantRegistrationPending(participant);
                         return (
                           <tr
                             className="transition hover:bg-surface-subtle"
@@ -132,21 +115,12 @@ export default function ParticipantsPage() {
                               {formatDateTime(participant.creat_a)}
                             </td>
                             <td className="py-3 text-right">
-                              {pending ? (
-                                <Link
-                                  className="inline-flex rounded-lg border border-amber-200 bg-amber-900/70 px-3 py-1 text-xs font-semibold text-amber-100 transition hover:opacity-90"
-                                  to={`/participants/complete?code=${encodeURIComponent(participant.codi)}`}
-                                >
-                                  Registra
-                                </Link>
-                              ) : (
-                                <Link
-                                  className="inline-flex rounded-lg border border-line-strong bg-surface px-3 py-1 text-xs font-semibold text-ink-soft transition hover:border-ink-soft/40 hover:bg-surface-subtle"
-                                  to={`/sessions?participant=${encodeURIComponent(participant.id)}`}
-                                >
-                                  Sessions
-                                </Link>
-                              )}
+                              <Link
+                                className="inline-flex rounded-lg border border-line-strong bg-surface px-3 py-1 text-xs font-semibold text-ink-soft transition hover:border-ink-soft/40 hover:bg-surface-subtle"
+                                to={`/sessions?participant=${encodeURIComponent(participant.id)}`}
+                              >
+                                Sessions
+                              </Link>
                             </td>
                           </tr>
                         );
@@ -167,7 +141,7 @@ export default function ParticipantsPage() {
 
                   <span className="text-sm text-ink-muted">
                     <span className="font-mono text-ink">
-                      {skip + 1}–{Math.min(skip + limit, resource.data.total)}
+                      {skip + 1}-{Math.min(skip + limit, resource.data.total)}
                     </span>{" "}
                     de {resource.data.total}
                   </span>
@@ -178,7 +152,7 @@ export default function ParticipantsPage() {
                     type="button"
                     variant="secondary"
                   >
-                    Següent
+                    Seguent
                   </Button>
                 </div>
               </>

@@ -80,6 +80,15 @@ async def list_sessions_for_participant(
     return list(r.scalars().all())
 
 
+async def list_codes_by_headers(db: AsyncSession, headers: list[str]) -> list[str]:
+    if not headers:
+        return []
+
+    filters = [Participant.codi.like(f"{header}-%") for header in headers]
+    result = await db.execute(select(Participant.codi).where(or_(*filters)))
+    return [str(codi) for codi in result.scalars().all()]
+
+
 async def count_by_code_headers(db: AsyncSession, headers: list[str]) -> dict[str, int]:
     if not headers:
         return {}

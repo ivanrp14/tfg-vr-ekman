@@ -9,12 +9,9 @@ from app.models import (  # noqa: F401
     FormDefinition,
     FormField,
     FormOption,
+    FormResponse,
     Imatge,
     Participant,
-    QuestionariPrevi,
-    QuestionnaireDefinition,
-    QuestionnaireOption,
-    QuestionnaireQuestion,
     Resposta,
     Session,
 )

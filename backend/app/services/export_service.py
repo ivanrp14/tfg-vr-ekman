@@ -134,7 +134,7 @@ async def export_sessions_csv(
         buf.truncate(0)
 
 
-async def export_questionnaires_csv(
+async def export_forms_csv(
     db: AsyncSession,
     *,
     date_from: datetime | None,
@@ -146,7 +146,7 @@ async def export_questionnaires_csv(
     sf, bind = _session_filter_sql(date_from, date_to, scenario, participant_id)
     sql = f"""
         SELECT q.id, q.session_id, q.creat_a, q.respostes_json::text AS json
-        FROM questionari_previ q
+        FROM form_responses q
         JOIN sessions s ON s.id = q.session_id
         WHERE 1=1 {sf}
         ORDER BY q.creat_a
@@ -156,7 +156,7 @@ async def export_questionnaires_csv(
     r = await db.execute(text(sql), bind)
     buf = io.StringIO()
     w = csv.writer(buf)
-    w.writerow(["questionnaire_id", "session_id", "creat_a", "responses_json"])
+    w.writerow(["form_response_id", "session_id", "creat_a", "responses_json"])
     yield buf.getvalue().encode("utf-8")
     buf.seek(0)
     buf.truncate(0)
@@ -206,7 +206,7 @@ async def export_full_json(db: AsyncSession) -> dict[str, Any]:
     settings = get_settings()
     lim = min(settings.export_max_rows, 5000)
     out: dict[str, Any] = {}
-    for table in ("participants", "sessions", "imatges", "questionari_previ", "respostes"):
+    for table in ("participants", "sessions", "imatges", "form_responses", "respostes"):
         q = text(
             f"SELECT coalesce(json_agg(row_to_json(x)), '[]'::json) AS j "
             f"FROM (SELECT * FROM {table} ORDER BY 1 LIMIT :l) x"

@@ -29,6 +29,7 @@ def _field_tree_from_payload(field):
         field_type=field.type,
         ordre=field.ordre,
         required=field.required,
+        config=field.config,
         options=[
             {
                 "label": option.label,
@@ -89,12 +90,15 @@ async def create_form_definition(
     body: FormDefinitionCreate,
 ) -> FormDefinitionOut:
     if body.is_active:
-        await form_definition_repository.deactivate_name(db, name=body.name)
+        await form_definition_repository.deactivate_name(db, name=body.name, lang=body.lang)
 
     definition = FormDefinition(
         name=body.name,
         title=body.title,
         version=body.version,
+        lang=body.lang,
+        description=body.description,
+        moment=body.moment,
         is_active=body.is_active,
     )
     db.add(definition)
@@ -128,12 +132,16 @@ async def update_form_definition(
         await form_definition_repository.deactivate_name(
             db,
             name=body.name,
+            lang=body.lang,
             except_id=definition_id,
         )
 
     definition.name = body.name
     definition.title = body.title
     definition.version = body.version
+    definition.lang = body.lang
+    definition.description = body.description
+    definition.moment = body.moment
     definition.is_active = body.is_active
 
     try:
@@ -159,6 +167,7 @@ async def activate_form_definition(
     await form_definition_repository.deactivate_name(
         db,
         name=definition.name,
+        lang=definition.lang,
         except_id=definition.id,
     )
     definition.is_active = True
@@ -173,12 +182,14 @@ async def activate_form_definition(
 async def get_active_form_by_name(
     db: AsyncSession,
     name: str,
+    lang: str | None = None,
 ) -> ActiveFormOut:
     clean_name = _normalize_name(name)
     if not clean_name:
         raise AppError("FORM_NAME_REQUIRED", "Form name is required", status_code=400)
 
-    form = await form_definition_repository.get_active_by_name(db, name=clean_name)
+    clean_lang = _normalize_name(lang) if lang else None
+    form = await form_definition_repository.get_active_by_name(db, name=clean_name, lang=clean_lang)
     if not form:
         raise AppError("ACTIVE_FORM_NOT_FOUND", "No active form for this name", status_code=404)
     return active_form_from_model(form)

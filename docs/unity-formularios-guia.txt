@@ -1,0 +1,346 @@
+============================================================
+GUÍA UNITY: FORMULARIOS DINÁMICOS DEL TFG (VR EKMAN)
+============================================================
+Última actualización: formularios pre / post-escenario / final
+en 3 idiomas (ca, es, en) con nuevos tipos de campo.
+
+------------------------------------------------------------
+0. RESUMEN: ¿QUÉ HAY QUE CAMBIAR EN UNITY?
+------------------------------------------------------------
+SÍ, hay cambios. En resumen:
+
+--- NUEVO: FLUJO DE REGISTRO DE PARTICIPANTE ---
+
+1) Los participantes ya se crean desde el DASHBOARD (web), NO desde Unity.
+   El investigador elige el orden de escenarios y el sistema genera un código
+   corto como: 213-0, 132-1, 123-2 ...
+
+2) En Unity, el USUARIO escribe su código (el investigador se lo da).
+   Unity valida el código y obtiene el UUID del participante y el orden de
+   escenarios con UN SOLO endpoint:
+     GET /scenario-orders/by-code/{codi}
+   (ya no se llama a GET /scenario-orders/header ni a POST /participants)
+
+--- FORMULARIOS (actualizado: incluir tiempo por pregunta) ---
+
+3) Ahora hay 3 formularios canónicos (antes solo "pre_registration"):
+     - pre_experiment_v1          -> antes de empezar
+     - post_scenario_presence_v1  -> después de CADA escenario
+     - final_experiment_v1        -> al terminar todo
+
+4) Al pedir un formulario hay que indicar el IDIOMA con ?lang=ca|es|en.
+
+5) Hay NUEVOS tipos de campo que Unity debe saber dibujar:
+     text, textarea, number, select, boolean, likert_1_7, hidden
+
+6) Cada campo puede traer un objeto "config" con metadatos:
+     - number     -> config.min / config.max  (validar rango)
+     - likert_1_7 -> config.min / config.max y config.min_label / config.max_label
+     - condicional-> config.visible_if {field, equals} (mostrar solo si...)
+
+7) Los campos "hidden" (session_id, scenario_id) NO se muestran:
+   los rellena Unity automáticamente.
+
+8) Las respuestas se siguen enviando por el MISMO endpoint de antes
+   (POST /sessions/{session_id}/form-response) con el bloque "_form".
+
+------------------------------------------------------------
+1. NUEVO FLUJO DE REGISTRO (PASO A PASO PARA UNITY)
+------------------------------------------------------------
+
+PASO 1 (investigador): El investigador crea el participante en el dashboard web,
+elige el orden de escenarios y anota el código generado (p.ej. "213-0").
+
+PASO 2 (Unity): Mostrar una pantalla de texto para que el participante
+escriba el código que le dio el investigador.
+
+PASO 3 (Unity): Resolver el código:
+  GET /scenario-orders/by-code/{codi}
+  Header: X-Unity-Token: <UNITY_API_TOKEN>
+
+  Ejemplo:
+    GET /scenario-orders/by-code/213-0
+
+  Respuesta:
+  {
+    "participant_id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+    "codi": "213-0",
+    "header": "213",
+    "order": ["tension", "museum", "relaxed"],
+    "mapping": { "1": "museum", "2": "tension", "3": "relaxed" }
+  }
+
+  Si el código no existe devuelve 404 -> mostrar error al usuario.
+
+PASO 4 (Unity): Crear las sesiones en el orden devuelto por "order",
+usando el "participant_id" del paso 3:
+  POST /sessions { participant_id, scenario: "tension" }
+  POST /sessions { participant_id, scenario: "museum" }
+  POST /sessions { participant_id, scenario: "relaxed" }
+
+FORMATO DE CÓDIGO:
+  {cabecera de 3 dígitos}-{número global}
+  Ejemplos: 213-0, 132-1, 123-2
+  Dígito -> escenario: 1=museum, 2=tension, 3=relaxed
+
+IMPORTANTE: Unity ya NO llama a POST /participants ni a GET /scenario-orders/header.
+
+------------------------------------------------------------
+3. OBTENER UN FORMULARIO (POR NOMBRE + IDIOMA)
+------------------------------------------------------------
+GET /forms/by-name/{nombre}?lang={ca|es|en}
+Header: X-Unity-Token: <UNITY_API_TOKEN>
+
+Ejemplos:
+  GET /forms/by-name/pre_experiment_v1?lang=ca
+  GET /forms/by-name/post_scenario_presence_v1?lang=es
+  GET /forms/by-name/final_experiment_v1?lang=en
+
+- El idioma visible del experimento es CATALÁN (lang=ca), pero los 3
+  idiomas están activos por si se necesita es/en.
+- Si no pasas ?lang, devuelve el último activo (no recomendado: pasa siempre lang).
+
+Respuesta (estructura):
+{
+  "definition_id": "uuid",
+  "name": "pre_experiment_v1",
+  "title": "Formulari previ",
+  "version": "1",
+  "lang": "ca",
+  "description": "Dades demogràfiques i experiència prèvia del participant.",
+  "moment": "before_experiment",
+  "fields": [
+    {
+      "field": "age",            // id interno (lo que se guarda)
+      "label": "Edat",           // texto visible
+      "type": "number",          // tipo de campo
+      "ordre": 2,                // orden de aparición
+      "required": true,
+      "options": [],             // opciones (solo en select)
+      "config": { "min": 18, "max": 99 }  // metadatos opcionales
+    }
+  ]
+}
+
+REGLA: dibuja los campos ordenados por "ordre".
+
+------------------------------------------------------------
+4. CÓMO MOSTRAR CADA TIPO DE CAMPO EN UNITY
+------------------------------------------------------------
+
+(text) TEXTO CORTO
+  - Una caja de texto de una sola línea.
+  - Enviar: string.
+
+(textarea) TEXTO LARGO
+  - Caja de texto multilínea (varias líneas).
+  - Enviar: string.
+
+(number) NÚMERO
+  - Campo numérico (teclado numérico).
+  - Si config.min / config.max existen, validar que el valor esté en rango
+    (ej. edad: min 18, max 99) y no dejar continuar si está fuera.
+  - Enviar: número.
+
+(select) SELECCIÓN ÚNICA
+  - Lista de botones/opciones a partir de "options".
+  - No debe poder avanzar sin elegir una opcion si required=true.
+  - Cada opción tiene { label (texto visible), value (lo que se guarda), ordre }.
+  - El usuario elige UNA. Enviar: el "value" de la opción elegida.
+
+(boolean) SÍ / NO
+  - Dos botones grandes: Sí / No (no trae "options").
+  - Enviar: true / false.
+  - No debe poder avanzar sin elegir Si/No si required=true.
+
+(likert_1_7) ESCALA 1 A 7
+  - 7 botones grandes (del 1 al 7), ideal para VR.
+  - Pintar SIEMPRE 7 botones: 1, 2, 3, 4, 5, 6, 7. No usar escala 1..5.
+  - config.min/config.max pueden venir como 1/7; si no vienen, usar fallback 1/7.
+  - Mostrar las etiquetas de los extremos:
+        izquierda (valor 1) = config.min_label
+        derecha   (valor 7) = config.max_label
+    Ej.: "Gens" .......... "Moltíssim"
+  - Alinear config.min_label con el extremo izquierdo del boton 1 y
+    config.max_label con el extremo derecho del boton 7.
+  - Las etiquetas deben estar en los bordes de la fila de botones, no centradas
+    bajo la pregunta.
+  - Enviar: entero del 1 al 7.
+
+REGLAS VISUALES DEL RENDERIZADOR
+  - El grupo de botones debe quedar centrado horizontalmente.
+  - Si se usa HorizontalLayoutGroup/GridLayoutGroup, Child Alignment = Middle Center.
+  - Quitar padding lateral asimetrico; si hay varias filas, centrar cada fila.
+  - Los botones deben usar sprite 9-slice correcto:
+        Sprite Mode = Single, Mesh Type = Full Rect, Image Type = Sliced,
+        Border definido en los 4 lados desde Sprite Editor.
+  - Si el borde se deforma al escalar, sustituir el sprite por uno limpio con
+    esquinas y contorno definidos para sliced.
+  - Para select/boolean/likert_1_7, recomendado avanzar al seleccionar opcion.
+    Si se mantiene boton Continuar, debe estar deshabilitado hasta tener valor.
+  - Para text/textarea/number si se muestra Continuar, validar antes de avanzar.
+
+(hidden) OCULTO
+  - NO se muestra al usuario.
+  - Unity lo rellena solo:
+        session_id  -> UUID de la sesión actual
+        scenario_id -> escenario actual (ui / museu / relaxat / tensio)
+  - Enviar: el valor que rellena Unity.
+
+------------------------------------------------------------
+5. VISIBILIDAD CONDICIONAL (config.visible_if)
+------------------------------------------------------------
+Un campo puede traer:
+  "config": { "visible_if": { "field": "technical_issues", "equals": true } }
+
+Significa: mostrar este campo SOLO si el campo "technical_issues" vale true.
+
+Caso real (post_scenario_presence_v1):
+  - technical_issues (boolean): "¿Has tenido algún problema técnico?"
+  - technical_issues_text (textarea): aparece SOLO si technical_issues = true.
+
+Implementación: cada vez que el usuario cambie un valor, re-evaluar qué
+campos con visible_if deben mostrarse/ocultarse. Si está oculto, no enviarlo
+(o enviarlo vacío/null).
+
+------------------------------------------------------------
+6. CUÁNDO MOSTRAR CADA FORMULARIO
+------------------------------------------------------------
+pre_experiment_v1          (moment = before_experiment)
+   -> UNA vez, antes de empezar la secuencia / antes de la primera sesión.
+
+post_scenario_presence_v1  (moment = after_scenario)
+   -> Después de CADA escenario: ui, museu, relaxat, tensio.
+   -> Rellenar hidden: session_id (sesión actual) y scenario_id (escenario actual).
+
+final_experiment_v1        (moment = after_experiment)
+   -> UNA vez, cuando se han terminado TODOS los escenarios.
+
+------------------------------------------------------------
+7. ENVIAR LAS RESPUESTAS (NO CAMBIA EL ENDPOINT)
+------------------------------------------------------------
+POST /sessions/{session_id}/form-response
+Header: X-Unity-Token: <UNITY_API_TOKEN>
+Content-Type: application/json
+
+Cuerpo recomendado (incluir el bloque "_form" con los metadatos):
+{
+  "responses": {
+    "_form": {
+      "definition_id": "uuid-del-formulario",
+      "name": "post_scenario_presence_v1",
+      "title": "Formulari posterior a l'escenari",
+      "version": "1",
+      "lang": "ca"
+    },
+    "answers": [
+      { "field": "session_id",          "type": "hidden",     "value": "uuid-sesion", "label": "ID de la sessió",   "ordre": 1,  "response_time_ms": 0 },
+      { "field": "scenario_id",         "type": "hidden",     "value": "museu",       "label": "Escenari realitzat","ordre": 2,  "response_time_ms": 0 },
+      { "field": "presence_involvement","type": "likert_1_7", "value": 6,             "label": "...",               "ordre": 3,  "response_time_ms": 1840 },
+      { "field": "technical_issues",    "type": "boolean",    "value": false,         "label": "...",               "ordre": 15, "response_time_ms": 720 },
+      { "field": "scenario_comments",   "type": "textarea",   "value": "Tot bé.",     "label": "...",               "ordre": 17, "response_time_ms": 4100 }
+    ]
+  }
+}
+
+Notas:
+- Si está presente "_form", el backend lo conserva y NO inyecta metadatos
+  de cuestionario antiguos.
+- "value" según el tipo:
+    text/textarea  -> string
+    number         -> número
+    select         -> string (el "value" de la opción)
+    boolean        -> true/false
+    likert_1_7     -> entero 1..7
+    hidden         -> el valor rellenado por Unity
+- "response_time_ms" es el tiempo de ESA pregunta del formulario, en
+  milisegundos. Medir desde que la pregunta aparece/interactua hasta que el
+  participante confirma o selecciona la respuesta.
+- No confundir con "temps_reaccio_ms" de los trials VR. El dashboard de
+  formularios usa response_time_ms y ya no muestra tasa de acierto.
+- En campos hidden se puede enviar 0 u omitir el campo.
+
+------------------------------------------------------------
+8. VALIDACIONES ANTES DE PERMITIR CONTINUAR
+------------------------------------------------------------
+- required = true: no dejar avanzar si está vacío.
+- select/boolean/likert_1_7: Continuar no puede saltar la pregunta; debe haber
+  una respuesta seleccionada antes de avanzar.
+- text/textarea/number: el boton Continuar valida required y rangos antes de avanzar.
+- likert_1_7: solo enteros 1..7.
+- select: solo uno de los "value" definidos en "options".
+- number: respetar config.min / config.max si existen.
+- hidden: rellenado por el sistema (no por el usuario).
+- visible_if: si el campo está oculto, no es obligatorio.
+
+------------------------------------------------------------
+9. LISTA DE CAMPOS POR FORMULARIO (REFERENCIA RÁPIDA)
+------------------------------------------------------------
+pre_experiment_v1 (15 campos):
+  participant_code (text, req)
+  age (number, req, 18-99)
+  gender (select, req)
+  dominant_hand (select, req)
+  visual_correction (select, req)
+  previous_vr_discomfort (likert_1_7, req)   [Mai .. Molt sovint]
+  videogame_experience (likert_1_7, req)     [Cap experiència .. Expert/a]
+  vr_experience (likert_1_7, req)
+  computer_experience (likert_1_7, req)
+  videogame_frequency (likert_1_7, req)      [Mai .. Cada dia]
+  vr_frequency (likert_1_7, req)
+  computer_frequency (likert_1_7, req)
+  emotion_recognition_experience (select, opcional)
+  initial_emotional_state (select, opcional)
+  initial_comments (textarea, opcional)
+
+post_scenario_presence_v1 (17 campos):
+  session_id (hidden, req)         -> rellenar Unity
+  scenario_id (hidden, req)        -> rellenar Unity
+  presence_involvement (likert_1_7, req)   [Gens .. Moltíssim]
+  real_world_consistency (likert_1_7, req)
+  visual_involvement (likert_1_7, req)
+  spatial_movement_sense (likert_1_7, req)
+  environment_realism (likert_1_7, req)
+  attention_focus (likert_1_7, req)
+  emotional_activation (likert_1_7, req)
+  perceived_tension (likert_1_7, req)
+  comfort (likert_1_7, req)
+  difficulty_controls (likert_1_7, req)     [Gens difícil .. Molt difícil]
+  cybersickness (likert_1_7, req)
+  perceived_emotion_environment (select, opcional)
+  technical_issues (boolean, opcional)
+  technical_issues_text (textarea, opcional, visible_if technical_issues=true)
+  scenario_comments (textarea, opcional)
+
+final_experiment_v1 (9 campos):
+  most_realistic_scenario (select, req)
+  most_tense_scenario (select, req)
+  easiest_scenario (select, req)
+  hardest_scenario (select, req)
+  global_presence (likert_1_7, req)         [Gens .. Moltíssim]
+  global_comfort (likert_1_7, req)
+  global_difficulty (likert_1_7, req)       [Gens difícil .. Molt difícil]
+  global_fatigue (likert_1_7, opcional)
+  final_comments (textarea, opcional)
+
+------------------------------------------------------------
+10. CHECKLIST PARA UNITY
+------------------------------------------------------------
+[ ] Pantalla de entrada de código del participante (lo teclea el usuario).
+[ ] Llamar a GET /scenario-orders/by-code/{codi} para validar y obtener participant_id + order.
+[ ] Si devuelve 404, mostrar error al usuario.
+[ ] Crear sesiones en el orden recibido usando el participant_id UUID.
+[ ] Cliente que hace GET /forms/by-name/{name}?lang={lang}.
+[ ] Pedir pre_experiment_v1 antes de empezar.
+[ ] Pedir post_scenario_presence_v1 tras CADA escenario (ui, museu, relaxat, tensio).
+[ ] Pedir final_experiment_v1 al final.
+[ ] Renderizador por tipo: text, textarea, number, select, boolean, likert_1_7, hidden.
+[ ] Aplicar config: min/max (number y likert_1_7), min_label/max_label (likert_1_7), visible_if (condicional).
+[ ] Centrar grupos de botones y corregir el sprite 9-slice de los botones.
+[ ] En likert_1_7, pintar 7 botones y alinear etiquetas con extremos 1 y 7.
+[ ] No permitir saltar campos required con el boton Continuar.
+[ ] Autorrellenar hidden: session_id, scenario_id.
+[ ] Medir response_time_ms por cada pregunta visible del formulario.
+[ ] Validar required, rangos y tipos antes de continuar.
+[ ] Enviar respuestas por POST /sessions/{session_id}/form-response con "_form".
+============================================================

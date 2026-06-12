@@ -1,13 +1,43 @@
 # Unity registration and dynamic forms
 
-This document lists the Unity-side changes required by the new registration flow.
+This document lists the Unity-side integration for the participant registration flow.
 
-## 1. Scenario header
+## 1. Participant code format
 
-Before generating the visible participant code, Unity must request:
+Participant codes are now created by the **dashboard admin** (not by Unity).
+
+Format: `{header}-{n}` where:
+
+- `header` is a 3-digit permutation that encodes the VR scenario order.
+- `n` is a global sequential number starting at `0`.
+
+Examples: `213-0`, `132-1`, `123-2`.
+
+The digit-to-scenario mapping is:
+
+| Digit | Scenario |
+| --- | --- |
+| `1` | `museum` |
+| `2` | `tension` |
+| `3` | `relaxed` |
+
+So `213` means `tension`, then `museum`, then `relaxed`. The `ui` scenario is always first and is not part of the header.
+
+## 2. Unity flow — user types their ID
+
+The new flow in Unity is:
+
+1. Show a text input and ask the participant to type the code the researcher gave them.
+2. Call `GET /scenario-orders/by-code/{codi}` to validate the code and retrieve the participant UUID and scenario order.
+3. Use the returned `participant_id` when creating sessions.
+4. Run scenarios in the order given by `order`.
+
+Unity **no longer creates participants** and **no longer calls `GET /scenario-orders/header`**.
+
+### Step 2: resolve the code
 
 ```http
-GET /scenario-orders/header
+GET /scenario-orders/by-code/213-0
 X-Unity-Token: <UNITY_API_TOKEN>
 ```
 
@@ -15,8 +45,10 @@ Example response:
 
 ```json
 {
-  "header": "123",
-  "order": ["museum", "tension", "relaxed"],
+  "participant_id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+  "codi": "213-0",
+  "header": "213",
+  "order": ["tension", "museum", "relaxed"],
   "mapping": {
     "1": "museum",
     "2": "tension",
@@ -25,128 +57,116 @@ Example response:
 }
 ```
 
-The backend chooses the least-used valid header by reading existing participant codes. If there is a tie, it picks the lexicographically first header. This endpoint does not reserve an id.
+If the code does not exist the endpoint returns `404`.
 
-## 2. Participant code format
+### Step 3 & 4: create sessions in order
 
-Unity keeps generating the random part locally, but must prefix it with the returned header:
+Use the `participant_id` UUID from step 2. For `order = ["tension", "museum", "relaxed"]`:
 
-```text
-{header}-{random}
-```
+1. `POST /sessions` with `"participant_id": "<uuid>", "scenario": "tension"`
+2. `POST /sessions` with `"participant_id": "<uuid>", "scenario": "museum"`
+3. `POST /sessions` with `"participant_id": "<uuid>", "scenario": "relaxed"`
 
-Example:
+## 4. Getting a form by name and language
 
-```text
-123-erifnd-dfdfdf
-```
+There are now three canonical, versioned forms. Each one exists in three
+languages (`ca`, `es`, `en`) and all are active, so Unity can fetch any of them
+by name and language:
 
-The first three digits define the VR scenario order:
+| Form name | Moment | When to show it |
+| --- | --- | --- |
+| `pre_experiment_v1` | `before_experiment` | Before the first VR session. |
+| `post_scenario_presence_v1` | `after_scenario` | After each scenario (`ui`, `museum`, `relaxed`, `tension`). |
+| `final_experiment_v1` | `after_experiment` | After all scenarios are finished. |
 
-- `1` means `museum`
-- `2` means `tension`
-- `3` means `relaxed`
-
-So:
-
-- `123` means `museum`, then `tension`, then `relaxed`
-- `132` means `museum`, then `relaxed`, then `tension`
-- `321` means `relaxed`, then `tension`, then `museum`
-
-The `ui` scenario is not part of this header.
-
-## 3. Creating the participant and sessions
-
-Unity still creates the participant with:
+Request the active form definition by name, passing the desired language with the
+optional `lang` query parameter (defaults to the most recently updated active
+definition if omitted):
 
 ```http
-POST /participants
-X-Unity-Token: <UNITY_API_TOKEN>
-Content-Type: application/json
-```
-
-Example body:
-
-```json
-{
-  "codi": "123-erifnd-dfdfdf",
-  "genere": "na",
-  "origen": "unity",
-  "exp_vr": "web_pending",
-  "exp_vr_hores": 0
-}
-```
-
-After this, Unity must create sessions according to the decoded order. For header `123`, create/run the VR sessions in this order:
-
-1. `POST /sessions` with `"scenario": "museum"`
-2. `POST /sessions` with `"scenario": "tension"`
-3. `POST /sessions` with `"scenario": "relaxed"`
-
-## 4. Getting a form by name
-
-Unity can request the active form definition by name:
-
-```http
-GET /forms/by-name/pre_registration
+GET /forms/by-name/pre_experiment_v1?lang=en
 X-Unity-Token: <UNITY_API_TOKEN>
 ```
 
-Example response:
+Example response (truncated):
 
 ```json
 {
   "definition_id": "00000000-0000-0000-0000-000000000000",
-  "name": "pre_registration",
-  "title": "Formulario previo",
+  "name": "pre_experiment_v1",
+  "title": "Pre-experiment form",
   "version": "1",
+  "lang": "en",
+  "description": "Demographic data and prior experience of the participant.",
+  "moment": "before_experiment",
   "fields": [
     {
-      "field": "estado_inicial",
-      "label": "Estado inicial",
-      "type": "word_list",
-      "ordre": 1,
-      "required": true,
-      "options": [
-        { "label": "Calmado", "value": "calmado", "ordre": 1 },
-        { "label": "Nervioso", "value": "nervioso", "ordre": 2 }
-      ]
-    },
-    {
-      "field": "comentario",
-      "label": "Comentario",
-      "type": "text",
+      "field": "age",
+      "label": "Age",
+      "type": "number",
       "ordre": 2,
-      "required": false,
-      "options": []
+      "required": true,
+      "options": [],
+      "config": { "min": 18, "max": 99 }
     },
     {
-      "field": "rango",
-      "label": "Rango",
-      "type": "number_pair",
+      "field": "gender",
+      "label": "Gender",
+      "type": "select",
       "ordre": 3,
       "required": true,
       "options": [
-        { "label": "Numero 1", "value": "number_1", "ordre": 1 },
-        { "label": "Numero 2", "value": "number_2", "ordre": 2 }
-      ]
+        { "label": "Female", "value": "dona", "ordre": 1 },
+        { "label": "Male", "value": "home", "ordre": 2 }
+      ],
+      "config": null
+    },
+    {
+      "field": "videogame_experience",
+      "label": "Indicate your level of experience and knowledge of video games.",
+      "type": "likert_1_7",
+      "ordre": 7,
+      "required": true,
+      "options": [],
+      "config": { "min": 1, "max": 7, "min_label": "No experience", "max_label": "Expert" }
     }
   ]
 }
 ```
 
-Field rendering rules:
+### Field types and rendering rules
 
-- `word_list`: render a selectable list using `options`; send one selected `value`.
-- `text`: render a text input; send a string.
-- `number_pair`: render two numeric inputs using the two option `value` keys; send an object with those two numeric values.
+- `text`: single-line text input; send a string.
+- `textarea`: multi-line free text; send a string.
+- `number`: numeric input. If `config.min` / `config.max` are present, validate the value against them. Send a number.
+- `select`: render a single-choice list using `options`; send the chosen option `value`. Do not advance without a value when `required=true`.
+- `boolean`: yes/no choice (no `options`); send `true` / `false`. Do not advance without a value when `required=true`.
+- `likert_1_7`: integer scale from 1 to 7. Always render seven buttons, `1` through `7`; never fall back to a 1-5 scale. `config.min` / `config.max` may be present as `1` / `7`; otherwise use `1` / `7` as the fallback. `config.min_label` / `config.max_label` are the endpoint anchor labels and should be aligned with the left edge of button `1` and the right edge of button `7`. Send an integer 1-7.
+- `hidden`: not shown to the user; fill it automatically from the system (e.g. `session_id`, `scenario_id`).
+- `number_pair`, `word_list`, `numeric_scale`: legacy types kept for backward compatibility.
+
+### Conditional visibility
+
+A field may include `config.visible_if` to show it only when another field has a
+given value. Example, from `post_scenario_presence_v1`:
+
+```json
+{
+  "field": "technical_issues_text",
+  "type": "textarea",
+  "required": false,
+  "config": { "visible_if": { "field": "technical_issues", "equals": true } }
+}
+```
+
+Only show `technical_issues_text` when the `technical_issues` boolean is `true`.
 
 ## 5. Sending form answers
 
-Unity keeps using the existing questionnaire endpoint:
+Unity sends dynamic form answers through the form-response endpoint:
 
 ```http
-POST /sessions/{session_id}/questionnaire
+POST /sessions/{session_id}/form-response
 X-Unity-Token: <UNITY_API_TOKEN>
 Content-Type: application/json
 ```
@@ -158,31 +178,43 @@ Recommended body:
   "responses": {
     "_form": {
       "definition_id": "00000000-0000-0000-0000-000000000000",
-      "name": "pre_registration",
-      "title": "Formulario previo",
-      "version": "1"
+      "name": "post_scenario_presence_v1",
+      "title": "Post-scenario form",
+      "version": "1",
+      "lang": "en"
     },
     "answers": [
       {
-        "field": "estado_inicial",
-        "type": "word_list",
-        "value": "calmado",
-        "label": "Estado inicial",
-        "ordre": 1
+        "field": "scenario_id",
+        "type": "hidden",
+        "value": "museum",
+        "label": "Scenario completed",
+        "ordre": 2,
+        "response_time_ms": 0
       },
       {
-        "field": "comentario",
-        "type": "text",
-        "value": "Sin incidencias",
-        "label": "Comentario",
-        "ordre": 2
+        "field": "presence_involvement",
+        "type": "likert_1_7",
+        "value": 6,
+        "label": "To what extent did you feel involved...",
+        "ordre": 3,
+        "response_time_ms": 1840
       },
       {
-        "field": "rango",
-        "type": "number_pair",
-        "value": { "number_1": 2, "number_2": 7 },
-        "label": "Rango",
-        "ordre": 3
+        "field": "technical_issues",
+        "type": "boolean",
+        "value": false,
+        "label": "Did you have any technical issues...",
+        "ordre": 15,
+        "response_time_ms": 720
+      },
+      {
+        "field": "scenario_comments",
+        "type": "textarea",
+        "value": "All good.",
+        "label": "Comments about this scenario",
+        "ordre": 17,
+        "response_time_ms": 4100
       }
     ]
   }
@@ -191,12 +223,27 @@ Recommended body:
 
 When `_form` is present, the backend preserves it and does not inject `_questionnaire` metadata.
 
+Each visible answer should include `response_time_ms`: milliseconds from the
+moment the question becomes visible/interactable until the participant confirms
+or selects an answer. Use an unscaled clock such as `Time.realtimeSinceStartup`.
+Do not mix this with `temps_reaccio_ms`, which is still only for VR image trials.
+Hidden fields may omit `response_time_ms` or send `0`.
+
+> For analytics, keep `participant_id`, `session_id`, `scenario`, the form `name`,
+> the `moment`, the `answers`, `response_time_ms`, and `created_at`.
+
 ## 6. Unity implementation checklist
 
-- Add a call to `GET /scenario-orders/header` before creating the visible participant code.
-- Generate `codi` as `{header}-{random}` and keep using it in `POST /participants`.
-- Decode the header locally to decide the VR scenario order.
-- Add a form-definition client for `GET /forms/by-name/{name}`.
-- Render `word_list`, `text`, and `number_pair` fields from the returned schema.
-- Send form answers through `POST /sessions/{session_id}/questionnaire` using `_form` metadata.
+- Show a text input for the participant to enter their code (given by the researcher).
+- Call `GET /scenario-orders/by-code/{codi}` to validate the code and get `participant_id` + `order`.
+- Create sessions in the order returned by `order`, using the `participant_id` UUID.
+- Add a form-definition client for `GET /forms/by-name/{name}?lang={lang}`.
+- Fetch `pre_experiment_v1` before the run, `post_scenario_presence_v1` after each scenario, and `final_experiment_v1` at the end.
+- Render `text`, `textarea`, `number`, `select`, `boolean`, `likert_1_7` and `hidden` fields from the returned schema (see field rules above).
+- Honor `config.min`/`config.max` for `number` and `likert_1_7`, `config.min_label`/`config.max_label` for `likert_1_7`, and `config.visible_if` for conditional fields.
+- Center option button groups horizontally. Use a correctly sliced button sprite (`Image Type = Sliced`, border set on all four sides) so the outline does not deform when scaled.
+- Do not let `Continue` skip visible required fields. For `select`, `boolean`, and `likert_1_7`, either advance on selection or keep `Continue` disabled until a value is selected. For `text`, `textarea`, and `number`, show `Continue` and validate before advancing.
+- Auto-fill `hidden` fields (`session_id`, `scenario_id`) from the system.
+- Measure `response_time_ms` for each visible form question.
+- Send form answers through `POST /sessions/{session_id}/form-response` using `_form` metadata.
 - Keep the returned `session_id` and image order unchanged for the usual trial/result flow.

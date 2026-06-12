@@ -2,26 +2,24 @@
   "nav": {
     "dashboard": "Resumen",
     "participants": "Participantes",
+    "participantsNew": "Nuevo participante",
     "sessions": "Sesiones",
     "images": "Imágenes",
-    "questionnaires": "Cuestionarios",
     "forms": "Formularios",
     "analytics": "Analíticas",
-    "questAnalysis": "Cuest. análisis",
-    "register": "Registro",
+    "formsAnalysis": "Análisis de formularios",
     "exports": "Exportaciones",
     "settings": "Configuración"
   },
   "nav_desc": {
     "dashboard": "Visión general del estudio y métricas clave.",
     "participants": "Listado y acceso a sesiones.",
+    "participantsNew": "Genera el código corto y asigna el orden VR.",
     "sessions": "Revisión de ejecuciones y estados.",
     "images": "Catálogo de estímulos.",
-    "questionnaires": "Preguntas VR activas.",
     "forms": "Formularios previos para Unity.",
     "analytics": "Rendimiento experimental.",
-    "questAnalysis": "Respuestas y registro.",
-    "register": "Crea registros iniciales y completa datos.",
+    "formsAnalysis": "Tiempo por pregunta y respuestas (no tiempo de reacción VR).",
     "exports": "Descarga de datos.",
     "settings": "Orden de escenarios y repeticiones."
   },
@@ -107,7 +105,6 @@
     "IMAGE_NOT_FOUND": "No se ha encontrado la imagen.",
     "INVALID_EMOTION": "La emoción indicada no es válida.",
     "INVALID_ORDER_SEQUENCE": "El orden de las pruebas debe ser consecutivo.",
-    "INVALID_REGISTRATION_STATUS": "El filtro de registro no es válido.",
     "INVALID_SCENARIO": "El escenario indicado no es válido.",
     "INVALID_SESSION_STATUS": "El estado de la sesión no es válido.",
     "LOGIN_FAILED": "Usuario o contraseña incorrectos.",
@@ -116,12 +113,9 @@
     "PARTICIPANT_CODE_EXISTS": "Ya existe un participante con ese código.",
     "PARTICIPANT_CODE_REQUIRED": "El código del participante es obligatorio.",
     "PARTICIPANT_NOT_FOUND": "No se ha encontrado ningún participante con ese código.",
-    "QUESTIONNAIRE_DEFINITION_CONFLICT": "Ya existe una definición equivalente del cuestionario.",
-    "QUESTIONNAIRE_DEFINITION_NOT_FOUND": "No se ha encontrado la definición del cuestionario.",
-    "QUESTIONNAIRE_EXISTS": "Este cuestionario ya se ha enviado para la sesión.",
-    "QUESTIONNAIRE_NOT_FOUND": "No se ha encontrado ningún cuestionario para esta sesión.",
+    "FORM_RESPONSE_EXISTS": "Este formulario ya se ha enviado para la sesión.",
+    "FORM_RESPONSE_NOT_FOUND": "No se ha encontrado ninguna respuesta de formulario para esta sesión.",
     "RESULTS_ALREADY_UPLOADED": "Los resultados de esta sesión ya se han subido.",
-    "SESSION_ALREADY_REGISTERED": "Esta sesión ya tiene el registro del participante completo.",
     "SESSION_NOT_FOUND": "No se ha encontrado la sesión.",
     "TOKEN_INVALID": "La sesión ha caducado. Vuelve a entrar.",
     "UNITY_TOKEN_INVALID": "El token de Unity no es válido o no se ha enviado.",
@@ -166,12 +160,168 @@
     "validHeaders": "Cabeceras válidas"
   },
   "analytics": {
+    "page": {
+      "eyebrow": "Análisis",
+      "title": "Analíticas experimentales",
+      "description": "Rendimiento VR, errores, tiempo de reacción y señales de tracking organizados por bloques.",
+      "nav": {
+        "performance": "Rendimiento",
+        "timing": "Tiempo y tracking",
+        "participants": "Participantes",
+        "context": "Contexto",
+        "forms": "Análisis de formularios"
+      },
+      "sections": {
+        "performance": {
+          "eyebrow": "Rendimiento",
+          "title": "Exactitud y errores",
+          "description": "Comprueba si el participante acierta, dónde se equivoca y si el escenario modifica el resultado."
+        },
+        "timing": {
+          "eyebrow": "Dinámica",
+          "title": "Tiempo, duda y tracking",
+          "description": "Separa acierto de velocidad: un participante puede acertar y aun así dudar."
+        },
+        "participants": {
+          "eyebrow": "Perfil",
+          "title": "Participantes",
+          "description": "Segmenta resultados por variables del participante para detectar diferencias de muestra."
+        },
+        "context": {
+          "eyebrow": "Contexto",
+          "title": "Marco interpretativo",
+          "description": "La comparación con literatura es orientativa: ayuda a explicar contexto, no equivalencia directa."
+        }
+      },
+      "cards": {
+        "accuracyByEmotion": {
+          "title": "Precisión por emoción",
+          "subtitle": "Porcentaje de acierto por emoción real del estímulo"
+        },
+        "confusionMatrix": {
+          "title": "Matriz de confusión",
+          "subtitle": "Emoción real de la imagen frente a emoción elegida por el participante"
+        },
+        "valence": {
+          "title": "Distribución por valencia",
+          "subtitle": "Proporción de respuestas positivas, neutras y negativas respecto a los estímulos"
+        },
+        "scenarioComparison": {
+          "title": "Comparativa entre escenarios",
+          "subtitle": "Precisión y tiempo de reacción VR por escenario (con ANOVA si hay muestra)"
+        },
+        "crossScenarioRepeats": {
+          "title": "Imágenes repetidas entre escenarios",
+          "subtitle": "Control intra-sujeto: misma imagen en entornos VR distintos"
+        },
+        "withinRepeats": {
+          "title": "Fiabilidad test-retest (dentro del escenario)",
+          "subtitle": "Compara la 1ª presentación de una imagen con su repetición en la misma sesión"
+        },
+        "learningCurve": {
+          "title": "Aprendizaje y fatiga durante la sesión",
+          "subtitle": "Evolución de precisión y tiempo de reacción VR por posición del trial"
+        },
+        "reactionTimes": {
+          "title": "Tiempo de reacción VR",
+          "subtitle": "Mediana y percentil 90 por emoción real (tiempo hasta elegir emoción en la imagen)"
+        },
+        "hesitation": {
+          "title": "Vacilación",
+          "subtitle": "Trials con tiempo de reacción VR superior al umbral del percentil 75"
+        },
+        "faceTracking": {
+          "title": "Face tracking",
+          "subtitle": "Magnitud media de la señal facial según acierto o error"
+        },
+        "participantSegments": {
+          "title": "Segmentación del participante",
+          "subtitle": "Experiencia previa en VR y franja de edad"
+        },
+        "literature": {
+          "title": "VR frente a la literatura",
+          "subtitle": "Referencia orientativa, no equivalencia experimental"
+        },
+        "formsLink": {
+          "title": "Análisis de formularios",
+          "body": "Las respuestas enviadas por Unity tienen una vista propia con campos plegables.",
+          "action": "Ver formularios"
+        }
+      }
+    },
+    "forms": {
+      "eyebrow": "Formularios",
+      "title": "Análisis de formularios",
+      "description": "Distribución de respuestas y tiempo dedicado a cada pregunta del formulario (no confundir con el tiempo de reacción VR).",
+      "timingNote": "La columna «Tiempo por responder» muestra la mediana del tiempo que el participante dedica a cada pregunta del formulario (Unity envía response_time_ms). No incluye desviación típica ni filtros de outliers.",
+      "summary": {
+        "forms": "Formularios",
+        "fields": "Campos",
+        "sessions": "Sesiones",
+        "participants": "Participantes",
+        "values": "Valores"
+      },
+      "quickRead": {
+        "title": "Lectura rápida",
+        "subtitle": "Puntos de lectura calculados a partir de las respuestas filtradas.",
+        "mostSample": "Más muestra",
+        "slowestQuestion": "Pregunta más lenta",
+        "slowestAnswer": "Respuesta más lenta",
+        "noForms": "Sin formularios con muestra.",
+        "noTiming": "Unity aún no envía tiempo por pregunta.",
+        "noComparableTiming": "Sin tiempos de respuesta comparables."
+      },
+      "table": {
+        "answer": "Respuesta",
+        "sample": "Muestra",
+        "questionTime": "Tiempo por responder",
+        "questionTimeHint": "Mediana por respuesta (ms dedicados a la pregunta)",
+        "person": "persona",
+        "people": "personas",
+        "session": "sesión",
+        "sessions": "sesiones",
+        "response": "respuesta",
+        "responses": "respuestas",
+        "withTime": "{{count}} con tiempo",
+        "noTime": "Sin tiempo",
+        "noData": "Sin datos comparables.",
+        "groups": "grupos"
+      },
+      "empty": {
+        "title": "Aún no hay datos de formularios",
+        "hint": "Cuando haya formularios enviados, aparecerán aquí agrupados por definición.",
+        "noFields": "Sin campos comparables",
+        "unnamed": "Formulario sin nombre"
+      },
+      "detail": {
+        "noReadableAnswers": "El formulario existe pero no contiene respuestas legibles.",
+        "form": "Formulario",
+        "submitted": "Enviado",
+        "answeredFields": "Campos respondidos",
+        "totalTime": "Tiempo total del formulario",
+        "totalTimeHint": "Suma del tiempo por pregunta (no es el tiempo de reacción VR en las imágenes).",
+        "partialTiming": "Tiempo registrado en {{withTime}} de {{total}} campos",
+        "inheritedFrom": "Datos originales de la sesión {{sessionId}}.",
+        "columnField": "Campo",
+        "columnAnswer": "Respuesta",
+        "columnQuestionTime": "Tiempo por responder",
+        "columnQuestionTimeHint": "Ms dedicados a la pregunta"
+      },
+      "session": {
+        "title": "Respuestas de formulario",
+        "subtitle": "Campo, respuesta seleccionada y tiempo dedicado a cada pregunta (no tiempo de reacción VR).",
+        "emptyTitle": "Sin formulario",
+        "emptyHint": "Ni esta sesión ni ninguna otra del mismo participante tienen formularios enviados.",
+        "inheritedBanner": "Esta sesión no tiene formulario propio. Se muestran las respuestas de la sesión"
+      }
+    },
     "withinRepeats": {
       "title": "Fiabilidad test-retest (dentro del escenario)",
       "description": "Para cada imagen presentada dos veces, se compara la respuesta de la primera presentación con la repetición.",
       "noPairs": "No hay pares de repeticiones para mostrar. Activa imágenes repetidas en Configuración.",
       "totalPairs": "Pares totales",
       "consistency": "Consistencia global",
+      "scenario": "Escenario",
       "byScenario": "Por escenario",
       "byEmotion": "Por emoción",
       "firstPresentation": "1ª presentación",

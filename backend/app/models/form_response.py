@@ -12,14 +12,14 @@ if TYPE_CHECKING:
     from app.models.session import Session
 
 
-class QuestionariPrevi(Base):
-    __tablename__ = "questionari_previ"
+class FormResponse(Base):
+    __tablename__ = "form_responses"
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     session_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("sessions.id", ondelete="CASCADE"), nullable=False, unique=True
+        UUID(as_uuid=True), ForeignKey("sessions.id", ondelete="CASCADE"), nullable=False, index=True
     )
     respostes_json: Mapped[dict] = mapped_column(JSONB, nullable=False)
     creat_a: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
-    session: Mapped["Session"] = relationship(back_populates="questionari_previ")
+    session: Mapped["Session"] = relationship(back_populates="form_responses")

@@ -7,11 +7,11 @@ from app.api.deps import DashboardUser, DbSession, UnityAuth
 from app.core.limiter import limiter
 from app.schemas.participant import (
     ParticipantCreate,
-    ParticipantInitialRegister,
-    ParticipantInitialRegisterOut,
     ParticipantListResponse,
     ParticipantOut,
     ParticipantUpdate,
+    ParticipantWebCreate,
+    ParticipantWebCreateOut,
 )
 from app.schemas.session import SessionOut
 from app.services import participant_service
@@ -31,13 +31,13 @@ async def create_participant(
     return await participant_service.create_participant(db, body)
 
 
-@router.post("/initial-register", response_model=ParticipantInitialRegisterOut)
-async def create_initial_register(
+@router.post("/web", response_model=ParticipantWebCreateOut)
+async def create_web_participant(
     db: DbSession,
     _user: DashboardUser,
-    body: ParticipantInitialRegister,
+    body: ParticipantWebCreate,
 ):
-    return await participant_service.create_initial_registration(db, body)
+    return await participant_service.create_web_participant(db, body)
 
 
 @router.get("", response_model=ParticipantListResponse)

@@ -1,6 +1,5 @@
 import {
   BarChart3,
-  ClipboardList,
   Download,
   FileText,
   Image as ImageIcon,
@@ -8,8 +7,8 @@ import {
   ListChecks,
   type LucideIcon,
   Settings,
-  UserPlus,
   Users,
+  UserPlus,
   Waves,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -40,8 +39,16 @@ export const navigationItems: SidebarItem[] = [
     navKey: "participants",
     label: "Participants",
     description: "Llistat i accés a sessions.",
-    end: true,
     icon: Users,
+    section: "data",
+  },
+  {
+    to: "/participants/new",
+    navKey: "participantsNew",
+    label: "Nou participant",
+    description: "Crea codi i ordre d'escenaris.",
+    end: true,
+    icon: UserPlus,
     section: "data",
   },
   {
@@ -58,14 +65,6 @@ export const navigationItems: SidebarItem[] = [
     label: "Imatges",
     description: "Catàleg d'estímuls.",
     icon: ImageIcon,
-    section: "data",
-  },
-  {
-    to: "/questionnaires",
-    navKey: "questionnaires",
-    label: "Qüestionaris",
-    description: "Preguntes VR actives.",
-    icon: ClipboardList,
     section: "data",
   },
   {
@@ -86,20 +85,12 @@ export const navigationItems: SidebarItem[] = [
     section: "analysis",
   },
   {
-    to: "/analytics/questionnaires",
-    navKey: "questAnalysis",
-    label: "Qüest. anàlisi",
-    description: "Respostes i registre.",
+    to: "/analytics/forms",
+    navKey: "formsAnalysis",
+    label: "Analisi de formularis",
+    description: "Respostes enviades per Unity.",
     icon: FileText,
     section: "analysis",
-  },
-  {
-    to: "/participants/complete",
-    navKey: "register",
-    label: "Registre",
-    description: "Crea registres inicials i completa dades.",
-    icon: UserPlus,
-    section: "tools",
   },
   {
     to: "/exports",

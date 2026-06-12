@@ -10,8 +10,8 @@ from app.core.database import Base
 from app.models.enums import ScenarioEnum
 
 if TYPE_CHECKING:
+    from app.models.form_response import FormResponse
     from app.models.participant import Participant
-    from app.models.questionari_previ import QuestionariPrevi
     from app.models.resposta import Resposta
 
 
@@ -35,7 +35,7 @@ class Session(Base):
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     participant: Mapped["Participant"] = relationship(back_populates="sessions")
-    questionari_previ: Mapped["QuestionariPrevi | None"] = relationship(
-        back_populates="session", uselist=False
+    form_responses: Mapped[list["FormResponse"]] = relationship(
+        back_populates="session", order_by="FormResponse.creat_a"
     )
     respostes: Mapped[list["Resposta"]] = relationship(back_populates="session")

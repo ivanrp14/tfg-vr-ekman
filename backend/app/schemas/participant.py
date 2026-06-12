@@ -3,9 +3,6 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app.schemas.session import TrialImageOut
-
-
 PARTICIPANT_CODE_MAX_LENGTH = 50
 
 PENDING_PROFILE_VALUES = frozenset({"na", "web_pending", "pendent"})
@@ -132,16 +129,6 @@ class ParticipantCreate(BaseModel):
         return _validate_choice(value, MAREIG_VR_VALUES, "mareig_vr")
 
 
-class ParticipantInitialRegister(ParticipantCreate):
-    genere: str | None = Field("na", max_length=20)
-    origen: str | None = Field("web_pending", max_length=100)
-    exp_vr: str | None = Field("web_pending", max_length=20)
-    exp_vr_hores: int | None = Field(0, ge=0)
-    session_id: uuid.UUID | None = None
-    scenario: str = Field("museu", description="museu|tensio|relaxat|ui or museum|tension|relaxed")
-    notes: str | None = Field(None, max_length=500)
-
-
 class ParticipantUpdate(BaseModel):
     codi: str | None = Field(None, max_length=PARTICIPANT_CODE_MAX_LENGTH)
     edat: int | None = Field(None, ge=0, le=120)
@@ -210,6 +197,25 @@ class ParticipantUpdate(BaseModel):
         return _validate_choice(value, MAREIG_VR_VALUES, "mareig_vr")
 
 
+class ParticipantWebCreate(BaseModel):
+    header: str | None = Field(
+        None,
+        min_length=3,
+        max_length=3,
+        description="Optional scenario-order header. If omitted, backend settings choose it.",
+    )
+
+    @field_validator("header", mode="before")
+    @classmethod
+    def validate_header(cls, value: object) -> object:
+        if value is None:
+            return None
+        if isinstance(value, str):
+            clean = value.strip()
+            return clean or None
+        return value
+
+
 class ParticipantOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -237,7 +243,10 @@ class ParticipantListResponse(BaseModel):
     items: list[ParticipantOut]
 
 
-class ParticipantInitialRegisterOut(BaseModel):
+class ParticipantWebCreateOut(BaseModel):
     participant: ParticipantOut
-    session_id: uuid.UUID
-    imatges: list[TrialImageOut]
+    participant_id: uuid.UUID
+    codi: str
+    header: str
+    order: list[str]
+    mapping: dict[str, str]

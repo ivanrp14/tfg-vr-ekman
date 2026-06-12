@@ -1,11 +1,10 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import func, not_, or_, select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.models.participant import Participant
 from app.models.enums import ScenarioEnum
 from app.models.resposta import Resposta
 from app.models.session import Session
@@ -15,41 +14,6 @@ _respostes_per_session = (
     .group_by(Resposta.session_id)
     .subquery()
 )
-
-_PENDING_PROFILE_VALUES = ("", "na", "web_pending", "pendent")
-
-
-def _pending_text_field(column):
-    return or_(column.is_(None), column.in_(_PENDING_PROFILE_VALUES))
-
-
-def _pending_registration_filter():
-    return or_(
-        Participant.edat.is_(None),
-        _pending_text_field(Participant.genere),
-        _pending_text_field(Participant.pais),
-        _pending_text_field(Participant.ciutat),
-        _pending_text_field(Participant.ambit),
-        _pending_text_field(Participant.estudis),
-        _pending_text_field(Participant.exp_vr),
-        _pending_text_field(Participant.ma_dominant),
-        _pending_text_field(Participant.correccio_visual),
-        _pending_text_field(Participant.mareig_vr),
-    )
-
-
-def _apply_registration_status_filter(stmt, registration_status: str | None):
-    if registration_status is None:
-        return stmt
-
-    pending_filter = _pending_registration_filter()
-    stmt = stmt.join(Participant, Session.participant_id == Participant.id)
-    if registration_status == "pending":
-        return stmt.where(pending_filter)
-    if registration_status == "completed":
-        return stmt.where(not_(pending_filter))
-    return stmt
-
 
 async def get_by_id(db: AsyncSession, session_id: uuid.UUID) -> Session | None:
     r = await db.execute(select(Session).where(Session.id == session_id))
@@ -82,10 +46,8 @@ async def count_filtered(
     date_from: datetime | None,
     date_to: datetime | None,
     scenario: ScenarioEnum | None,
-    registration_status: str | None,
 ) -> int:
     q = select(func.count()).select_from(Session)
-    q = _apply_registration_status_filter(q, registration_status)
     if participant_id is not None:
         q = q.where(Session.participant_id == participant_id)
     if date_from is not None:
@@ -107,14 +69,12 @@ async def list_filtered(
     date_from: datetime | None,
     date_to: datetime | None,
     scenario: ScenarioEnum | None,
-    registration_status: str | None,
 ) -> list[tuple[Session, int]]:
     stmt = (
         select(Session, func.coalesce(_respostes_per_session.c.n_respostes, 0).label("n_respostes"))
         .outerjoin(_respostes_per_session, Session.id == _respostes_per_session.c.session_id)
         .order_by(Session.inici_a.desc())
     )
-    stmt = _apply_registration_status_filter(stmt, registration_status)
     if participant_id is not None:
         stmt = stmt.where(Session.participant_id == participant_id)
     if date_from is not None:

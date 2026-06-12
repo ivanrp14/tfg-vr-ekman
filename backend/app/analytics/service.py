@@ -8,10 +8,12 @@ import uuid
 import math
 from typing import Any
 
-from sqlalchemy import text
+from sqlalchemy import select, text, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.analytics.filters import AnalyticsFilters, respostes_from_filtered_sessions, session_where_sql
+from app.models.form_definition import FormDefinition, FormField
 
 EMOTIONS = ["alegria", "tristesa", "por", "enfado", "sorpresa", "fastig", "neutral"]
 
@@ -25,6 +27,12 @@ VALENCE_MAP: dict[str, str] = {
     "enfado": "negative",
 }
 VALENCE_BUCKETS: tuple[str, ...] = ("positive", "neutral", "negative")
+FORM_LANGS: tuple[str, ...] = ("ca", "es", "en")
+BOOLEAN_VALUE_LABELS: dict[str, dict[str, str]] = {
+    "ca": {"true": "Si", "false": "No"},
+    "es": {"true": "Si", "false": "No"},
+    "en": {"true": "Yes", "false": "No"},
+}
 
 LITERATURE_SNAPSHOT: dict[str, Any] = {
     "ekman_friesen_1971": {
@@ -874,116 +882,50 @@ async def face_tracking_by_session(db: AsyncSession, session_id: uuid.UUID) -> d
     return {"session_id": str(session_id), "trials": [dict(x) for x in r.mappings().all()]}
 
 
-REGISTRATION_GROUPS: tuple[tuple[str, str, str], ...] = (
-    (
-        "edat",
-        "Edat",
-        """
-        CASE
-          WHEN p.edat IS NULL THEN 'Sense valor'
-          WHEN p.edat < 18 THEN '<18'
-          WHEN p.edat BETWEEN 18 AND 24 THEN '18-24'
-          WHEN p.edat BETWEEN 25 AND 34 THEN '25-34'
-          WHEN p.edat BETWEEN 35 AND 44 THEN '35-44'
-          ELSE '45+'
-        END
-        """,
-    ),
-    ("genere", "Gènere", "COALESCE(NULLIF(TRIM(p.genere), ''), 'Sense valor')"),
-    ("pais", "País", "COALESCE(NULLIF(TRIM(p.pais), ''), 'Sense valor')"),
-    ("ciutat", "Ciutat", "COALESCE(NULLIF(TRIM(p.ciutat), ''), 'Sense valor')"),
-    ("ambit", "Àmbit", "COALESCE(NULLIF(TRIM(p.ambit), ''), 'Sense valor')"),
-    ("estudis", "Estudis", "COALESCE(NULLIF(TRIM(p.estudis), ''), 'Sense valor')"),
-    ("exp_vr", "Experiència VR", "COALESCE(NULLIF(TRIM(p.exp_vr), ''), 'Sense valor')"),
-    ("ma_dominant", "Mà dominant", "COALESCE(NULLIF(TRIM(p.ma_dominant), ''), 'Sense valor')"),
-    (
-        "correccio_visual",
-        "Correcció visual",
-        "COALESCE(NULLIF(TRIM(p.correccio_visual), ''), 'Sense valor')",
-    ),
-    ("mareig_vr", "Mareig en VR", "COALESCE(NULLIF(TRIM(p.mareig_vr), ''), 'Sense valor')"),
-)
 
 
-async def _registration_comparison(
-    db: AsyncSession,
-    f: AnalyticsFilters | None,
-) -> list[dict[str, Any]]:
-    sw, bind = session_where_sql("s", f) if f and f.active() else ("", {})
-    groups: list[dict[str, Any]] = []
-    for field, label, expression in REGISTRATION_GROUPS:
-        sql = f"""
-            SELECT
-              {expression} AS value,
-              COUNT(DISTINCT p.id)::bigint AS participants,
-              COUNT(DISTINCT s.id)::bigint AS sessions,
-              COUNT(r.id)::bigint AS trials,
-              AVG(CASE WHEN r.encert THEN 1.0 ELSE 0.0 END)::float AS accuracy,
-              AVG(r.temps_reaccio_ms)::float AS mean_rt_ms
-            FROM sessions s
-            JOIN participants p ON p.id = s.participant_id
-            LEFT JOIN respostes r ON r.session_id = s.id
-            WHERE 1=1
-            {sw}
-            GROUP BY value
-            ORDER BY value
-        """
-        rows = [dict(row) for row in (await db.execute(text(sql), bind)).mappings().all()]
-        groups.append({"field": field, "label": label, "values": rows})
-    return groups
-
-
-QUESTIONNAIRE_GROUP_SQL = """
+FORM_RESPONSE_GROUP_SQL = """
     WITH filtered_sessions AS (
       SELECT s.id, s.participant_id, s.escenari
       FROM sessions s
       WHERE 1=1
       {session_where}
     ),
-    questionnaires AS (
+    form_submissions AS (
       SELECT
-        q.id,
-        q.session_id,
-        q.respostes_json,
+        fr.id,
+        fr.session_id,
+        fr.respostes_json,
         fs.participant_id,
         COALESCE(
-          NULLIF(q.respostes_json #>> '{{_questionnaire,questionnaire_id}}', ''),
-          NULLIF(q.respostes_json #>> '{{_form,name}}', ''),
-          NULLIF(q.respostes_json ->> 'questionnaire_id', '')
-        ) AS questionnaire_id,
+          NULLIF(fr.respostes_json #>> '{{_form,name}}', ''),
+          NULLIF(fr.respostes_json ->> 'definition_id', '')
+        ) AS form_name,
         COALESCE(
-          NULLIF(q.respostes_json #>> '{{_questionnaire,version}}', ''),
-          NULLIF(q.respostes_json #>> '{{_form,version}}', ''),
-          NULLIF(q.respostes_json ->> 'version', '')
+          NULLIF(fr.respostes_json #>> '{{_form,version}}', ''),
+          NULLIF(fr.respostes_json ->> 'version', '')
         ) AS version,
         COALESCE(
-          NULLIF(q.respostes_json #>> '{{_questionnaire,scenario}}', ''),
-          NULLIF(q.respostes_json ->> 'scenario', ''),
+          NULLIF(fr.respostes_json #>> '{{_form,moment}}', ''),
+          NULLIF(fr.respostes_json ->> 'moment', '')
+        ) AS moment,
+        COALESCE(
+          NULLIF(fr.respostes_json ->> 'scenario', ''),
           fs.escenari::text
         ) AS scenario,
         COALESCE(
-          NULLIF(q.respostes_json #>> '{{_questionnaire,mode}}', ''),
-          NULLIF(q.respostes_json ->> 'mode', ''),
-          CASE
-            WHEN NULLIF(q.respostes_json #>> '{{_form,name}}', '') IS NOT NULL THEN 'form'
-            ELSE NULL
-          END,
-          'vr'
-        ) AS mode,
-        COALESCE(
-          NULLIF(q.respostes_json #>> '{{_questionnaire,title}}', ''),
-          NULLIF(q.respostes_json #>> '{{_form,title}}', ''),
-          NULLIF(q.respostes_json ->> 'title', '')
+          NULLIF(fr.respostes_json #>> '{{_form,title}}', ''),
+          NULLIF(fr.respostes_json ->> 'title', '')
         ) AS title
-      FROM questionari_previ q
-      JOIN filtered_sessions fs ON fs.id = q.session_id
+      FROM form_responses fr
+      JOIN filtered_sessions fs ON fs.id = fr.session_id
     ),
     keyed AS (
       SELECT
-        q.*,
+        fs.*,
         CASE
-          WHEN q.questionnaire_id IS NOT NULL AND q.version IS NOT NULL THEN
-            CONCAT_WS('|', q.questionnaire_id, q.version, q.scenario, q.mode)
+          WHEN fs.form_name IS NOT NULL AND fs.version IS NOT NULL THEN
+            CONCAT_WS('|', fs.form_name, fs.version, fs.scenario, fs.moment)
           ELSE
             CONCAT_WS(
               '|',
@@ -991,46 +933,46 @@ QUESTIONNAIRE_GROUP_SQL = """
                 (
                   SELECT md5(string_agg(keys.key_name, ',' ORDER BY keys.key_name))
                   FROM (
-                    SELECT COALESCE(elem ->> 'question_id', elem ->> 'field', elem ->> 'key') AS key_name
+                    SELECT COALESCE(elem ->> 'field', elem ->> 'key') AS key_name
                     FROM jsonb_array_elements(
                       CASE
-                        WHEN jsonb_typeof(q.respostes_json -> 'answers') = 'array'
-                        THEN q.respostes_json -> 'answers'
+                        WHEN jsonb_typeof(fs.respostes_json -> 'answers') = 'array'
+                        THEN fs.respostes_json -> 'answers'
                         ELSE '[]'::jsonb
                       END
                     ) AS elem
                     UNION
                     SELECT flat.key AS key_name
-                    FROM jsonb_each(q.respostes_json) AS flat(key, value)
-                    WHERE jsonb_typeof(q.respostes_json -> 'answers') IS DISTINCT FROM 'array'
+                    FROM jsonb_each(fs.respostes_json) AS flat(key, value)
+                    WHERE jsonb_typeof(fs.respostes_json -> 'answers') IS DISTINCT FROM 'array'
                       AND flat.key NOT IN (
                         'answers',
                         '_form',
-                        '_questionnaire',
                         'definition_id',
-                        'questionnaire_id',
+                        'name',
                         'version',
                         'scenario',
-                        'mode',
-                        'title'
+                        'moment',
+                        'title',
+                        'lang'
                       )
                   ) AS keys
                   WHERE keys.key_name IS NOT NULL
                 ),
                 'empty'
               ),
-              q.scenario,
-              q.mode
+              fs.scenario,
+              fs.moment
             )
-        END AS questionnaire_key
-      FROM questionnaires q
+        END AS form_key
+      FROM form_submissions fs
     ),
     array_answers AS (
       SELECT
-        k.questionnaire_key,
+        k.form_key,
         k.session_id,
         k.participant_id,
-        COALESCE(answer ->> 'question_id', answer ->> 'field', answer ->> 'key') AS question_key,
+        COALESCE(answer ->> 'field', answer ->> 'key') AS question_key,
         COALESCE(answer ->> 'title', answer ->> 'label', answer ->> 'field', answer ->> 'key') AS question_label,
         COALESCE(answer ->> 'value', answer ->> 'numeric_value') AS value_text,
         CASE
@@ -1038,7 +980,20 @@ QUESTIONNAIRE_GROUP_SQL = """
           WHEN (answer ->> 'numeric_value') ~ '^-?[0-9]+(\\.[0-9]+)?$' THEN (answer ->> 'numeric_value')::float
           WHEN (answer ->> 'value') ~ '^-?[0-9]+(\\.[0-9]+)?$' THEN (answer ->> 'value')::float
           ELSE NULL
-        END AS numeric_value
+        END AS numeric_value,
+        CASE
+          WHEN jsonb_typeof(answer -> 'response_time_ms') = 'number' THEN (answer ->> 'response_time_ms')::float
+          WHEN (answer ->> 'response_time_ms') ~ '^-?[0-9]+(\\.[0-9]+)?$' THEN (answer ->> 'response_time_ms')::float
+          WHEN jsonb_typeof(answer -> 'temps_reaccio_ms') = 'number' THEN (answer ->> 'temps_reaccio_ms')::float
+          WHEN (answer ->> 'temps_reaccio_ms') ~ '^-?[0-9]+(\\.[0-9]+)?$' THEN (answer ->> 'temps_reaccio_ms')::float
+          WHEN jsonb_typeof(answer -> 'rt_ms') = 'number' THEN (answer ->> 'rt_ms')::float
+          WHEN (answer ->> 'rt_ms') ~ '^-?[0-9]+(\\.[0-9]+)?$' THEN (answer ->> 'rt_ms')::float
+          WHEN jsonb_typeof(answer -> 'duration_ms') = 'number' THEN (answer ->> 'duration_ms')::float
+          WHEN (answer ->> 'duration_ms') ~ '^-?[0-9]+(\\.[0-9]+)?$' THEN (answer ->> 'duration_ms')::float
+          WHEN jsonb_typeof(answer -> 'time_ms') = 'number' THEN (answer ->> 'time_ms')::float
+          WHEN (answer ->> 'time_ms') ~ '^-?[0-9]+(\\.[0-9]+)?$' THEN (answer ->> 'time_ms')::float
+          ELSE NULL
+        END AS response_time_ms
       FROM keyed k
       CROSS JOIN LATERAL jsonb_array_elements(
         CASE
@@ -1051,35 +1006,79 @@ QUESTIONNAIRE_GROUP_SQL = """
     ),
     flat_answers AS (
       SELECT
-        k.questionnaire_key,
+        k.form_key,
         k.session_id,
         k.participant_id,
         flat.key AS question_key,
         flat.key AS question_label,
         CASE
           WHEN jsonb_typeof(flat.value) = 'string' THEN flat.value #>> '{{}}'
+          WHEN jsonb_typeof(flat.value) = 'object' THEN
+            COALESCE(flat.value ->> 'value', flat.value ->> 'numeric_value', flat.value ->> 'label')
           ELSE flat.value::text
         END AS value_text,
         CASE
           WHEN jsonb_typeof(flat.value) = 'number' THEN (flat.value #>> '{{}}')::float
+          WHEN jsonb_typeof(flat.value) = 'object'
+            AND jsonb_typeof(flat.value -> 'numeric_value') = 'number'
+            THEN (flat.value ->> 'numeric_value')::float
+          WHEN jsonb_typeof(flat.value) = 'object'
+            AND (flat.value ->> 'numeric_value') ~ '^-?[0-9]+(\\.[0-9]+)?$'
+            THEN (flat.value ->> 'numeric_value')::float
+          WHEN jsonb_typeof(flat.value) = 'object'
+            AND (flat.value ->> 'value') ~ '^-?[0-9]+(\\.[0-9]+)?$'
+            THEN (flat.value ->> 'value')::float
           WHEN (flat.value #>> '{{}}') ~ '^-?[0-9]+(\\.[0-9]+)?$' THEN (flat.value #>> '{{}}')::float
           ELSE NULL
-        END AS numeric_value
+        END AS numeric_value,
+        CASE
+          WHEN jsonb_typeof(flat.value) = 'object'
+            AND jsonb_typeof(flat.value -> 'response_time_ms') = 'number'
+            THEN (flat.value ->> 'response_time_ms')::float
+          WHEN jsonb_typeof(flat.value) = 'object'
+            AND (flat.value ->> 'response_time_ms') ~ '^-?[0-9]+(\\.[0-9]+)?$'
+            THEN (flat.value ->> 'response_time_ms')::float
+          WHEN jsonb_typeof(flat.value) = 'object'
+            AND jsonb_typeof(flat.value -> 'temps_reaccio_ms') = 'number'
+            THEN (flat.value ->> 'temps_reaccio_ms')::float
+          WHEN jsonb_typeof(flat.value) = 'object'
+            AND (flat.value ->> 'temps_reaccio_ms') ~ '^-?[0-9]+(\\.[0-9]+)?$'
+            THEN (flat.value ->> 'temps_reaccio_ms')::float
+          WHEN jsonb_typeof(flat.value) = 'object'
+            AND jsonb_typeof(flat.value -> 'rt_ms') = 'number'
+            THEN (flat.value ->> 'rt_ms')::float
+          WHEN jsonb_typeof(flat.value) = 'object'
+            AND (flat.value ->> 'rt_ms') ~ '^-?[0-9]+(\\.[0-9]+)?$'
+            THEN (flat.value ->> 'rt_ms')::float
+          WHEN jsonb_typeof(flat.value) = 'object'
+            AND jsonb_typeof(flat.value -> 'duration_ms') = 'number'
+            THEN (flat.value ->> 'duration_ms')::float
+          WHEN jsonb_typeof(flat.value) = 'object'
+            AND (flat.value ->> 'duration_ms') ~ '^-?[0-9]+(\\.[0-9]+)?$'
+            THEN (flat.value ->> 'duration_ms')::float
+          WHEN jsonb_typeof(flat.value) = 'object'
+            AND jsonb_typeof(flat.value -> 'time_ms') = 'number'
+            THEN (flat.value ->> 'time_ms')::float
+          WHEN jsonb_typeof(flat.value) = 'object'
+            AND (flat.value ->> 'time_ms') ~ '^-?[0-9]+(\\.[0-9]+)?$'
+            THEN (flat.value ->> 'time_ms')::float
+          ELSE NULL
+        END AS response_time_ms
       FROM keyed k
       CROSS JOIN LATERAL jsonb_each(k.respostes_json) AS flat(key, value)
       WHERE jsonb_typeof(k.respostes_json -> 'answers') IS DISTINCT FROM 'array'
         AND flat.key NOT IN (
           'answers',
           '_form',
-          '_questionnaire',
           'definition_id',
-          'questionnaire_id',
+          'name',
           'version',
           'scenario',
-          'mode',
-          'title'
+          'moment',
+          'title',
+          'lang'
         )
-        AND jsonb_typeof(flat.value) IN ('string', 'number', 'boolean')
+        AND jsonb_typeof(flat.value) IN ('string', 'number', 'boolean', 'object')
     ),
     answer_rows AS (
       SELECT * FROM array_answers
@@ -1088,84 +1087,197 @@ QUESTIONNAIRE_GROUP_SQL = """
     ),
     group_rows AS (
       SELECT
-        questionnaire_key,
-        MAX(questionnaire_id) AS questionnaire_id,
+        form_key,
+        MAX(form_name) AS form_name,
         MAX(version) AS version,
         MAX(scenario) AS scenario,
-        MAX(mode) AS mode,
+        MAX(moment) AS moment,
         MAX(title) AS title,
         COUNT(DISTINCT session_id)::bigint AS sessions,
         COUNT(DISTINCT participant_id)::bigint AS participants
       FROM keyed
-      GROUP BY questionnaire_key
+      GROUP BY form_key
     ),
     value_rows AS (
       SELECT
-        ar.questionnaire_key,
+        ar.form_key,
         ar.question_key,
-        ar.question_label,
+        MAX(ar.question_label) AS question_label,
         COALESCE(NULLIF(ar.value_text, ''), 'Sense valor') AS value,
         COUNT(DISTINCT ar.session_id)::bigint AS sessions,
         COUNT(DISTINCT ar.participant_id)::bigint AS participants,
-        COUNT(r.id)::bigint AS trials,
-        AVG(CASE WHEN r.encert THEN 1.0 ELSE 0.0 END)::float AS accuracy,
-        AVG(r.temps_reaccio_ms)::float AS mean_rt_ms,
+        COUNT(*)::bigint AS responses,
+        COUNT(ar.response_time_ms)::bigint AS timed_responses,
+        PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY ar.response_time_ms)::float AS mean_response_time_ms,
         AVG(ar.numeric_value)::float AS mean_numeric
       FROM answer_rows ar
-      LEFT JOIN respostes r ON r.session_id = ar.session_id
       WHERE ar.question_key IS NOT NULL
-      GROUP BY ar.questionnaire_key, ar.question_key, ar.question_label, value
+      GROUP BY ar.form_key, ar.question_key, value
     )
     SELECT
       'group' AS row_type,
-      g.questionnaire_key,
-      g.questionnaire_id,
+      g.form_key,
+      g.form_name,
       g.version,
       g.scenario,
-      g.mode,
+      g.moment,
       g.title,
       NULL::text AS question_key,
       NULL::text AS question_label,
       NULL::text AS value,
       g.sessions,
       g.participants,
-      NULL::bigint AS trials,
-      NULL::float AS accuracy,
-      NULL::float AS mean_rt_ms,
+      NULL::bigint AS responses,
+      NULL::bigint AS timed_responses,
+      NULL::float AS mean_response_time_ms,
       NULL::float AS mean_numeric
     FROM group_rows g
     UNION ALL
     SELECT
       'value' AS row_type,
-      v.questionnaire_key,
-      NULL::text AS questionnaire_id,
+      v.form_key,
+      NULL::text AS form_name,
       NULL::text AS version,
       NULL::text AS scenario,
-      NULL::text AS mode,
+      NULL::text AS moment,
       NULL::text AS title,
       v.question_key,
       v.question_label,
       v.value,
       v.sessions,
       v.participants,
-      v.trials,
-      v.accuracy,
-      v.mean_rt_ms,
+      v.responses,
+      v.timed_responses,
+      v.mean_response_time_ms,
       v.mean_numeric
     FROM value_rows v
-    ORDER BY questionnaire_key, row_type, question_key, value
+    ORDER BY form_key, row_type, question_key, value
 """
 
 
-async def _questionnaire_comparison(
+def _normalize_form_lang(lang: str | None) -> str:
+    clean = (lang or "ca").strip().lower().split("-")[0]
+    return clean if clean in FORM_LANGS else "ca"
+
+
+def _form_lang_candidates(lang: str | None) -> list[str]:
+    preferred = _normalize_form_lang(lang)
+    out: list[str] = []
+    for candidate in (preferred, "ca", "es", "en"):
+        if candidate not in out:
+            out.append(candidate)
+    return out
+
+
+async def _form_definition_translations(
+    db: AsyncSession,
+    groups: list[dict[str, Any]],
+    lang: str | None,
+) -> dict[tuple[str, str], dict[str, Any]]:
+    identities = sorted({
+        (str(group["form_name"]), str(group["version"]))
+        for group in groups
+        if group.get("form_name") and group.get("version")
+    })
+    if not identities:
+        return {}
+
+    langs = _form_lang_candidates(lang)
+    result = await db.execute(
+        select(FormDefinition)
+        .options(selectinload(FormDefinition.fields).selectinload(FormField.options))
+        .where(
+            tuple_(FormDefinition.name, FormDefinition.version).in_(identities),
+            FormDefinition.lang.in_(langs),
+        )
+    )
+
+    definitions = sorted(
+        result.scalars().unique().all(),
+        key=lambda definition: langs.index(definition.lang)
+        if definition.lang in langs
+        else len(langs),
+    )
+
+    translations: dict[tuple[str, str], dict[str, Any]] = {}
+    for definition in definitions:
+        identity = (definition.name, definition.version)
+        if identity in translations:
+            continue
+
+        translations[identity] = {
+            "title": definition.title,
+            "lang": definition.lang,
+            "fields": {
+                field.field: {
+                    "label": field.label,
+                    "type": field.field_type,
+                    "options": {option.value: option.label for option in field.options},
+                }
+                for field in definition.fields
+            },
+        }
+    return translations
+
+
+def _translated_form_value(
+    raw_value: Any,
+    field_meta: dict[str, Any] | None,
+    lang: str,
+) -> str:
+    value = "" if raw_value is None else str(raw_value)
+    if value == "Sense valor":
+        return "Sense dada" if lang == "ca" else "Sin dato" if lang == "es" else "No value"
+
+    if field_meta:
+        option_label = field_meta.get("options", {}).get(value)
+        if option_label:
+            return str(option_label)
+
+    boolean_label = BOOLEAN_VALUE_LABELS.get(lang, BOOLEAN_VALUE_LABELS["ca"]).get(value.lower())
+    return boolean_label or value
+
+
+def _apply_form_translations(
+    groups: list[dict[str, Any]],
+    translations: dict[tuple[str, str], dict[str, Any]],
+    lang: str | None,
+) -> list[dict[str, Any]]:
+    display_lang = _normalize_form_lang(lang)
+    for group in groups:
+        identity = (
+            str(group.get("form_name")),
+            str(group.get("version")),
+        )
+        form_meta = translations.get(identity)
+        if form_meta:
+            group["title"] = form_meta["title"] or group.get("title")
+
+        fields = form_meta.get("fields", {}) if form_meta else {}
+        for question in group["questions"]:
+            field_meta = fields.get(question["key"])
+            if field_meta and field_meta.get("label"):
+                question["label"] = field_meta["label"]
+
+            for value in question["values"]:
+                value["label"] = _translated_form_value(
+                    value.get("value"),
+                    field_meta,
+                    display_lang,
+                )
+    return groups
+
+
+async def _form_response_comparison(
     db: AsyncSession,
     f: AnalyticsFilters | None,
+    lang: str | None = None,
 ) -> list[dict[str, Any]]:
     sw, bind = session_where_sql("s", f) if f and f.active() else ("", {})
     rows = [
         dict(row)
         for row in (
-            await db.execute(text(QUESTIONNAIRE_GROUP_SQL.format(session_where=sw)), bind)
+            await db.execute(text(FORM_RESPONSE_GROUP_SQL.format(session_where=sw)), bind)
         )
         .mappings()
         .all()
@@ -1175,15 +1287,15 @@ async def _questionnaire_comparison(
     question_index: dict[tuple[str, str], dict[str, Any]] = {}
 
     for row in rows:
-        key = str(row["questionnaire_key"])
+        key = str(row["form_key"])
         group = groups_by_key.setdefault(
             key,
             {
                 "key": key,
-                "questionnaire_id": None,
+                "form_name": None,
                 "version": None,
                 "scenario": None,
-                "mode": None,
+                "moment": None,
                 "title": None,
                 "sessions": 0,
                 "participants": 0,
@@ -1194,10 +1306,10 @@ async def _questionnaire_comparison(
         if row["row_type"] == "group":
             group.update(
                 {
-                    "questionnaire_id": row["questionnaire_id"],
+                    "form_name": row["form_name"],
                     "version": row["version"],
                     "scenario": row["scenario"],
-                    "mode": row["mode"],
+                    "moment": row["moment"],
                     "title": row["title"],
                     "sessions": int(row["sessions"] or 0),
                     "participants": int(row["participants"] or 0),
@@ -1222,34 +1334,41 @@ async def _questionnaire_comparison(
                 "value": row["value"],
                 "sessions": int(row["sessions"] or 0),
                 "participants": int(row["participants"] or 0),
-                "trials": int(row["trials"] or 0),
-                "accuracy": float(row["accuracy"]) if row["accuracy"] is not None else None,
-                "mean_rt_ms": float(row["mean_rt_ms"]) if row["mean_rt_ms"] is not None else None,
+                "responses": int(row["responses"] or 0),
+                "timed_responses": int(row["timed_responses"] or 0),
+                "mean_response_time_ms": (
+                    float(row["mean_response_time_ms"])
+                    if row["mean_response_time_ms"] is not None
+                    else None
+                ),
                 "mean_numeric": (
                     float(row["mean_numeric"]) if row["mean_numeric"] is not None else None
                 ),
             }
         )
 
-    return list(groups_by_key.values())
+    groups = list(groups_by_key.values())
+    translations = await _form_definition_translations(db, groups, lang)
+    return _apply_form_translations(groups, translations, lang)
 
 
-async def questionnaire_and_registration(
+async def form_responses_analytics(
     db: AsyncSession,
     f: AnalyticsFilters | None = None,
+    lang: str | None = None,
 ) -> dict[str, Any]:
     return {
-        "questionnaire_groups": await _questionnaire_comparison(db, f),
-        "registration_groups": await _registration_comparison(db, f),
+        "form_groups": await _form_response_comparison(db, f, lang),
         "meta": {
             **_meta_filters(f),
-            "questionnaire_grouping": (
-                "S'agrupa per questionnaire_id + version + escenari + mode quan hi ha "
-                "metadades; si falten, es crea un grup separat per la forma de les preguntes."
+            "lang": _normalize_form_lang(lang),
+            "form_grouping": (
+                "S'agrupa per nom de formulari + versio + escenari + moment quan hi ha "
+                "metadades; si falten, es crea un grup separat per la forma dels camps."
             ),
-            "registration_grouping": (
-                "Les dades de registre s'agrupen per franges o valors de participant i es "
-                "comparen amb les sessions/resultats filtrats."
+            "timing": (
+                "Mediana del temps que el participant dedica a cada pregunta del formulari "
+                "(response_time_ms o camps equivalents). No es el temps de reaccio VR."
             ),
         },
     }

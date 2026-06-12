@@ -2,28 +2,29 @@ import { formatMs } from "./format";
 
 const skippedTopLevelKeys = new Set([
   "answers",
-  "_questionnaire",
-  "questionnaire_id",
+  "_form",
   "definition_id",
+  "name",
   "version",
   "scenario",
-  "mode",
+  "moment",
   "title",
+  "lang",
 ]);
 
-const questionLabelsCa: Record<string, string> = {
+const fieldLabelsCa: Record<string, string> = {
   activacio: "Com d'activat/da et sents ara mateix?",
   valencia: "Com et sents emocionalment ara mateix?",
   mood_valence: "Com et sents emocionalment ara mateix?",
-  mood_arousal: "Quin és el teu nivell d'energia o activació ara mateix?",
+  mood_arousal: "Quin es el teu nivell d'energia o activacio ara mateix?",
   descans: "Com de descansat/da et sents avui?",
   concentracio: "Com de concentrat/da et sents ara per fer la prova?",
-  comoditat_vr: "Com de còmode/a et trobes ara mateix amb les ulleres VR?",
-  estat_anim: "Estat d'ànim",
+  comoditat_vr: "Com de comode/a et trobes ara mateix amb les ulleres VR?",
+  estat_anim: "Estat d'anim",
   comentari: "Comentari",
 };
 
-export interface ParsedQuestionnaireAnswer {
+export interface ParsedFormAnswer {
   ordre: number;
   question: string;
   answer: string;
@@ -34,8 +35,8 @@ function humanizeKey(key: string): string {
   return key.replace(/_/g, " ").replace(/\b\w/g, (char) => char.toUpperCase());
 }
 
-function questionLabelFromKey(key: string): string {
-  return questionLabelsCa[key] ?? humanizeKey(key);
+function labelFromKey(key: string): string {
+  return fieldLabelsCa[key] ?? humanizeKey(key);
 }
 
 function readNumber(value: unknown): number | null {
@@ -67,7 +68,7 @@ function formatAnswerText(entry: Record<string, unknown>): string {
   const value = entry.value;
   if (typeof value === "string" && value.trim()) return value.trim();
   if (typeof value === "number" && Number.isFinite(value)) return String(value);
-  if (typeof value === "boolean") return value ? "Sí" : "No";
+  if (typeof value === "boolean") return value ? "Si" : "No";
 
   const numeric = readNumber(entry.numeric_value);
   if (numeric != null) return String(numeric);
@@ -75,22 +76,18 @@ function formatAnswerText(entry: Record<string, unknown>): string {
   return "-";
 }
 
-function parseAnswerObject(
-  entry: unknown,
-  fallbackOrder: number,
-): ParsedQuestionnaireAnswer | null {
+function parseAnswerObject(entry: unknown, fallbackOrder: number): ParsedFormAnswer | null {
   if (!entry || typeof entry !== "object" || Array.isArray(entry)) return null;
   const obj = entry as Record<string, unknown>;
 
   const field =
     (typeof obj.field === "string" && obj.field) ||
     (typeof obj.key === "string" && obj.key) ||
-    (typeof obj.question_id === "string" && obj.question_id) ||
     "";
 
   const question =
     (typeof obj.title === "string" && obj.title.trim()) ||
-    (field ? questionLabelFromKey(field) : `Pregunta ${fallbackOrder}`);
+    (field ? labelFromKey(field) : `Pregunta ${fallbackOrder}`);
 
   const ordre = readNumber(obj.ordre) ?? fallbackOrder;
 
@@ -102,13 +99,13 @@ function parseAnswerObject(
   };
 }
 
-function parseFlatEntry(key: string, value: unknown, order: number): ParsedQuestionnaireAnswer {
+function parseFlatEntry(key: string, value: unknown, order: number): ParsedFormAnswer {
   if (value && typeof value === "object" && !Array.isArray(value)) {
     const nested = parseAnswerObject(value, order);
     if (nested) {
       return {
         ...nested,
-        question: nested.question || questionLabelFromKey(key),
+        question: nested.question || labelFromKey(key),
       };
     }
   }
@@ -119,16 +116,14 @@ function parseFlatEntry(key: string, value: unknown, order: number): ParsedQuest
 
   return {
     ordre: order,
-    question: questionLabelFromKey(key),
+    question: labelFromKey(key),
     answer,
     responseTimeMs: null,
   };
 }
 
-export function parseQuestionnaireResponses(
-  responses: Record<string, unknown>,
-): ParsedQuestionnaireAnswer[] {
-  const rows: ParsedQuestionnaireAnswer[] = [];
+export function parseFormResponses(responses: Record<string, unknown>): ParsedFormAnswer[] {
+  const rows: ParsedFormAnswer[] = [];
 
   const answers = responses.answers;
   if (Array.isArray(answers)) {
@@ -141,7 +136,7 @@ export function parseQuestionnaireResponses(
 
   let order = 1;
   for (const [key, value] of Object.entries(responses)) {
-    if (skippedTopLevelKeys.has(key)) continue;
+    if (skippedTopLevelKeys.has(key) || key.startsWith("_")) continue;
     rows.push(parseFlatEntry(key, value, order));
     order += 1;
   }
@@ -149,9 +144,7 @@ export function parseQuestionnaireResponses(
   return rows;
 }
 
-export function questionnaireTotalResponseTimeMs(
-  rows: ParsedQuestionnaireAnswer[],
-): number | null {
+export function formTotalResponseTimeMs(rows: ParsedFormAnswer[]): number | null {
   const times = rows
     .map((row) => row.responseTimeMs)
     .filter((value): value is number => value != null);
@@ -159,8 +152,8 @@ export function questionnaireTotalResponseTimeMs(
   return times.reduce((sum, value) => sum + value, 0);
 }
 
-export function formatQuestionnaireResponseTime(ms: number | null | undefined): string {
-  if (ms == null || !Number.isFinite(ms)) return "—";
+export function formatFormResponseTime(ms: number | null | undefined): string {
+  if (ms == null || !Number.isFinite(ms)) return "-";
   if (ms >= 1000) {
     const seconds = ms / 1000;
     return `${seconds.toLocaleString("ca-ES", { maximumFractionDigits: 1 })} s`;

@@ -1,8 +1,9 @@
 import { ArrowLeft, ChevronDown, ChevronUp } from "lucide-react";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ApiError, analyticsApi, participantsApi, questionnaireApi, sessionsApi } from "../api/client";
-import { QuestionnaireAnswersView } from "../components/questionnaire/QuestionnaireAnswersView";
+import { useTranslation } from "react-i18next";
+import { ApiError, analyticsApi, formResponseApi, participantsApi, sessionsApi } from "../api/client";
+import { FormResponseAnswersView } from "../components/forms/FormResponseAnswersView";
 import { Card } from "../components/ui/Card";
 import { EmptyState } from "../components/ui/EmptyState";
 import { ErrorAlert } from "../components/ui/ErrorAlert";
@@ -11,10 +12,7 @@ import { Spinner } from "../components/ui/Spinner";
 import { StatusPill } from "../components/ui/StatusPill";
 import { useAsyncResource } from "../hooks/useAsyncResource";
 import { formatDateTime, formatScenarioLabel } from "../utils/format";
-import {
-  isParticipantRegistrationPending,
-  participantProfileRows,
-} from "../utils/participantLabels";
+import { participantProfileRows } from "../utils/participantLabels";
 
 function statusToTone(
   status: string,
@@ -55,6 +53,7 @@ function MetaItem({
 }
 
 export default function SessionDetailPage() {
+  const { t } = useTranslation();
   const { sessionId } = useParams<{ sessionId: string }>();
   const id = sessionId ?? "";
   const [showFaceJson, setShowFaceJson] = useState(false);
@@ -66,11 +65,11 @@ export default function SessionDetailPage() {
     return participantsApi.get(detail.participant_id);
   });
 
-  const questionnaire = useAsyncResource(`q:${id}`, async () => {
+  const formResponse = useAsyncResource(`form-response:${id}`, async () => {
     try {
-      return await questionnaireApi.getForSession(id);
+      return await formResponseApi.getForSession(id);
     } catch (e) {
-      if (e instanceof ApiError && e.code === "QUESTIONNAIRE_NOT_FOUND") {
+      if (e instanceof ApiError && e.code === "FORM_RESPONSE_NOT_FOUND") {
         return null;
       }
       throw e;
@@ -99,7 +98,7 @@ export default function SessionDetailPage() {
         }
         eyebrow="Sessió"
         title="Detall de sessió"
-        description="Metadades, qüestionari enviat i mètriques individuals per prova."
+        description="Metadades, formularis enviats i mètriques individuals per prova."
       />
 
       {session.loading && (
@@ -174,72 +173,56 @@ export default function SessionDetailPage() {
             )}
             <ErrorAlert error={participant.error} onRetry={participant.refetch} />
             {participant.data && !participant.loading && (
-              <div className="space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <p className="text-sm text-ink-muted">
-                    {isParticipantRegistrationPending(participant.data)
-                      ? "Registre encara pendent."
-                      : "Registre completat."}
-                  </p>
-                  <Link
-                    className="inline-flex rounded-lg border border-line-strong bg-surface px-3 py-1.5 text-xs font-semibold text-ink-soft transition hover:border-ink-soft/40 hover:bg-surface-subtle"
-                    to={`/participants/complete?code=${encodeURIComponent(participant.data.codi)}`}
-                  >
-                    Obrir al registre
-                  </Link>
-                </div>
-
-                <dl className="grid gap-3 text-sm sm:grid-cols-2 xl:grid-cols-3">
-                  {participantProfileRows(participant.data).map((row) => (
-                    <div key={row.label}>
-                      <dt className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-muted">
-                        {row.label}
-                      </dt>
-                      <dd className="mt-1 text-sm text-ink">{row.value}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </div>
+              <dl className="grid gap-3 text-sm sm:grid-cols-2 xl:grid-cols-3">
+                {participantProfileRows(participant.data).map((row) => (
+                  <div key={row.label}>
+                    <dt className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-muted">
+                      {row.label}
+                    </dt>
+                    <dd className="mt-1 text-sm text-ink">{row.value}</dd>
+                  </div>
+                ))}
+              </dl>
             )}
           </Card>
 
           <Card
-            title="Qüestionari previ"
-            subtitle="Pregunta, resposta seleccionada i temps de resposta per pregunta."
+            subtitle={t("analytics.forms.session.subtitle")}
+            title={t("analytics.forms.session.title")}
           >
-            {questionnaire.loading && (
+            {formResponse.loading && (
               <div className="flex justify-center py-6">
                 <Spinner className="h-6 w-6" />
               </div>
             )}
             <ErrorAlert
-              error={questionnaire.error}
-              onRetry={questionnaire.refetch}
+              error={formResponse.error}
+              onRetry={formResponse.refetch}
             />
-            {!questionnaire.loading && questionnaire.data === null && (
+            {!formResponse.loading && formResponse.data === null && (
               <EmptyState
-                title="Sense qüestionari"
-                hint="Ni aquesta sessió ni cap altra del mateix participant tenen qüestionari enviat."
+                hint={t("analytics.forms.session.emptyHint")}
+                title={t("analytics.forms.session.emptyTitle")}
               />
             )}
-            {questionnaire.data && (
+            {formResponse.data && (
               <div className="space-y-4">
-                {questionnaire.data.inherited_from_session_id && (
+                {formResponse.data.inherited_from_session_id && (
                   <div className="rounded-xl border border-sky-200 bg-sky-950/40 px-4 py-3 text-sm text-sky-100">
-                    Aquesta sessió no té qüestionari propi. Es mostren les respostes de la sessió{" "}
+                    {t("analytics.forms.session.inheritedBanner")}{" "}
                     <Link
                       className="font-mono text-xs underline-offset-2 hover:underline"
-                      to={`/sessions/${questionnaire.data.inherited_from_session_id}`}
+                      to={`/sessions/${formResponse.data.inherited_from_session_id}`}
                     >
-                      {questionnaire.data.inherited_from_session_id}
+                      {formResponse.data.inherited_from_session_id}
                     </Link>
                     .
                   </div>
                 )}
 
-                <QuestionnaireAnswersView
-                  inheritedFromSessionId={questionnaire.data.inherited_from_session_id}
-                  questionnaire={questionnaire.data}
+                <FormResponseAnswersView
+                  formResponse={formResponse.data}
+                  inheritedFromSessionId={formResponse.data.inherited_from_session_id}
                 />
               </div>
             )}

@@ -17,17 +17,14 @@ import type {
   LearningCurveOut,
   OverviewOut,
   ParticipantSegmentsOut,
-  ParticipantInitialRegisterPayload,
-  ParticipantInitialRegisterResponse,
+  ParticipantWebCreatePayload,
+  ParticipantWebCreateResponse,
   ParticipantListResponse,
   ParticipantOut,
   ParticipantUpdatePayload,
-  QuestionnaireAggregate,
-  QuestionnaireDefinition,
-  QuestionnaireDefinitionListResponse,
-  QuestionnaireDefinitionPayload,
-  QuestionnaireRegistrationOut,
-  QuestionnaireOut,
+  FormResponseAggregate,
+  FormAnalyticsOut,
+  FormResponseOut,
   ReactionTimesOut,
   ScenarioComparisonOut,
   SessionOut,
@@ -160,8 +157,8 @@ export async function downloadFullJson(): Promise<void> {
 export const participantsApi = {
   list: (q: string) => apiJson<ParticipantListResponse>(`/participants${q}`),
   get: (id: string) => apiJson<ParticipantOut>(`/participants/${id}`),
-  createInitialRegister: (body: ParticipantInitialRegisterPayload) =>
-    apiJson<ParticipantInitialRegisterResponse>("/participants/initial-register", {
+  createWeb: (body: ParticipantWebCreatePayload) =>
+    apiJson<ParticipantWebCreateResponse>("/participants/web", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
@@ -198,27 +195,10 @@ export const imagesApi = {
     }),
 };
 
-export const questionnaireApi = {
+export const formResponseApi = {
   getForSession: (sessionId: string) =>
-    apiJson<QuestionnaireOut>(`/sessions/${sessionId}/questionnaire`),
-  aggregate: () => apiJson<QuestionnaireAggregate>("/questionnaires/aggregate"),
-  listDefinitions: (q = "") => apiJson<QuestionnaireDefinitionListResponse>(`/questionnaires${q}`),
-  createDefinition: (body: QuestionnaireDefinitionPayload) =>
-    apiJson<QuestionnaireDefinition>("/questionnaires", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    }),
-  updateDefinition: (id: string, body: QuestionnaireDefinitionPayload) =>
-    apiJson<QuestionnaireDefinition>(`/questionnaires/${id}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    }),
-  activateDefinition: (id: string) =>
-    apiJson<QuestionnaireDefinition>(`/questionnaires/${id}/activate`, {
-      method: "POST",
-    }),
+    apiJson<FormResponseOut>(`/sessions/${sessionId}/form-response`),
+  aggregate: () => apiJson<FormResponseAggregate>("/forms/aggregate"),
 };
 
 export const formsApi = {
@@ -256,8 +236,8 @@ export const analyticsApi = {
     apiJson<ParticipantSegmentsOut>(`/analytics/participant-segments${q}`),
   vsLiterature: (q: string) => apiJson<VsLiteratureOut>(`/analytics/vs-literature${q}`),
   byScenario: (q: string) => apiJson<ByScenarioOut>(`/analytics/by-scenario${q}`),
-  questionnaireRegistration: (q: string) =>
-    apiJson<QuestionnaireRegistrationOut>(`/analytics/questionnaire-registration${q}`),
+  formResponses: (q: string) =>
+    apiJson<FormAnalyticsOut>(`/analytics/form-responses${q}`),
   faceConcordance: (q: string) =>
     apiJson<FaceConcordanceOut>(`/analytics/face-tracking/concordance${q}`),
   faceBySession: (sessionId: string) =>
@@ -269,7 +249,7 @@ export const analyticsApi = {
 export const exportApi = {
   responsesCsv: (q: string) => downloadBlob(`/export/responses.csv${q}`, "responses.csv"),
   sessionsCsv: (q: string) => downloadBlob(`/export/sessions.csv${q}`, "sessions.csv"),
-  questionnairesCsv: (q: string) => downloadBlob(`/export/questionnaires.csv${q}`, "questionnaires.csv"),
+  formsCsv: (q: string) => downloadBlob(`/export/forms.csv${q}`, "forms.csv"),
   faceTrackingCsv: (q: string) => downloadBlob(`/export/face-tracking.csv${q}`, "face-tracking.csv"),
   fullJson: () => downloadFullJson(),
 };

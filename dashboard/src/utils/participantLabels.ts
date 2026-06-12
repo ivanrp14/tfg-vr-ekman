@@ -80,8 +80,11 @@ const labels: Record<string, Record<string, string>> = {
 };
 
 function formatChoice(field: keyof typeof labels, value: string | null | undefined): string {
-  if (!value || pendingValues.has(value)) return "-";
-  return labels[field]?.[value] ?? value;
+  const clean = value?.trim().toLowerCase();
+  if (!clean || pendingValues.has(clean) || (clean.startsWith("web_") && clean.endsWith("pending"))) {
+    return "-";
+  }
+  return labels[field]?.[clean] ?? value ?? "-";
 }
 
 export function isParticipantRegistrationPending(participant: ParticipantOut): boolean {

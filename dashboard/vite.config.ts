@@ -10,7 +10,6 @@ const apiPrefixes = [
   "/images",
   "/analytics",
   "/export",
-  "/questionnaires",
   "/forms",
   "/settings",
   "/scenario-orders",

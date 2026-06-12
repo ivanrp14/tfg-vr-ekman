@@ -1,3 +1,4 @@
+import re
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -6,18 +7,19 @@ from app.core.exceptions import AppError
 from app.repositories import participant_repository
 from app.schemas.participant import (
     ParticipantCreate,
-    ParticipantInitialRegister,
-    ParticipantInitialRegisterOut,
     ParticipantListResponse,
     ParticipantOut,
     ParticipantUpdate,
+    ParticipantWebCreate,
+    ParticipantWebCreateOut,
 )
-from app.schemas.session import SessionCreate
 from app.schemas.session import SessionOut
+from app.services import scenario_order_service
 from app.utils.scenario import scenario_to_api_slug
 from app.utils.session_status import status_to_api
 
 PENDING_PROFILE_VALUES = {"", "na", "web_pending", "pendent"}
+_WEB_CODE_RE = re.compile(r"^(?P<header>\d{3})-(?P<number>\d+)$")
 
 
 def _is_pending_text(value: str | None) -> bool:
@@ -37,6 +39,17 @@ def is_registration_pending(participant) -> bool:
         or _is_pending_text(participant.correccio_visual)
         or _is_pending_text(participant.mareig_vr)
     )
+
+
+def _next_web_code_number(codes: list[str]) -> int:
+    highest = -1
+    valid_headers = set(scenario_order_service.VALID_HEADERS)
+    for code in codes:
+        match = _WEB_CODE_RE.match(code)
+        if not match or match.group("header") not in valid_headers:
+            continue
+        highest = max(highest, int(match.group("number")))
+    return highest + 1
 
 
 async def create_participant(db: AsyncSession, body: ParticipantCreate) -> ParticipantOut:
@@ -65,74 +78,53 @@ async def create_participant(db: AsyncSession, body: ParticipantCreate) -> Parti
     return ParticipantOut.model_validate(p)
 
 
-async def create_initial_registration(
+async def create_web_participant(
     db: AsyncSession,
-    body: ParticipantInitialRegister,
-) -> ParticipantInitialRegisterOut:
-    session_to_link = None
-    if body.session_id is not None:
-        from app.repositories import session_repository
-
-        session_to_link = await session_repository.get_by_id(db, body.session_id)
-        if not session_to_link:
-            raise AppError("SESSION_NOT_FOUND", "Session not found", status_code=404)
-        current_participant = await participant_repository.get_by_id(db, session_to_link.participant_id)
-        if current_participant and not is_registration_pending(current_participant):
+    body: ParticipantWebCreate,
+) -> ParticipantWebCreateOut:
+    if body.header is None:
+        header = (await scenario_order_service.get_scenario_order_header(db)).header
+    else:
+        header = body.header
+        if header not in scenario_order_service.VALID_HEADERS:
             raise AppError(
-                "SESSION_ALREADY_REGISTERED",
-                "Session already has completed participant registration",
-                status_code=409,
+                "INVALID_HEADER",
+                "header must be one of the valid scenario-order permutations",
+                status_code=422,
             )
 
-    codi_clean = body.codi.strip()
-    existing = await participant_repository.get_by_codi(db, codi_clean)
-    if existing:
-        participant = ParticipantOut.model_validate(existing)
-    else:
+    codes = await participant_repository.list_codes_by_headers(
+        db, list(scenario_order_service.VALID_HEADERS)
+    )
+    next_number = _next_web_code_number(codes)
+
+    for offset in range(20):
+        codi = f"{header}-{next_number + offset}"
+        if await participant_repository.get_by_codi(db, codi):
+            continue
         participant = await create_participant(
             db,
             ParticipantCreate(
-                codi=body.codi,
-                edat=body.edat,
-                genere=body.genere,
-                origen=body.origen,
-                pais=body.pais,
-                ciutat=body.ciutat,
-                ambit=body.ambit,
-                estudis=body.estudis,
-                exp_vr=body.exp_vr,
-                exp_vr_hores=body.exp_vr_hores,
-                ma_dominant=body.ma_dominant,
-                correccio_visual=body.correccio_visual,
-                mareig_vr=body.mareig_vr,
+                codi=codi,
+                genere="pendent",
+                origen="dashboard",
+                exp_vr="pendent",
+                exp_vr_hores=0,
             ),
         )
-
-    if session_to_link is not None:
-        session_to_link.participant_id = participant.id
-        if body.notes is not None:
-            session_to_link.notes = body.notes
-        await db.flush()
-        return ParticipantInitialRegisterOut(
+        return ParticipantWebCreateOut(
             participant=participant,
-            session_id=session_to_link.id,
-            imatges=[],
+            participant_id=participant.id,
+            codi=participant.codi,
+            header=header,
+            order=scenario_order_service.order_for_header(header),
+            mapping=scenario_order_service.SCENARIO_DIGIT_MAPPING,
         )
 
-    from app.services import session_service
-
-    session = await session_service.create_session(
-        db,
-        SessionCreate(
-            participant_id=participant.id,
-            scenario=body.scenario,
-            notes=body.notes,
-        ),
-    )
-    return ParticipantInitialRegisterOut(
-        participant=participant,
-        session_id=session.session_id,
-        imatges=session.imatges,
+    raise AppError(
+        "PARTICIPANT_CODE_GENERATION_FAILED",
+        "Could not generate a unique participant code",
+        status_code=409,
     )
 
 

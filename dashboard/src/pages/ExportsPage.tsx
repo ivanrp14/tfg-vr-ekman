@@ -58,10 +58,10 @@ export default function ExportsPage() {
       run: () => exportApi.sessionsCsv(analyticsQuery),
     },
     {
-      id: "questionnaires",
-      label: "questionnaires.csv",
-      description: "Qüestionaris previs associats a les sessions filtrades.",
-      run: () => exportApi.questionnairesCsv(analyticsQuery),
+      id: "forms",
+      label: "forms.csv",
+      description: "Respostes de formularis associades a les sessions filtrades.",
+      run: () => exportApi.formsCsv(analyticsQuery),
     },
     {
       id: "face",

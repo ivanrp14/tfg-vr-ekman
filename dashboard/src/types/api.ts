@@ -37,23 +37,17 @@ export interface ParticipantListResponse {
   items: ParticipantOut[];
 }
 
-export interface TrialImageOut {
-  imatge_id: string;
-  emocio: string;
-  url: string;
+export interface ParticipantWebCreatePayload {
+  header?: string | null;
 }
 
-export interface ParticipantInitialRegisterPayload {
-  codi: string;
-  session_id?: string | null;
-  scenario?: string;
-  notes?: string | null;
-}
-
-export interface ParticipantInitialRegisterResponse {
+export interface ParticipantWebCreateResponse {
   participant: ParticipantOut;
-  session_id: string;
-  imatges: TrialImageOut[];
+  participant_id: string;
+  codi: string;
+  header: string;
+  order: string[];
+  mapping: Record<string, string>;
 }
 
 export type ParticipantUpdatePayload = Partial<
@@ -126,7 +120,7 @@ export interface ImageStatsOut {
   by_emotion: { emocio?: string; count?: number; n?: number }[];
 }
 
-export interface QuestionnaireOut {
+export interface FormResponseOut {
   id: string;
   session_id: string;
   responses: Record<string, unknown>;
@@ -134,52 +128,22 @@ export interface QuestionnaireOut {
   inherited_from_session_id?: string | null;
 }
 
-export interface QuestionnaireAggregate {
-  total_questionnaires: number;
+export interface FormResponseAggregate {
+  total_form_responses: number;
   meta: { note?: string };
 }
 
-export interface QuestionnaireOptionDefinition {
-  label: string;
-  value: string;
-  numeric_value: number | null;
-  ordre: number;
-}
-
-export interface QuestionnaireQuestionDefinition {
-  id: string;
-  field: string;
-  title: string;
-  ordre: number;
-  options: QuestionnaireOptionDefinition[];
-}
-
-export interface QuestionnaireDefinition {
-  id: string;
-  questionnaire_id: string;
-  title: string;
-  version: string;
-  scenario: string;
-  mode: string;
-  is_active: boolean;
-  questions: QuestionnaireQuestionDefinition[];
-  created_at: string;
-  updated_at: string;
-}
-
-export type QuestionnaireDefinitionPayload = Omit<
-  QuestionnaireDefinition,
-  "id" | "created_at" | "updated_at"
->;
-
-export interface QuestionnaireDefinitionListResponse {
-  total: number;
-  skip: number;
-  limit: number;
-  items: QuestionnaireDefinition[];
-}
-
-export type FormFieldType = "number_pair" | "text" | "word_list";
+export type FormFieldType =
+  | "text"
+  | "textarea"
+  | "number"
+  | "select"
+  | "boolean"
+  | "likert_1_7"
+  | "hidden"
+  | "number_pair"
+  | "word_list"
+  | "numeric_scale";
 
 export interface FormOptionDefinition {
   label: string;
@@ -194,6 +158,7 @@ export interface FormFieldDefinition {
   ordre: number;
   required: boolean;
   options: FormOptionDefinition[];
+  config?: Record<string, unknown> | null;
 }
 
 export interface FormDefinition {
@@ -201,6 +166,9 @@ export interface FormDefinition {
   name: string;
   title: string;
   version: string;
+  lang: string;
+  description?: string | null;
+  moment?: string | null;
   is_active: boolean;
   fields: FormFieldDefinition[];
   created_at: string;
@@ -422,44 +390,38 @@ export interface FaceConcordanceOut {
 
 export interface ComparisonValue {
   value: string;
+  label?: string;
   sessions: number;
   participants: number;
-  trials: number;
-  accuracy: number | null;
-  mean_rt_ms: number | null;
+  responses: number;
+  timed_responses: number;
+  mean_response_time_ms: number | null;
   mean_numeric?: number | null;
 }
 
-export interface QuestionnaireQuestionComparison {
+export interface FormQuestionComparison {
   key: string;
   label: string;
   values: ComparisonValue[];
 }
 
-export interface QuestionnaireComparisonGroup {
+export interface FormComparisonGroup {
   key: string;
-  questionnaire_id: string | null;
+  form_name: string | null;
   version: string | null;
   scenario: string | null;
-  mode: string | null;
+  moment: string | null;
   title: string | null;
   sessions: number;
   participants: number;
-  questions: QuestionnaireQuestionComparison[];
+  questions: FormQuestionComparison[];
 }
 
-export interface RegistrationComparisonGroup {
-  field: string;
-  label: string;
-  values: ComparisonValue[];
-}
-
-export interface QuestionnaireRegistrationOut {
-  questionnaire_groups: QuestionnaireComparisonGroup[];
-  registration_groups: RegistrationComparisonGroup[];
+export interface FormAnalyticsOut {
+  form_groups: FormComparisonGroup[];
   meta: AnalyticsMeta & {
-    questionnaire_grouping?: string;
-    registration_grouping?: string;
+    form_grouping?: string;
+    timing?: string;
   };
 }
 

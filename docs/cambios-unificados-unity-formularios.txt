@@ -1,0 +1,550 @@
+================================================================================
+CAMBIOS UNIFICADOS - UNITY / FORMULARIOS / DASHBOARD
+================================================================================
+
+Fecha de referencia: junio 2026
+Proyecto: TFG VR Ekman
+
+Este archivo concentra TODOS los cambios relevantes para que Unity quede
+alineado con el backend y el dashboard actuales.
+
+================================================================================
+1. RESUMEN EJECUTIVO
+================================================================================
+
+1) Ya no existe el sistema antiguo de "questionnaires".
+   Unity debe usar formularios dinamicos:
+      GET  /forms/by-name/{name}?lang=ca
+      POST /sessions/{session_id}/form-response
+
+2) El JSON de envio debe usar "_form".
+   Unity NO debe enviar "_questionnaire".
+
+3) Una misma sesion puede tener varios formularios distintos.
+   Ejemplo: post_scenario_presence_v1 y final_experiment_v1 pueden ir en la
+   misma session_id del ultimo escenario.
+
+4) El dashboard de formularios ya NO muestra tasa de acierto.
+   La tasa de acierto pertenece a los trials VR, no a las preguntas del
+   formulario.
+
+5) Nuevo dato obligatorio/recomendado para Unity:
+      response_time_ms
+   Debe enviarse en cada pregunta visible del formulario para medir cuanto
+   tarda el participante en responder.
+
+================================================================================
+2. CAMBIO DE ENDPOINTS
+================================================================================
+
+ANTES:
+    POST /sessions/{session_id}/questionnaire
+
+AHORA:
+    POST /sessions/{session_id}/form-response
+
+Header:
+    X-Unity-Token: <UNITY_API_TOKEN>
+    Content-Type: application/json
+
+Endpoints antiguos que Unity debe eliminar:
+    GET  /questionnaires/active
+    GET  /questionnaires/by-name/{name}
+    POST /questionnaires
+    PUT  /questionnaires/{id}
+    POST /questionnaires/{id}/activate
+    GET  /questionnaires/aggregate
+    GET  /scenario-orders/header
+    POST /participants
+
+Endpoints actuales para Unity:
+    GET  /scenario-orders/by-code/{codi}
+    POST /sessions
+    POST /sessions/{session_id}/results
+    PATCH /sessions/{session_id}/status
+    GET  /forms/by-name/{name}?lang=ca
+    POST /sessions/{session_id}/form-response
+
+================================================================================
+3. FLUJO ACTUAL DE PARTICIPANTE
+================================================================================
+
+El participante ya se crea desde el dashboard web.
+Unity NO crea participantes y NO genera codigos.
+
+1) El investigador crea el participante en el dashboard.
+2) El dashboard genera un codigo corto, por ejemplo:
+      213-0
+      132-1
+      123-2
+3) El participante escribe ese codigo en Unity.
+4) Unity resuelve el codigo:
+
+    GET /scenario-orders/by-code/{codi}
+    Header: X-Unity-Token: <UNITY_API_TOKEN>
+
+Respuesta:
+{
+  "participant_id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+  "codi": "213-0",
+  "header": "213",
+  "order": ["tension", "museum", "relaxed"],
+  "mapping": { "1": "museum", "2": "tension", "3": "relaxed" }
+}
+
+Si devuelve 404:
+    El codigo no existe. Mostrar error y pedirlo de nuevo.
+
+Formato del codigo:
+    {cabecera}-{numero}
+
+Cabecera:
+    1 = museum
+    2 = tension
+    3 = relaxed
+
+El escenario "ui" va siempre primero y no aparece en la cabecera.
+
+================================================================================
+4. FORMULARIOS CANONICOS
+================================================================================
+
+Unity debe usar estos formularios:
+
+1) pre_experiment_v1
+   Momento: before_experiment
+   Cuando: una vez, antes de empezar.
+
+2) post_scenario_presence_v1
+   Momento: after_scenario
+   Cuando: despues de CADA escenario.
+
+3) final_experiment_v1
+   Momento: after_experiment
+   Cuando: una vez, al terminar todos los escenarios.
+
+Todos existen en:
+    ca, es, en
+
+Idioma recomendado para el experimento:
+    ca
+
+Obtener formulario:
+    GET /forms/by-name/pre_experiment_v1?lang=ca
+    GET /forms/by-name/post_scenario_presence_v1?lang=ca
+    GET /forms/by-name/final_experiment_v1?lang=ca
+
+Respuesta tipo:
+{
+  "definition_id": "uuid",
+  "name": "post_scenario_presence_v1",
+  "title": "Formulari posterior a l'escenari",
+  "version": "1",
+  "lang": "ca",
+  "description": "...",
+  "moment": "after_scenario",
+  "fields": [
+    {
+      "field": "presence_involvement",
+      "label": "Grau d'implicacio",
+      "type": "likert_1_7",
+      "ordre": 3,
+      "required": true,
+      "options": [],
+      "config": {
+        "min_label": "Gens",
+        "max_label": "Moltissim"
+      }
+    }
+  ]
+}
+
+Regla:
+    Mostrar los campos ordenados por "ordre".
+
+================================================================================
+5. TIPOS DE CAMPO QUE UNITY DEBE RENDERIZAR
+================================================================================
+
+text:
+    Caja de texto de una linea.
+    Enviar string.
+
+textarea:
+    Caja de texto multilinea.
+    Enviar string.
+
+number:
+    Campo numerico.
+    Si config.min / config.max existen, validar rango.
+    Enviar numero.
+
+select:
+    Lista de opciones.
+    Cada opcion trae { label, value, ordre }.
+    Enviar option.value.
+    No avanzar sin elegir opcion si required=true.
+
+boolean:
+    Dos botones: Si / No.
+    Enviar true / false.
+    No avanzar sin elegir Si/No si required=true.
+
+likert_1_7:
+    Siete botones del 1 al 7.
+    Pintar SIEMPRE 7 botones: 1, 2, 3, 4, 5, 6, 7. No usar escala 1..5.
+    Usar config.min/config.max si vienen; fallback 1/7.
+    Mostrar extremos con config.min_label y config.max_label.
+    Alinear config.min_label con el borde izquierdo del boton 1.
+    Alinear config.max_label con el borde derecho del boton 7.
+    Enviar entero 1..7.
+
+hidden:
+    No se muestra al participante.
+    Unity lo rellena automaticamente.
+    Ejemplos:
+        session_id  -> UUID de la sesion actual
+        scenario_id -> ui | museum | tension | relaxed
+
+================================================================================
+6. VISIBILIDAD CONDICIONAL
+================================================================================
+
+Un campo puede traer:
+{
+  "config": {
+    "visible_if": { "field": "technical_issues", "equals": true }
+  }
+}
+
+Significa:
+    Mostrar este campo solo si technical_issues == true.
+
+Reglas:
+    - Si el campo esta oculto, no enviarlo.
+    - Si esta oculto, no debe bloquear required.
+    - Si aparece, medir su response_time_ms desde que aparece.
+
+================================================================================
+6.1 REGLAS UI PARA FORMULARIOS VR
+================================================================================
+
+Botones:
+    - El grupo de botones debe estar centrado horizontalmente.
+    - En HorizontalLayoutGroup/GridLayoutGroup usar Child Alignment = Middle Center.
+    - Quitar padding lateral asimetrico; si hay varias filas, centrar cada fila.
+    - Todos los botones deben usar el mismo prefab/sprite sliced.
+
+Sprite / 9-slice:
+    - Sprite Mode = Single.
+    - Mesh Type = Full Rect.
+    - Image Type = Sliced.
+    - Border definido en Sprite Editor en los 4 lados.
+    - El borde debe cubrir esquinas/contorno, no el centro.
+    - Si el borde se deforma al escalar, sustituir por un sprite limpio.
+
+Navegacion:
+    - select/boolean/likert_1_7 no se pueden saltar.
+    - Recomendado: al pulsar una opcion, guardar respuesta y avanzar.
+    - Alternativa: Continuar visible pero deshabilitado hasta tener respuesta.
+    - text/textarea/number pueden mostrar Continuar, pero validando antes.
+    - required=true bloquea Continuar si el campo visible esta vacio.
+    - required=false permite Continuar vacio.
+
+================================================================================
+7. ENVIO DE RESPUESTAS DE FORMULARIO
+================================================================================
+
+Endpoint:
+    POST /sessions/{session_id}/form-response
+
+Headers:
+    X-Unity-Token: <UNITY_API_TOKEN>
+    Content-Type: application/json
+
+Formato obligatorio:
+{
+  "responses": {
+    "_form": {
+      "definition_id": "uuid-del-formulario",
+      "name": "post_scenario_presence_v1",
+      "title": "Formulari posterior a l'escenari",
+      "version": "1",
+      "lang": "ca"
+    },
+    "answers": [
+      {
+        "field": "session_id",
+        "type": "hidden",
+        "value": "uuid-sesion-actual",
+        "label": "ID de la sessio",
+        "ordre": 1,
+        "response_time_ms": 0
+      },
+      {
+        "field": "scenario_id",
+        "type": "hidden",
+        "value": "tension",
+        "label": "Escenari realitzat",
+        "ordre": 2,
+        "response_time_ms": 0
+      },
+      {
+        "field": "presence_involvement",
+        "type": "likert_1_7",
+        "value": 6,
+        "label": "Grau d'implicacio",
+        "ordre": 3,
+        "response_time_ms": 1840
+      },
+      {
+        "field": "technical_issues",
+        "type": "boolean",
+        "value": false,
+        "label": "Has tingut problemes tecnics?",
+        "ordre": 15,
+        "response_time_ms": 720
+      },
+      {
+        "field": "scenario_comments",
+        "type": "textarea",
+        "value": "Tot be.",
+        "label": "Comentaris",
+        "ordre": 17,
+        "response_time_ms": 4100
+      }
+    ]
+  }
+}
+
+================================================================================
+8. NUEVO CAMPO: response_time_ms
+================================================================================
+
+El dashboard de formularios ya no usa acierto/accuracy.
+Ahora usa tiempos de respuesta por pregunta.
+
+Unity debe incluir en cada pregunta visible:
+    response_time_ms
+
+Tipo:
+    numero entero o decimal, en milisegundos, >= 0
+
+Como medirlo:
+    1) Iniciar contador cuando la pregunta aparece y queda interactuable.
+    2) Detener contador cuando el participante confirma o selecciona respuesta.
+    3) Usar reloj no escalado:
+          Time.realtimeSinceStartup
+       o equivalente.
+
+No confundir:
+    response_time_ms -> formularios
+    temps_reaccio_ms -> trials VR por imagen
+
+Campos hidden:
+    Pueden enviar response_time_ms = 0.
+    Tambien pueden omitirlo.
+
+Campos condicionales:
+    Si no se muestran, no se envian.
+    Si se muestran, se mide response_time_ms desde que aparecen.
+
+Alias que el backend acepta por compatibilidad:
+    temps_reaccio_ms
+    rt_ms
+    duration_ms
+    time_ms
+
+Pero Unity debe usar el nombre preferido:
+    response_time_ms
+
+================================================================================
+9. CAMBIO EN DASHBOARD
+================================================================================
+
+Antes:
+    La analitica de formularios mostraba tasa de acierto cruzando respuestas
+    de formulario con rendimiento experimental.
+
+Ahora:
+    La analitica de formularios muestra:
+      - numero de respuestas
+      - numero de respuestas con tiempo
+      - tiempo medio por pregunta
+      - tiempo medio por valor de respuesta
+      - pregunta mas lenta
+      - respuesta mas lenta
+
+Motivo:
+    El acierto pertenece a los trials VR. En un formulario no hay una respuesta
+    "correcta" general. Para formularios es mas util saber cuanto tarda el
+    participante en responder cada pregunta.
+
+================================================================================
+10. CAMBIO EN BACKEND
+================================================================================
+
+Endpoint de analitica:
+    GET /analytics/form-responses
+
+Antes devolvia por valor:
+    trials
+    accuracy
+    mean_rt_ms
+
+Ahora devuelve por valor:
+    responses
+    timed_responses
+    mean_response_time_ms
+    mean_numeric
+
+El backend calcula mean_response_time_ms leyendo response_time_ms dentro de
+cada elemento de responses.answers.
+
+Ya no une los formularios con la tabla de trials para calcular aciertos.
+
+================================================================================
+11. ERRORES IMPORTANTES
+================================================================================
+
+Si se envia dos veces el mismo formulario a la misma sesion:
+
+409
+{
+  "error": {
+    "code": "FORM_RESPONSE_EXISTS",
+    "message": "This form has already been submitted for this session"
+  }
+}
+
+Unity debe tratar este caso como:
+    Ya guardado. Continuar flujo.
+
+Errores renombrados:
+    QUESTIONNAIRE_EXISTS      -> FORM_RESPONSE_EXISTS
+    QUESTIONNAIRE_NOT_FOUND   -> FORM_RESPONSE_NOT_FOUND
+
+================================================================================
+12. FLUJO COMPLETO ACTUAL
+================================================================================
+
+1) Pantalla: participante escribe codigo.
+
+2) GET /scenario-orders/by-code/{codi}
+   Guardar:
+      participant_id
+      order[]
+
+3) GET /forms/by-name/pre_experiment_v1?lang=ca
+   Mostrar formulario PRE.
+
+4) Crear primera sesion:
+   POST /sessions
+
+5) Enviar formulario PRE:
+   POST /sessions/{session_id}/form-response
+
+6) Ejecutar escenario ui.
+   Si es practica pura, puede no registrarse.
+
+7) Para cada escenario en order[]:
+      a. POST /sessions
+      b. Ejecutar trials VR
+      c. POST /sessions/{session_id}/results
+      d. GET /forms/by-name/post_scenario_presence_v1?lang=ca
+      e. POST /sessions/{session_id}/form-response
+      f. PATCH /sessions/{session_id}/status
+
+8) Al terminar todos:
+      a. GET /forms/by-name/final_experiment_v1?lang=ca
+      b. POST /sessions/{ultima_session_id}/form-response
+
+Nota:
+    El formulario final puede enviarse en la misma session_id que el
+    post_scenario_presence_v1 del ultimo escenario, porque tienen distinto
+    _form.name.
+
+================================================================================
+13. CHECKLIST PARA ACTUALIZAR UNITY
+================================================================================
+
+[ ] Eliminar llamadas a /questionnaires/*
+[ ] Eliminar llamada a GET /scenario-orders/header
+[ ] Eliminar POST /participants desde Unity
+[ ] Crear pantalla donde el participante escriba su codigo
+[ ] Llamar GET /scenario-orders/by-code/{codi}
+[ ] Guardar participant_id y order[]
+[ ] Crear sesiones con POST /sessions usando participant_id
+[ ] Implementar cliente GET /forms/by-name/{name}?lang=ca
+[ ] Renderizar text, textarea, number, select, boolean, likert_1_7, hidden
+[ ] Aplicar required
+[ ] Aplicar config.min / config.max en number y likert_1_7
+[ ] Aplicar config.min_label / config.max_label
+[ ] Aplicar config.visible_if
+[ ] Centrar grupos de botones y corregir sprite 9-slice
+[ ] En likert_1_7, pintar 7 botones y alinear labels con extremos 1 y 7
+[ ] No permitir saltar campos required con Continuar
+[ ] Autorrellenar hidden session_id y scenario_id
+[ ] Enviar POST /sessions/{session_id}/form-response
+[ ] Enviar responses._form con definition_id, name, title, version, lang
+[ ] Enviar responses.answers como array
+[ ] En cada answer visible, incluir response_time_ms
+[ ] Medir response_time_ms con reloj no escalado
+[ ] No mezclar response_time_ms con temps_reaccio_ms
+[ ] Manejar 409 FORM_RESPONSE_EXISTS como "ya guardado"
+[ ] Permitir post_scenario_presence_v1 + final_experiment_v1 en la misma sesion
+
+================================================================================
+14. TABLA RAPIDA DE MIGRACION
+================================================================================
+
+Antes                                      Ahora
+----------------------------------------   --------------------------------------
+POST /sessions/{id}/questionnaire          POST /sessions/{id}/form-response
+GET /questionnaires/active                 GET /forms/by-name/{name}?lang=ca
+GET /questionnaires/by-name                GET /forms/by-name/{name}?lang=ca
+"_questionnaire"                           "_form"
+QUESTIONNAIRE_EXISTS                       FORM_RESPONSE_EXISTS
+QUESTIONNAIRE_NOT_FOUND                    FORM_RESPONSE_NOT_FOUND
+answers sin tiempo                         answers con response_time_ms
+tasa de acierto en formularios             tiempo medio por pregunta
+Unity crea participante                    dashboard crea participante
+Unity genera codigo                        participante escribe codigo asignado
+GET /scenario-orders/header                GET /scenario-orders/by-code/{codi}
+
+================================================================================
+15. ARCHIVOS TOCADOS EN ESTE CAMBIO
+================================================================================
+
+Backend:
+    backend/app/analytics/service.py
+
+Dashboard:
+    dashboard/src/pages/FormResponsesAnalyticsPage.tsx
+    dashboard/src/types/api.ts
+
+Documentacion:
+    docs/unity-cambios-para-claude.txt
+    docs/unity-formularios-guia.txt
+    docs/unity-integracion-completa.txt
+    docs/unity-endpoints-y-cambios-completo.txt
+    docs/unity-registration-and-forms.md
+    docs/cambios-unificados-unity-formularios.txt
+
+================================================================================
+16. VERIFICACION REALIZADA
+================================================================================
+
+Dashboard:
+    npm run build
+    Resultado: OK
+
+Backend:
+    Sintaxis Python de backend/app/analytics/service.py validada en memoria.
+
+Tests pytest:
+    No ejecutados porque el Python activo no tiene pytest instalado.
+
+================================================================================
+FIN
+================================================================================

@@ -152,9 +152,14 @@ async def analytics_within_scenario_repeats(db: DbSession, _user: DashboardUser,
     return await analytics_service.within_scenario_repeats(db, f)
 
 
-@router.get("/questionnaire-registration")
-async def analytics_questionnaire_registration(db: DbSession, _user: DashboardUser, f: Filters):
-    return await analytics_service.questionnaire_and_registration(db, f)
+@router.get("/form-responses")
+async def analytics_form_responses(
+    db: DbSession,
+    _user: DashboardUser,
+    f: Filters,
+    lang: str | None = Query(None, min_length=2, max_length=5),
+):
+    return await analytics_service.form_responses_analytics(db, f, lang)
 
 
 @router.get("/face-tracking/by-session/{session_id}")

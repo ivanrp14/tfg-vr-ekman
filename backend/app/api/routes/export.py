@@ -58,8 +58,8 @@ async def export_sessions(
     )
 
 
-@router.get("/questionnaires.csv")
-async def export_questionnaires(
+@router.get("/forms.csv")
+async def export_forms(
     db: DbSession,
     _user: DashboardUser,
     date_from: datetime | None = Query(None),
@@ -68,13 +68,13 @@ async def export_questionnaires(
     participant_id: UUID | None = Query(None),
 ):
     sc = _scenario_db(scenario)
-    gen = export_service.export_questionnaires_csv(
+    gen = export_service.export_forms_csv(
         db, date_from=date_from, date_to=date_to, scenario=sc, participant_id=participant_id
     )
     return StreamingResponse(
         gen,
         media_type="text/csv; charset=utf-8",
-        headers={"Content-Disposition": 'attachment; filename="questionnaires.csv"'},
+        headers={"Content-Disposition": 'attachment; filename="forms.csv"'},
     )
 
 

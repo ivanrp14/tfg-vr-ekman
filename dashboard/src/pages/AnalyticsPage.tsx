@@ -18,6 +18,8 @@ import { PageHeader } from "../components/ui/PageHeader";
 import { Spinner } from "../components/ui/Spinner";
 import { useResearchFilters } from "../hooks/FilterContext";
 import { useAsyncResource } from "../hooks/useAsyncResource";
+import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 
 function SectionHeading({
   eyebrow,
@@ -50,51 +52,44 @@ function LoadingBlock() {
   );
 }
 
-const metricNotes = [
-  {
-    title: "Precisió",
-    text: "Mitjana del camp encert, calculat al backend a partir de l'emoció real de la imatge.",
-  },
-  {
-    title: "Confusió",
-    text: "Creua emoció real i resposta per veure patrons d'error, no només percentatges globals.",
-  },
-  {
-    title: "València",
-    text: "Compara la proporció de respostes positives/neutres/negatives amb la composició real dels estímuls per detectar biaix de resposta.",
-  },
-  {
-    title: "Temps",
-    text: "Usa mediana i p90 per evitar que els valors extrems dominin la lectura.",
-  },
-  {
-    title: "Repeticions",
-    text: "Imatges que apareixen en més d'un escenari per al mateix participant. Control intra-subjecte de l'efecte del context.",
-  },
+const analyticsSectionKeys = [
+  { href: "#performance", key: "performance" as const },
+  { href: "#timing", key: "timing" as const },
+  { href: "#participants", key: "participants" as const },
+  { href: "#context", key: "context" as const },
+  { href: "/analytics/forms", key: "forms" as const, route: true },
 ];
 
-function MetricInfo() {
+function AnalyticsJumpNav() {
+  const { t } = useTranslation();
+
   return (
-    <Card
-      title="Lectura de les mètriques"
-      subtitle="Aquesta pàgina se centra només en el rendiment experimental."
-    >
-      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
-        {metricNotes.map((item) => (
-          <div
-            className="rounded-xl border border-line bg-surface-subtle p-4"
-            key={item.title}
+    <div className="flex flex-wrap gap-2 rounded-2xl border border-line bg-surface p-2 shadow-card">
+      {analyticsSectionKeys.map((section) =>
+        section.route ? (
+          <Link
+            className="inline-flex h-9 items-center rounded-xl px-4 text-sm font-semibold text-ink-soft transition hover:bg-surface-subtle hover:text-ink"
+            key={section.href}
+            to={section.href}
           >
-            <p className="text-sm font-semibold text-ink">{item.title}</p>
-            <p className="mt-2 text-sm leading-6 text-ink-muted">{item.text}</p>
-          </div>
-        ))}
-      </div>
-    </Card>
+            {t(`analytics.page.nav.${section.key}`)}
+          </Link>
+        ) : (
+          <a
+            className="inline-flex h-9 items-center rounded-xl px-4 text-sm font-semibold text-ink-soft transition hover:bg-surface-subtle hover:text-ink"
+            href={section.href}
+            key={section.href}
+          >
+            {t(`analytics.page.nav.${section.key}`)}
+          </a>
+        ),
+      )}
+    </div>
   );
 }
 
 export default function AnalyticsPage() {
+  const { t } = useTranslation();
   const { analyticsQuery } = useResearchFilters();
   const queryKey = analyticsQuery;
 
@@ -132,25 +127,28 @@ export default function AnalyticsPage() {
   return (
     <div className="flex flex-col gap-8">
       <PageHeader
-        eyebrow="Anàlisi"
-        title="Analítiques experimentals"
-        description="Rendiment, errors, temps de resposta i senyals de tracking. Els qüestionaris tenen ara una secció pròpia."
+        description={t("analytics.page.description")}
+        eyebrow={t("analytics.page.eyebrow")}
+        title={t("analytics.page.title")}
       />
 
       <FilterBar />
 
-      <MetricInfo />
+      <AnalyticsJumpNav />
 
       <div className="space-y-10">
-        <section className="space-y-4">
+        <section className="scroll-mt-6 space-y-4" id="performance">
           <SectionHeading
-            description="Primer mira si el participant encerta, en què s'equivoca i si l'escenari modifica el resultat."
-            eyebrow="Rendiment"
-            title="Exactitud i errors"
+            description={t("analytics.page.sections.performance.description")}
+            eyebrow={t("analytics.page.sections.performance.eyebrow")}
+            title={t("analytics.page.sections.performance.title")}
           />
 
           <div className="grid gap-6 xl:grid-cols-2">
-            <Card title="Precisió per emoció" subtitle="Encert mitjà per emoció correcta">
+            <Card
+              subtitle={t("analytics.page.cards.accuracyByEmotion.subtitle")}
+              title={t("analytics.page.cards.accuracyByEmotion.title")}
+            >
               {byEmotion.loading && <LoadingBlock />}
               <ErrorAlert error={byEmotion.error} onRetry={byEmotion.refetch} />
               {byEmotion.data && !byEmotion.loading && (
@@ -158,7 +156,10 @@ export default function AnalyticsPage() {
               )}
             </Card>
 
-            <Card title="Matriu de confusió" subtitle="Emoció real contra emoció contestada">
+            <Card
+              subtitle={t("analytics.page.cards.confusionMatrix.subtitle")}
+              title={t("analytics.page.cards.confusionMatrix.title")}
+            >
               {confusion.loading && <LoadingBlock />}
               <ErrorAlert error={confusion.error} onRetry={confusion.refetch} />
               {confusion.data && !confusion.loading && (
@@ -167,8 +168,8 @@ export default function AnalyticsPage() {
             </Card>
 
             <Card
-              subtitle="Proporció de respostes positives/neutres/negatives i biaix respecte als estímuls presentats"
-              title="Distribució per valència"
+              subtitle={t("analytics.page.cards.valence.subtitle")}
+              title={t("analytics.page.cards.valence.title")}
             >
               {valence.loading && <LoadingBlock />}
               <ErrorAlert error={valence.error} onRetry={valence.refetch} />
@@ -177,7 +178,10 @@ export default function AnalyticsPage() {
               )}
             </Card>
 
-            <Card title="Comparativa entre escenaris" subtitle="Inclou ANOVA quan hi ha mostra suficient">
+            <Card
+              subtitle={t("analytics.page.cards.scenarioComparison.subtitle")}
+              title={t("analytics.page.cards.scenarioComparison.title")}
+            >
               {scenarioComparison.loading && <LoadingBlock />}
               <ErrorAlert error={scenarioComparison.error} onRetry={scenarioComparison.refetch} />
               {scenarioComparison.data && !scenarioComparison.loading && (
@@ -187,8 +191,8 @@ export default function AnalyticsPage() {
           </div>
 
           <Card
-            title="Imatges repetides entre escenaris"
-            subtitle="Imatges que un mateix participant ha vist en més d'un entorn: serveixen com a control intra-subjecte per saber si el context VR canvia la resposta."
+            subtitle={t("analytics.page.cards.crossScenarioRepeats.subtitle")}
+            title={t("analytics.page.cards.crossScenarioRepeats.title")}
           >
             {crossScenario.loading && <LoadingBlock />}
             <ErrorAlert
@@ -201,8 +205,8 @@ export default function AnalyticsPage() {
           </Card>
 
           <Card
-            title="Fiabilitat test-retest (dins l'escenari)"
-            subtitle="Consistència, encert i temps de reacció entre la 1a presentació d'una imatge i la seva repetició dins la mateixa sessió."
+            subtitle={t("analytics.page.cards.withinRepeats.subtitle")}
+            title={t("analytics.page.cards.withinRepeats.title")}
           >
             {withinRepeats.loading && <LoadingBlock />}
             <ErrorAlert error={withinRepeats.error} onRetry={withinRepeats.refetch} />
@@ -212,17 +216,17 @@ export default function AnalyticsPage() {
           </Card>
         </section>
 
-        <section className="space-y-4">
+        <section className="scroll-mt-6 space-y-4" id="timing">
           <SectionHeading
-            description="Aquest bloc separa encert de velocitat: un participant pot encertar i tot i així dubtar."
-            eyebrow="Dinàmica"
-            title="Temps, dubte i tracking"
+            description={t("analytics.page.sections.timing.description")}
+            eyebrow={t("analytics.page.sections.timing.eyebrow")}
+            title={t("analytics.page.sections.timing.title")}
           />
 
           <div className="grid gap-6 xl:grid-cols-2">
             <Card
-              title="Efecte d'aprenentatge i fatiga durant la sessió"
-              subtitle="Evolució per posició de la prova"
+              subtitle={t("analytics.page.cards.learningCurve.subtitle")}
+              title={t("analytics.page.cards.learningCurve.title")}
             >
               {learningCurve.loading && <LoadingBlock />}
               <ErrorAlert error={learningCurve.error} onRetry={learningCurve.refetch} />
@@ -231,7 +235,10 @@ export default function AnalyticsPage() {
               )}
             </Card>
 
-            <Card title="Temps de reacció" subtitle="Mediana i percentil 90 per emoció">
+            <Card
+              subtitle={t("analytics.page.cards.reactionTimes.subtitle")}
+              title={t("analytics.page.cards.reactionTimes.title")}
+            >
               {reactionTimes.loading && <LoadingBlock />}
               <ErrorAlert error={reactionTimes.error} onRetry={reactionTimes.refetch} />
               {reactionTimes.data && !reactionTimes.loading && (
@@ -241,7 +248,7 @@ export default function AnalyticsPage() {
 
             <Card
               subtitle={(hesitation.data?.meta as { definition?: string } | undefined)?.definition}
-              title="Vacil·lació"
+              title={t("analytics.page.cards.hesitation.title")}
             >
               {hesitation.loading && <LoadingBlock />}
               <ErrorAlert error={hesitation.error} onRetry={hesitation.refetch} />
@@ -250,7 +257,10 @@ export default function AnalyticsPage() {
               )}
             </Card>
 
-            <Card title="Face tracking" subtitle="Magnitud mitjana segons encert o error">
+            <Card
+              subtitle={t("analytics.page.cards.faceTracking.subtitle")}
+              title={t("analytics.page.cards.faceTracking.title")}
+            >
               {faceConcordance.loading && <LoadingBlock />}
               <ErrorAlert error={faceConcordance.error} onRetry={faceConcordance.refetch} />
               {faceConcordance.data && !faceConcordance.loading && (
@@ -260,14 +270,17 @@ export default function AnalyticsPage() {
           </div>
         </section>
 
-        <section className="space-y-4">
+        <section className="scroll-mt-6 space-y-4" id="participants">
           <SectionHeading
-            description="Segmenta resultats per variables simples del registre per detectar possibles diferències de mostra."
-            eyebrow="Perfil"
-            title="Participants"
+            description={t("analytics.page.sections.participants.description")}
+            eyebrow={t("analytics.page.sections.participants.eyebrow")}
+            title={t("analytics.page.sections.participants.title")}
           />
 
-          <Card title="Segmentació del participant" subtitle="Experiència prèvia en VR i franja d'edat">
+          <Card
+            subtitle={t("analytics.page.cards.participantSegments.subtitle")}
+            title={t("analytics.page.cards.participantSegments.title")}
+          >
             {participantSegments.loading && <LoadingBlock />}
             <ErrorAlert error={participantSegments.error} onRetry={participantSegments.refetch} />
             {participantSegments.data && !participantSegments.loading && (
@@ -276,15 +289,18 @@ export default function AnalyticsPage() {
           </Card>
         </section>
 
-        <section className="space-y-4">
+        <section className="scroll-mt-6 space-y-4" id="context">
           <SectionHeading
-            description="La comparació amb literatura és només orientativa: ajuda a explicar context, no a validar equivalència directa."
-            eyebrow="Context"
-            title="Marc interpretatiu"
+            description={t("analytics.page.sections.context.description")}
+            eyebrow={t("analytics.page.sections.context.eyebrow")}
+            title={t("analytics.page.sections.context.title")}
           />
 
           <div className="grid gap-6 xl:grid-cols-2">
-            <Card title="VR davant la literatura" subtitle="Referència orientativa, no equivalència experimental">
+            <Card
+              subtitle={t("analytics.page.cards.literature.subtitle")}
+              title={t("analytics.page.cards.literature.title")}
+            >
               {vsLiterature.loading && <LoadingBlock />}
               <ErrorAlert error={vsLiterature.error} onRetry={vsLiterature.refetch} />
               {vsLiterature.data && !vsLiterature.loading && (
@@ -292,12 +308,18 @@ export default function AnalyticsPage() {
               )}
             </Card>
 
-            <Card title="Com llegir aquesta pàgina">
-              <p className="text-sm leading-6 text-ink-muted">
-                Usa aquesta vista per revisar comportament experimental general. Si vols mirar
-                com respostes del qüestionari o variables del registre es relacionen amb el
-                rendiment, ves a la nova secció d'anàlisi de qüestionaris.
-              </p>
+            <Card title={t("analytics.page.cards.formsLink.title")}>
+              <div className="space-y-4">
+                <p className="text-sm leading-6 text-ink-muted">
+                  {t("analytics.page.cards.formsLink.body")}
+                </p>
+                <Link
+                  className="inline-flex items-center rounded-xl border border-line-strong bg-surface px-4 py-2 text-sm font-semibold text-ink-soft transition hover:border-ink-soft/40 hover:bg-surface-subtle"
+                  to="/analytics/forms"
+                >
+                  {t("analytics.page.cards.formsLink.action")}
+                </Link>
+              </div>
             </Card>
           </div>
         </section>

@@ -23,9 +23,10 @@ async def get_active_form_by_name_route(
     db: DbSession,
     _: UnityAuth,
     name: str,
+    lang: str | None = Query(None, min_length=2, max_length=5),
 ):
     _ = request
-    return await form_service.get_active_form_by_name(db, name)
+    return await form_service.get_active_form_by_name(db, name, lang=lang)
 
 
 @router.get("", response_model=FormDefinitionListOut)

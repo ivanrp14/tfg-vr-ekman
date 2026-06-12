@@ -28,13 +28,13 @@ class SessionCreateResponse(BaseModel):
     imatges: list[TrialImageOut]
 
 
-class QuestionnaireIn(BaseModel):
+class FormResponseIn(BaseModel):
     responses: dict[str, Any]
 
     model_config = ConfigDict(extra="forbid")
 
 
-class QuestionnaireOut(BaseModel):
+class FormResponseOut(BaseModel):
     id: uuid.UUID
     session_id: uuid.UUID
     responses: dict
@@ -49,7 +49,7 @@ class QuestionnaireOut(BaseModel):
         q,
         *,
         inherited_from_session_id: uuid.UUID | None = None,
-    ) -> "QuestionnaireOut":
+    ) -> "FormResponseOut":
         return cls(
             id=q.id,
             session_id=q.session_id,

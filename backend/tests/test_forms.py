@@ -10,8 +10,8 @@ from app.schemas.form import ActiveFormOut, FormDefinitionCreate, FormFieldOut, 
 
 def make_valid_form(**overrides):
     payload = {
-        "name": "pre_registration",
-        "title": "Formulario previo",
+        "name": "pre_experiment_v1",
+        "title": "Formulario pre-experimento",
         "version": "1",
         "is_active": True,
         "fields": [
@@ -49,9 +49,9 @@ def make_valid_form(**overrides):
 
 
 def test_form_definition_accepts_v1_field_types():
-    body = FormDefinitionCreate.model_validate(make_valid_form(name=" Pre_Registration "))
+    body = FormDefinitionCreate.model_validate(make_valid_form(name=" Pre_Experiment_V1 "))
 
-    assert body.name == "pre_registration"
+    assert body.name == "pre_experiment_v1"
     assert [field.type for field in body.fields] == ["word_list", "text", "number_pair"]
 
 
@@ -115,7 +115,7 @@ def test_form_definition_rejects_duplicate_fields_and_orders():
 
 
 def test_get_form_by_name_requires_unity_token(client):
-    r = client.get("/forms/by-name/pre_registration")
+    r = client.get("/forms/by-name/pre_experiment_v1")
     assert r.status_code == 401
     assert r.json()["error"]["code"] == "UNITY_TOKEN_INVALID"
 
@@ -124,8 +124,8 @@ def test_get_form_by_name_route_returns_active_form(client):
     form_id = uuid4()
     response = ActiveFormOut(
         definition_id=form_id,
-        name="pre_registration",
-        title="Formulario previo",
+        name="pre_experiment_v1",
+        title="Formulario pre-experimento",
         version="1",
         fields=[
             FormFieldOut(
@@ -144,7 +144,7 @@ def test_get_form_by_name_route_returns_active_form(client):
         new=AsyncMock(return_value=response),
     ):
         r = client.get(
-            "/forms/by-name/pre_registration",
+            "/forms/by-name/pre_experiment_v1",
             headers={"X-Unity-Token": "dev-unity-token"},
         )
 
@@ -165,7 +165,7 @@ def test_get_form_by_name_route_returns_404_for_inactive_form(client):
         ),
     ):
         r = client.get(
-            "/forms/by-name/pre_registration",
+            "/forms/by-name/pre_experiment_v1",
             headers={"X-Unity-Token": "dev-unity-token"},
         )
 

@@ -2,26 +2,24 @@
   "nav": {
     "dashboard": "Resum",
     "participants": "Participants",
+    "participantsNew": "Nou participant",
     "sessions": "Sessions",
     "images": "Imatges",
-    "questionnaires": "Qüestionaris",
     "forms": "Formularis",
     "analytics": "Analítiques",
-    "questAnalysis": "Qüest. anàlisi",
-    "register": "Registre",
+    "formsAnalysis": "Anàlisi de formularis",
     "exports": "Exportacions",
     "settings": "Configuració"
   },
   "nav_desc": {
     "dashboard": "Visió general de l'estudi i mètriques clau.",
     "participants": "Llistat i accés a sessions.",
+    "participantsNew": "Genera el codi curt i assigna l'ordre VR.",
     "sessions": "Revisió d'execucions i estats.",
     "images": "Catàleg d'estímuls.",
-    "questionnaires": "Preguntes VR actives.",
     "forms": "Formularis previs per a Unity.",
     "analytics": "Rendiment experimental.",
-    "questAnalysis": "Respostes i registre.",
-    "register": "Crea registres inicials i completa dades.",
+    "formsAnalysis": "Temps per pregunta i respostes (no temps de reacció VR).",
     "exports": "Descàrrega de dades.",
     "settings": "Ordre d'escenaris i repeticions."
   },
@@ -107,7 +105,6 @@
     "IMAGE_NOT_FOUND": "No s'ha trobat la imatge.",
     "INVALID_EMOTION": "L'emoció indicada no és vàlida.",
     "INVALID_ORDER_SEQUENCE": "L'ordre de les proves ha de ser consecutiu.",
-    "INVALID_REGISTRATION_STATUS": "El filtre de registre no és vàlid.",
     "INVALID_SCENARIO": "L'escenari indicat no és vàlid.",
     "INVALID_SESSION_STATUS": "L'estat de la sessió no és vàlid.",
     "LOGIN_FAILED": "Usuari o contrasenya incorrectes.",
@@ -116,12 +113,9 @@
     "PARTICIPANT_CODE_EXISTS": "Ja existeix un participant amb aquest codi.",
     "PARTICIPANT_CODE_REQUIRED": "El codi del participant és obligatori.",
     "PARTICIPANT_NOT_FOUND": "No s'ha trobat cap participant amb aquest codi.",
-    "QUESTIONNAIRE_DEFINITION_CONFLICT": "Ja existeix una definició equivalent del qüestionari.",
-    "QUESTIONNAIRE_DEFINITION_NOT_FOUND": "No s'ha trobat la definició del qüestionari.",
-    "QUESTIONNAIRE_EXISTS": "Aquest qüestionari ja s'ha enviat per a la sessió.",
-    "QUESTIONNAIRE_NOT_FOUND": "No s'ha trobat cap qüestionari per a aquesta sessió.",
+    "FORM_RESPONSE_EXISTS": "Aquest formulari ja s'ha enviat per a la sessió.",
+    "FORM_RESPONSE_NOT_FOUND": "No s'ha trobat cap resposta de formulari per a aquesta sessió.",
     "RESULTS_ALREADY_UPLOADED": "Els resultats d'aquesta sessió ja s'han pujat.",
-    "SESSION_ALREADY_REGISTERED": "Aquesta sessió ja té el registre del participant complet.",
     "SESSION_NOT_FOUND": "No s'ha trobat la sessió.",
     "TOKEN_INVALID": "La sessió ha caducat. Torna a entrar.",
     "UNITY_TOKEN_INVALID": "El token de Unity no és vàlid o no s'ha enviat.",
@@ -166,12 +160,168 @@
     "validHeaders": "Capçaleres vàlides"
   },
   "analytics": {
+    "page": {
+      "eyebrow": "Anàlisi",
+      "title": "Analítiques experimentals",
+      "description": "Rendiment VR, errors, temps de reacció i senyals de tracking organitzats per blocs.",
+      "nav": {
+        "performance": "Rendiment",
+        "timing": "Temps i tracking",
+        "participants": "Participants",
+        "context": "Context",
+        "forms": "Anàlisi de formularis"
+      },
+      "sections": {
+        "performance": {
+          "eyebrow": "Rendiment",
+          "title": "Exactitud i errors",
+          "description": "Comprova si el participant encerta, on s'equivoca i si l'escenari modifica el resultat."
+        },
+        "timing": {
+          "eyebrow": "Dinàmica",
+          "title": "Temps, dubte i tracking",
+          "description": "Separa encert de velocitat: un participant pot encertar i tot i així dubtar."
+        },
+        "participants": {
+          "eyebrow": "Perfil",
+          "title": "Participants",
+          "description": "Segmenta resultats per variables del participant per detectar diferències de mostra."
+        },
+        "context": {
+          "eyebrow": "Context",
+          "title": "Marc interpretatiu",
+          "description": "La comparació amb literatura és orientativa: ajuda a explicar context, no equivalència directa."
+        }
+      },
+      "cards": {
+        "accuracyByEmotion": {
+          "title": "Precisió per emoció",
+          "subtitle": "Percentatge d'encert per emoció real de l'estímul"
+        },
+        "confusionMatrix": {
+          "title": "Matriu de confusió",
+          "subtitle": "Emoció real de la imatge contra emoció triada pel participant"
+        },
+        "valence": {
+          "title": "Distribució per valència",
+          "subtitle": "Proporció de respostes positives, neutres i negatives respecte als estímuls"
+        },
+        "scenarioComparison": {
+          "title": "Comparativa entre escenaris",
+          "subtitle": "Precisió i temps de reacció VR per escenari (amb ANOVA si hi ha mostra)"
+        },
+        "crossScenarioRepeats": {
+          "title": "Imatges repetides entre escenaris",
+          "subtitle": "Control intra-subjecte: mateixa imatge en entorns VR diferents"
+        },
+        "withinRepeats": {
+          "title": "Fiabilitat test-retest (dins l'escenari)",
+          "subtitle": "Compara la 1a presentació d'una imatge amb la seva repetició dins la mateixa sessió"
+        },
+        "learningCurve": {
+          "title": "Aprenentatge i fatiga durant la sessió",
+          "subtitle": "Evolució de precisió i temps de reacció VR per posició del trial"
+        },
+        "reactionTimes": {
+          "title": "Temps de reacció VR",
+          "subtitle": "Mediana i percentil 90 per emoció real (temps fins triar emoció a la imatge)"
+        },
+        "hesitation": {
+          "title": "Vacil·lació",
+          "subtitle": "Trials amb temps de reacció VR superior al llindar del percentil 75"
+        },
+        "faceTracking": {
+          "title": "Face tracking",
+          "subtitle": "Magnitud mitjana del senyal facial segons encert o error"
+        },
+        "participantSegments": {
+          "title": "Segmentació del participant",
+          "subtitle": "Experiència prèvia en VR i franja d'edat"
+        },
+        "literature": {
+          "title": "VR davant la literatura",
+          "subtitle": "Referència orientativa, no equivalència experimental"
+        },
+        "formsLink": {
+          "title": "Anàlisi de formularis",
+          "body": "Les respostes enviades per Unity tenen una vista pròpia amb camps plegables.",
+          "action": "Veure formularis"
+        }
+      }
+    },
+    "forms": {
+      "eyebrow": "Formularis",
+      "title": "Anàlisi de formularis",
+      "description": "Distribució de respostes i temps dedicat a cada pregunta del formulari (no confondre amb el temps de reacció VR).",
+      "timingNote": "La columna «Temps per respondre» mostra la mediana del temps que el participant dedica a cada pregunta del formulari (Unity envia response_time_ms). No inclou desviació típica ni filtres d'outliers.",
+      "summary": {
+        "forms": "Formularis",
+        "fields": "Camps",
+        "sessions": "Sessions",
+        "participants": "Participants",
+        "values": "Valors"
+      },
+      "quickRead": {
+        "title": "Lectura ràpida",
+        "subtitle": "Punts de lectura calculats a partir de les respostes filtrades.",
+        "mostSample": "Més mostra",
+        "slowestQuestion": "Pregunta més lenta",
+        "slowestAnswer": "Resposta més lenta",
+        "noForms": "Sense formularis amb mostra.",
+        "noTiming": "Unity encara no envia temps per pregunta.",
+        "noComparableTiming": "Sense temps de resposta comparables."
+      },
+      "table": {
+        "answer": "Resposta",
+        "sample": "Mostra",
+        "questionTime": "Temps per respondre",
+        "questionTimeHint": "Mediana per resposta (ms dedicats a la pregunta)",
+        "person": "persona",
+        "people": "persones",
+        "session": "sessió",
+        "sessions": "sessions",
+        "response": "resposta",
+        "responses": "respostes",
+        "withTime": "{{count}} amb temps",
+        "noTime": "Sense temps",
+        "noData": "Sense dades comparables.",
+        "groups": "grups"
+      },
+      "empty": {
+        "title": "Encara no hi ha dades de formularis",
+        "hint": "Quan hi hagi formularis enviats, apareixeran aquí agrupats per definició.",
+        "noFields": "Sense camps comparables",
+        "unnamed": "Formulari sense nom"
+      },
+      "detail": {
+        "noReadableAnswers": "El formulari existeix però no conté respostes llegibles.",
+        "form": "Formulari",
+        "submitted": "Enviat",
+        "answeredFields": "Camps respostos",
+        "totalTime": "Temps total del formulari",
+        "totalTimeHint": "Suma del temps per pregunta (no és el temps de reacció VR a les imatges).",
+        "partialTiming": "Temps registrat en {{withTime}} de {{total}} camps",
+        "inheritedFrom": "Dades originals de la sessió {{sessionId}}.",
+        "columnField": "Camp",
+        "columnAnswer": "Resposta",
+        "columnQuestionTime": "Temps per respondre",
+        "columnQuestionTimeHint": "Ms dedicats a la pregunta"
+      },
+      "session": {
+        "title": "Respostes de formulari",
+        "subtitle": "Camp, resposta seleccionada i temps dedicat a cada pregunta (no temps de reacció VR).",
+        "emptyTitle": "Sense formulari",
+        "emptyHint": "Ni aquesta sessió ni cap altra del mateix participant tenen formularis enviats.",
+        "inheritedBanner": "Aquesta sessió no té formulari propi. Es mostren les respostes de la sessió"
+      }
+    },
     "withinRepeats": {
       "title": "Fiabilitat test-retest (dins l'escenari)",
       "description": "Per cada imatge presentada dues vegades, es compara la resposta de la primera presentació amb la repetició.",
       "noPairs": "No hi ha parells de repeticions per mostrar. Activa imatges repetides a Configuració.",
       "totalPairs": "Parells totals",
       "consistency": "Consistència global",
+      "scenario": "Escenari",
       "byScenario": "Per escenari",
       "byEmotion": "Per emoció",
       "firstPresentation": "1a presentació",

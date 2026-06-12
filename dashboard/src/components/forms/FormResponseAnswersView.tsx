@@ -1,58 +1,56 @@
-import type { QuestionnaireOut } from "../../types/api";
+import { useTranslation } from "react-i18next";
+import type { FormResponseOut } from "../../types/api";
 import { formatDateTime } from "../../utils/format";
 import {
-  formatQuestionnaireResponseTime,
-  parseQuestionnaireResponses,
-  questionnaireTotalResponseTimeMs,
-} from "../../utils/questionnaireResponses";
+  formTotalResponseTimeMs,
+  formatFormResponseTime,
+  parseFormResponses,
+} from "../../utils/formResponses";
 
-export function QuestionnaireAnswersView({
-  questionnaire,
+export function FormResponseAnswersView({
+  formResponse,
   inheritedFromSessionId,
 }: {
-  questionnaire: QuestionnaireOut;
+  formResponse: FormResponseOut;
   inheritedFromSessionId?: string | null;
 }) {
-  const rows = parseQuestionnaireResponses(questionnaire.responses);
-  const totalTimeMs = questionnaireTotalResponseTimeMs(rows);
+  const { t } = useTranslation();
+  const rows = parseFormResponses(formResponse.responses);
+  const totalTimeMs = formTotalResponseTimeMs(rows);
   const answeredWithTime = rows.filter((row) => row.responseTimeMs != null).length;
 
-  const meta = questionnaire.responses._questionnaire as
-    | Record<string, unknown>
-    | undefined;
-  const questionnaireTitle =
+  const meta = formResponse.responses._form as Record<string, unknown> | undefined;
+  const formTitle =
     (typeof meta?.title === "string" && meta.title) ||
-    (typeof questionnaire.responses.title === "string" && questionnaire.responses.title) ||
+    (typeof formResponse.responses.title === "string" && formResponse.responses.title) ||
     null;
 
   if (rows.length === 0) {
     return (
-      <p className="text-sm text-ink-muted">
-        El qüestionari existeix però no conté respostes llegibles.
-      </p>
+      <p className="text-sm text-ink-muted">{t("analytics.forms.detail.noReadableAnswers")}</p>
     );
   }
 
   return (
     <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {questionnaireTitle && (
+        {formTitle && (
           <div className="rounded-xl border border-line bg-surface-subtle p-3">
             <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-muted">
-              Qüestionari
+              {t("analytics.forms.detail.form")}
             </p>
-            <p className="mt-1 text-sm font-medium text-ink">{questionnaireTitle}</p>
+            <p className="mt-1 text-sm font-medium text-ink">{formTitle}</p>
           </div>
         )}
         <div className="rounded-xl border border-line bg-surface-subtle p-3">
           <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-muted">
-            Enviat
+            {t("analytics.forms.detail.submitted")}
           </p>
-          <p className="mt-1 text-sm text-ink">{formatDateTime(questionnaire.creat_a)}</p>
+          <p className="mt-1 text-sm text-ink">{formatDateTime(formResponse.creat_a)}</p>
         </div>
         <div className="rounded-xl border border-line bg-surface-subtle p-3">
           <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-muted">
-            Preguntes respostes
+            {t("analytics.forms.detail.answeredFields")}
           </p>
           <p className="mt-1 font-display text-2xl font-medium tabular-nums text-ink">
             {rows.length}
@@ -60,14 +58,20 @@ export function QuestionnaireAnswersView({
         </div>
         <div className="rounded-xl border border-line bg-surface-subtle p-3">
           <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-muted">
-            Temps total
+            {t("analytics.forms.detail.totalTime")}
           </p>
           <p className="mt-1 font-display text-2xl font-medium tabular-nums text-ink">
-            {totalTimeMs == null ? "—" : formatQuestionnaireResponseTime(totalTimeMs)}
+            {totalTimeMs == null ? "-" : formatFormResponseTime(totalTimeMs)}
+          </p>
+          <p className="mt-1 text-[11px] leading-4 text-ink-muted">
+            {t("analytics.forms.detail.totalTimeHint")}
           </p>
           {answeredWithTime > 0 && answeredWithTime < rows.length && (
             <p className="mt-1 text-[11px] text-ink-muted">
-              Temps registrat en {answeredWithTime} de {rows.length} preguntes
+              {t("analytics.forms.detail.partialTiming", {
+                withTime: answeredWithTime,
+                total: rows.length,
+              })}
             </p>
           )}
         </div>
@@ -75,8 +79,7 @@ export function QuestionnaireAnswersView({
 
       {inheritedFromSessionId && (
         <p className="text-xs text-ink-muted">
-          Dades originals de la sessió{" "}
-          <span className="font-mono text-[11px]">{inheritedFromSessionId}</span>.
+          {t("analytics.forms.detail.inheritedFrom", { sessionId: inheritedFromSessionId })}
         </p>
       )}
 
@@ -85,9 +88,16 @@ export function QuestionnaireAnswersView({
           <thead>
             <tr className="border-b border-line text-[11px] uppercase tracking-[0.16em] text-ink-muted">
               <th className="w-12 py-2 pr-3 font-semibold">#</th>
-              <th className="py-2 pr-3 font-semibold">Pregunta</th>
-              <th className="py-2 pr-3 font-semibold">Resposta</th>
-              <th className="w-36 py-2 pr-3 font-semibold">Temps de resposta</th>
+              <th className="py-2 pr-3 font-semibold">{t("analytics.forms.detail.columnField")}</th>
+              <th className="py-2 pr-3 font-semibold">
+                {t("analytics.forms.detail.columnAnswer")}
+              </th>
+              <th className="w-40 py-2 pr-3 font-semibold">
+                <span className="block">{t("analytics.forms.detail.columnQuestionTime")}</span>
+                <span className="mt-0.5 block text-[10px] font-normal normal-case tracking-normal text-ink-muted/80">
+                  {t("analytics.forms.detail.columnQuestionTimeHint")}
+                </span>
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-line/70">
@@ -97,7 +107,7 @@ export function QuestionnaireAnswersView({
                 <td className="py-3 pr-3 font-medium leading-6 text-ink">{row.question}</td>
                 <td className="py-3 pr-3 leading-6 text-ink-soft">{row.answer}</td>
                 <td className="py-3 pr-3 tabular-nums text-ink-muted">
-                  {formatQuestionnaireResponseTime(row.responseTimeMs)}
+                  {formatFormResponseTime(row.responseTimeMs)}
                 </td>
               </tr>
             ))}

@@ -1,0 +1,435 @@
+============================================================
+GUÍA DE INTEGRACIÓN UNITY <-> BACKEND (TFG VR EKMAN)
+============================================================
+Documento único para el desarrollador de Unity.
+Explica TODO el flujo de principio a fin: registro del
+participante, escenarios, recogida de respuestas (trials),
+formularios dinámicos y envío de datos.
+
+Idioma visible del experimento: CATALÁN (lang=ca).
+
+============================================================
+0. CONCEPTOS Y CONFIGURACIÓN BÁSICA
+============================================================
+
+BASE URL del backend (ejemplo desarrollo):
+    http://localhost:8000
+(En producción usad la URL que os pasen.)
+
+AUTENTICACIÓN (todas las llamadas de Unity):
+    Header:  X-Unity-Token: <UNITY_API_TOKEN>
+El token os lo da el equipo de backend (variable UNITY_API_TOKEN).
+NO uséis el login con usuario/contraseña: eso es solo para el dashboard web.
+
+ESCENARIOS del experimento:
+    - ui       (interfaz / práctica) -> SIEMPRE el primero
+    - museum   (museu)
+    - tension  (tensió)
+    - relaxed  (relaxat)
+
+IMPORTANTE: el escenario "ui" va siempre primero y NO forma parte
+del orden aleatorio. Los otros tres (museum/tension/relaxed) van
+en el orden que indica el código del participante.
+
+============================================================
+1. CAMBIO PRINCIPAL RESPECTO A LA VERSIÓN ANTERIOR
+============================================================
+
+ANTES (ya NO se hace):
+    - Unity llamaba a GET /scenario-orders/header
+    - Unity generaba un código aleatorio (213-erifnd-dfdfdf)
+    - Unity creaba el participante con POST /participants
+
+AHORA:
+    - El INVESTIGADOR crea el participante desde el dashboard web
+      y le da un código corto (ej. 213-0).
+    - En Unity el PARTICIPANTE solo ESCRIBE su código.
+    - Unity valida el código y obtiene el orden de escenarios y el
+      participant_id con una sola llamada:
+          GET /scenario-orders/by-code/{codi}
+
+Unity ya NO crea participantes ni genera códigos.
+
+============================================================
+2. FORMATO DEL CÓDIGO DEL PARTICIPANTE
+============================================================
+
+Formato:  {cabecera}-{numero}
+    - cabecera: 3 dígitos que codifican el orden de los 3 escenarios VR
+    - numero:   contador global que empieza en 0
+
+Ejemplos: 213-0, 132-1, 123-2
+
+Mapa de dígitos -> escenario:
+    1 = museum
+    2 = tension
+    3 = relaxed
+
+Ejemplos de orden:
+    "123" -> museum, tension, relaxed
+    "213" -> tension, museum, relaxed
+    "321" -> relaxed, tension, museum
+
+(El escenario "ui" no aparece en la cabecera; va siempre el primero.)
+
+============================================================
+3. FLUJO COMPLETO DE UNA SESIÓN DE EXPERIMENTO
+============================================================
+
+Resumen visual del flujo:
+
+  [Pantalla código] 
+        |
+        v
+  GET /scenario-orders/by-code/{codi}   --> participant_id + order
+        |
+        v
+  Formulario PRE  (pre_experiment_v1)   --> guardar respuestas
+        |
+        v
+  Escenario "ui" (práctica)
+        |
+        v
+  Para cada escenario en "order" (museum/tension/relaxed):
+        POST /sessions                  --> session_id + imatges
+        (ejecutar los trials en VR)
+        POST /sessions/{id}/results     --> enviar resultados de trials
+        Formulario POST (post_scenario_presence_v1)
+        POST /sessions/{id}/form-response --> guardar respuestas form
+        PATCH /sessions/{id}/status     --> marcar "completed"
+        |
+        v
+  Formulario FINAL (final_experiment_v1)
+        |
+        v
+  [Fin]
+
+NOTA sobre el escenario "ui": normalmente es práctica. Si también
+queréis registrar sus trials/encuestas, tratadlo igual que los demás
+(crear sesión con scenario="ui"). Si es solo práctica, podéis no
+crear sesión para "ui".
+
+============================================================
+4. PASO A PASO CON ENDPOINTS
+============================================================
+
+------------------------------------------------------------
+PASO 1 — El participante escribe su código
+------------------------------------------------------------
+Pantalla simple con un campo de texto. El participante teclea el
+código que le dio el investigador (ej. "213-0").
+
+------------------------------------------------------------
+PASO 2 — Resolver el código
+------------------------------------------------------------
+GET /scenario-orders/by-code/213-0
+Header: X-Unity-Token: <UNITY_API_TOKEN>
+
+Respuesta 200:
+{
+  "participant_id": "447d9c26-7f19-44cf-b15a-603c9a3d371d",
+  "codi": "213-0",
+  "header": "213",
+  "order": ["tension", "museum", "relaxed"],
+  "mapping": { "1": "museum", "2": "tension", "3": "relaxed" }
+}
+
+- Si devuelve 404 -> el código no existe. Mostrar error y volver a pedirlo.
+- Guardar "participant_id" (lo necesitaréis para crear sesiones).
+- Guardar "order" (el orden de los escenarios VR).
+
+------------------------------------------------------------
+PASO 3 — Formulario PREVIO (antes de empezar)
+------------------------------------------------------------
+GET /forms/by-name/pre_experiment_v1?lang=ca
+Header: X-Unity-Token: <UNITY_API_TOKEN>
+
+Dibujar el formulario (ver sección 6 para tipos de campo) y enviar
+las respuestas. Este formulario es global (no por escenario).
+Para enviarlo necesitáis una sesión; opciones:
+  a) Enviarlo asociado a la primera sesión que creéis, o
+  b) Crear primero la primera sesión y mandarlo ahí.
+Lo más simple: guardar las respuestas y enviarlas junto con la
+primera sesión (ver PASO 5, endpoint questionnaire).
+
+------------------------------------------------------------
+PASO 4 — (Opcional) Escenario "ui" de práctica
+------------------------------------------------------------
+Si es solo práctica, ejecutadlo sin crear sesión.
+Si queréis registrarlo, haced lo mismo que en el PASO 5 con
+scenario = "ui".
+
+------------------------------------------------------------
+PASO 5 — Por cada escenario VR (en el orden de "order")
+------------------------------------------------------------
+
+5.1) Crear la sesión:
+POST /sessions
+Header: X-Unity-Token: <UNITY_API_TOKEN>
+Content-Type: application/json
+Body:
+{
+  "participant_id": "447d9c26-7f19-44cf-b15a-603c9a3d371d",
+  "scenario": "tension"
+}
+
+Respuesta:
+{
+  "session_id": "uuid-de-la-sesion",
+  "imatges": [
+    { "imatge_id": "uuid", "emocio": "alegria", "url": "https://...", "es_repeticio": false },
+    ...
+  ]
+}
+- "imatges" es el orden de imágenes a mostrar en VR.
+- "es_repeticio" = true marca imágenes repetidas (para analítica).
+  Mostradlas igual; solo es una marca interna.
+
+5.2) Ejecutar los trials en VR.
+Para cada imagen el participante responde una emoción; medid el
+tiempo de reacción y, si lo tenéis, la trayectoria de mano y el
+face tracking.
+
+5.3) Enviar los resultados de los trials:
+POST /sessions/{session_id}/results
+Header: X-Unity-Token: <UNITY_API_TOKEN>
+Content-Type: application/json
+Body:
+{
+  "respostes": [
+    {
+      "imatge_id": "uuid-de-la-imagen",
+      "ordre": 1,
+      "emocio_resposta": "alegria",
+      "temps_reaccio_ms": 1234,
+      "trajectoria_ma": [ { "t": 0, "x": 0.1, "y": 0.2, "z": 0.3 } ],
+      "face_tracking": { "blendshapes": {} }
+    }
+  ]
+}
+- "ordre" empieza en 1 y sigue el orden en que se mostraron.
+- "emocio_resposta": la emoción elegida por el participante.
+- "trajectoria_ma" y "face_tracking" son opcionales (pueden ser null).
+
+5.4) Mostrar el formulario POSTERIOR al escenario:
+GET /forms/by-name/post_scenario_presence_v1?lang=ca
+
+5.5) Enviar las respuestas del formulario:
+POST /sessions/{session_id}/form-response
+Header: X-Unity-Token: <UNITY_API_TOKEN>
+Content-Type: application/json
+(ver el formato del cuerpo en la sección 7)
+
+5.6) Marcar la sesión como completada:
+PATCH /sessions/{session_id}/status
+Header: X-Unity-Token: <UNITY_API_TOKEN>
+Content-Type: application/json
+Body:
+{ "status": "completed" }
+(otros estados posibles: "error", "interrupted")
+
+------------------------------------------------------------
+PASO 6 — Formulario FINAL (al terminar todos los escenarios)
+------------------------------------------------------------
+GET /forms/by-name/final_experiment_v1?lang=ca
+Enviar las respuestas igual que en 5.5 (POST .../form-response),
+asociándolo a la última sesión.
+
+============================================================
+5. LOS 3 FORMULARIOS
+============================================================
+
+pre_experiment_v1          -> antes de empezar (1 vez)
+post_scenario_presence_v1  -> después de CADA escenario
+final_experiment_v1        -> al final (1 vez)
+
+Todos existen en 3 idiomas: ?lang=ca | es | en  (usad "ca").
+
+Cada formulario se obtiene con:
+GET /forms/by-name/{nombre}?lang=ca
+
+Respuesta (estructura):
+{
+  "definition_id": "uuid",
+  "name": "pre_experiment_v1",
+  "title": "Formulari previ",
+  "version": "1",
+  "lang": "ca",
+  "description": "...",
+  "moment": "before_experiment",
+  "fields": [
+    {
+      "field": "age",          // id interno (se guarda)
+      "label": "Edat",         // texto visible
+      "type": "number",        // tipo de campo
+      "ordre": 2,              // orden de aparición
+      "required": true,
+      "options": [],           // solo en "select"
+      "config": { "min": 18, "max": 99 }  // metadatos opcionales
+    }
+  ]
+}
+Dibujad los campos ordenados por "ordre".
+
+============================================================
+6. TIPOS DE CAMPO Y CÓMO MOSTRARLOS
+============================================================
+
+(text)        Caja de texto de una línea. -> string
+(textarea)    Caja de texto multilínea.   -> string
+(number)      Campo numérico. Validar config.min / config.max si existen. -> número
+(select)      Lista de opciones (campo "options"). El usuario elige UNA.
+              Cada opción: { label, value, ordre }. -> enviar el "value"
+(boolean)     Dos botones Sí/No (sin "options"). -> true / false
+(likert_1_7)  Escala de 7 botones (1..7), botones grandes para VR.
+              Mostrar etiquetas de extremos: config.min_label y config.max_label.
+              config.min/config.max pueden venir como 1/7; si no, usar fallback 1/7.
+              Pintar SIEMPRE 7 botones: 1, 2, 3, 4, 5, 6, 7. No usar escala 1..5.
+              Alinear min_label con boton 1 y max_label con boton 7.
+              -> entero 1..7
+(hidden)      NO se muestra. Lo rellena Unity automáticamente:
+              session_id  -> UUID de la sesión actual
+              scenario_id -> escenario actual (ui/museum/tension/relaxed)
+
+VISIBILIDAD CONDICIONAL:
+Un campo puede traer:
+  "config": { "visible_if": { "field": "technical_issues", "equals": true } }
+Significa: mostrar SOLO si el campo "technical_issues" vale true.
+Caso real: technical_issues_text aparece solo si technical_issues = true.
+
+VALIDACIONES antes de continuar:
+  - required = true -> no avanzar si está vacío.
+  - likert_1_7 -> solo enteros 1..7.
+  - select -> solo uno de los "value" definidos.
+  - number -> respetar config.min/config.max.
+  - hidden -> lo rellena el sistema, no el usuario.
+  - si un campo está oculto por visible_if, no es obligatorio.
+
+============================================================
+REGLAS UI PARA BOTONES:
+  - El grupo de botones debe estar centrado horizontalmente.
+  - En HorizontalLayoutGroup/GridLayoutGroup usar Child Alignment = Middle Center.
+  - Quitar padding lateral asimetrico; si hay varias filas, centrar cada fila.
+  - Botones con sprite 9-slice correcto:
+      Sprite Mode = Single, Mesh Type = Full Rect, Image Type = Sliced,
+      Border definido en los 4 lados desde Sprite Editor.
+  - Si el borde se deforma al escalar, sustituir el sprite por uno limpio.
+  - Para select/boolean/likert_1_7 no se puede saltar la pregunta:
+      * avanzar al seleccionar opcion, o
+      * mantener Continuar deshabilitado hasta tener valor.
+  - Para text/textarea/number se puede mostrar Continuar, validando antes.
+  - likert_1_7 pinta SIEMPRE 7 botones: 1, 2, 3, 4, 5, 6, 7.
+  - config.min/config.max pueden venir como 1/7; si no, fallback 1/7.
+  - En likert_1_7, min_label se alinea con el borde izquierdo del boton 1 y
+    max_label con el borde derecho del boton 7.
+
+============================================================
+7. ENVIAR RESPUESTAS DE UN FORMULARIO
+============================================================
+
+POST /sessions/{session_id}/form-response
+Header: X-Unity-Token: <UNITY_API_TOKEN>
+Content-Type: application/json
+
+Cuerpo (incluir el bloque "_form" con los metadatos del formulario):
+{
+  "responses": {
+    "_form": {
+      "definition_id": "uuid-del-formulario",
+      "name": "post_scenario_presence_v1",
+      "title": "Formulari posterior a l'escenari",
+      "version": "1",
+      "lang": "ca"
+    },
+    "answers": [
+      { "field": "session_id",          "type": "hidden",     "value": "uuid-sesion", "label": "ID de la sessió",    "ordre": 1,  "response_time_ms": 0 },
+      { "field": "scenario_id",         "type": "hidden",     "value": "tension",     "label": "Escenari realitzat", "ordre": 2,  "response_time_ms": 0 },
+      { "field": "presence_involvement","type": "likert_1_7", "value": 6,             "label": "...",                "ordre": 3,  "response_time_ms": 1840 },
+      { "field": "technical_issues",    "type": "boolean",    "value": false,         "label": "...",                "ordre": 15, "response_time_ms": 720 },
+      { "field": "scenario_comments",   "type": "textarea",   "value": "Tot bé.",     "label": "...",                "ordre": 17, "response_time_ms": 4100 }
+    ]
+  }
+}
+
+Valor "value" según el tipo:
+    text / textarea -> string
+    number          -> número
+    select          -> string (el value de la opción elegida)
+    boolean         -> true / false
+    likert_1_7      -> entero 1..7
+    hidden          -> el valor que rellena Unity
+
+Campo nuevo recomendado en cada answer:
+    response_time_ms -> tiempo de respuesta de esa pregunta del formulario,
+                        en milisegundos.
+Medir desde que la pregunta aparece y queda interactuable hasta que el
+participante confirma/selecciona la respuesta. Usad Time.realtimeSinceStartup
+o un reloj no escalado. No mezclarlo con temps_reaccio_ms de los trials VR:
+ese campo sigue siendo solo para imagenes/trials.
+En campos hidden se puede enviar 0 u omitir response_time_ms.
+
+Para el formulario PRE (global), poned scenario_id = "all" o el primero,
+y enviadlo asociado a la primera sesión creada.
+Para el FINAL, enviadlo asociado a la última sesión.
+
+VARIOS FORMULARIOS POR SESIÓN (IMPORTANTE):
+Una misma sesión puede recibir VARIOS formularios distintos (por ejemplo,
+el post-escenario y el final en la última sesión). El sistema los
+distingue por el nombre del formulario ("_form.name").
+La única regla: NO enviéis DOS VECES el MISMO formulario (mismo
+"_form.name") a la MISMA sesión. Si lo hacéis, el backend responde:
+    409  { "error": { "code": "FORM_RESPONSE_EXISTS", ... } }
+Esto sirve como protección anti-doble-envío. Si recibís ese 409,
+significa que ese formulario ya estaba guardado: podéis continuar.
+
+============================================================
+8. RESUMEN DE ENDPOINTS QUE USA UNITY
+============================================================
+
+Registro / orden:
+  GET  /scenario-orders/by-code/{codi}        -> validar código + orden + participant_id
+
+Sesiones:
+  POST  /sessions                             -> crear sesión (devuelve session_id + imágenes)
+  POST  /sessions/{id}/results                -> enviar trials
+  PATCH /sessions/{id}/status                 -> marcar completed/error/interrupted
+
+Formularios:
+  GET  /forms/by-name/pre_experiment_v1?lang=ca
+  GET  /forms/by-name/post_scenario_presence_v1?lang=ca
+  GET  /forms/by-name/final_experiment_v1?lang=ca
+  POST /sessions/{id}/form-response           -> enviar respuestas del formulario
+
+Todas con el header: X-Unity-Token: <UNITY_API_TOKEN>
+
+ENDPOINTS QUE YA NO SE USAN EN UNITY (eliminar):
+  GET  /scenario-orders/header   (lo decide ahora la web)
+  POST /participants             (los crea la web)
+
+============================================================
+9. CHECKLIST DE IMPLEMENTACIÓN UNITY
+============================================================
+[ ] Configurar BASE URL y header X-Unity-Token en el cliente HTTP.
+[ ] Pantalla para que el participante escriba su código.
+[ ] GET /scenario-orders/by-code/{codi}; manejar 404; guardar participant_id y order.
+[ ] Cliente de formularios: GET /forms/by-name/{name}?lang=ca.
+[ ] Renderizador de campos: text, textarea, number, select, boolean, likert_1_7, hidden.
+[ ] Aplicar config: min/max (number y likert_1_7), min_label/max_label (likert_1_7), visible_if (condicional).
+[ ] Centrar grupos de botones y corregir sprite 9-slice de botones.
+[ ] En likert_1_7, pintar 7 botones y alinear etiquetas con extremos 1 y 7.
+[ ] No permitir saltar campos required con Continuar.
+[ ] Autorrellenar hidden: session_id, scenario_id.
+[ ] Medir response_time_ms en cada pregunta visible del formulario.
+[ ] Formulario PRE (pre_experiment_v1) antes de empezar.
+[ ] Escenario "ui" (práctica) primero.
+[ ] Por cada escenario de "order":
+      [ ] POST /sessions (guardar session_id + imágenes).
+      [ ] Ejecutar trials en VR.
+      [ ] POST /sessions/{id}/results.
+      [ ] Formulario POST (post_scenario_presence_v1).
+      [ ] POST /sessions/{id}/form-response.
+      [ ] PATCH /sessions/{id}/status -> completed.
+[ ] Formulario FINAL (final_experiment_v1) al terminar.
+[ ] Validar required, rangos y tipos antes de permitir continuar.
+[ ] Quitar el código viejo: /scenario-orders/header y POST /participants.
+============================================================

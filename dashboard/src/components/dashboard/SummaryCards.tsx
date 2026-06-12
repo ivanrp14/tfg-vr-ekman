@@ -17,7 +17,7 @@ export function SummaryCards({
     {
       label: "Participants",
       value: String(participants),
-      hint: "Registre disponible a la base de dades",
+      hint: "Participants disponibles a la base de dades",
     },
     {
       label: "Sessions",

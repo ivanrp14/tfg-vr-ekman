@@ -2,26 +2,24 @@
   "nav": {
     "dashboard": "Overview",
     "participants": "Participants",
+    "participantsNew": "New participant",
     "sessions": "Sessions",
     "images": "Images",
-    "questionnaires": "Questionnaires",
     "forms": "Forms",
     "analytics": "Analytics",
-    "questAnalysis": "Quest. analysis",
-    "register": "Register",
+    "formsAnalysis": "Form response analysis",
     "exports": "Exports",
     "settings": "Settings"
   },
   "nav_desc": {
     "dashboard": "Study overview and key metrics.",
     "participants": "List and access to sessions.",
+    "participantsNew": "Generate short code and assign VR order.",
     "sessions": "Review of runs and statuses.",
     "images": "Stimuli catalogue.",
-    "questionnaires": "Active VR questions.",
     "forms": "Pre-session forms for Unity.",
     "analytics": "Experimental performance.",
-    "questAnalysis": "Responses and registration.",
-    "register": "Create initial records and complete data.",
+    "formsAnalysis": "Per-question timing and answers (not VR reaction time).",
     "exports": "Data download.",
     "settings": "Scenario order and repetitions."
   },
@@ -107,7 +105,6 @@
     "IMAGE_NOT_FOUND": "Image not found.",
     "INVALID_EMOTION": "The specified emotion is not valid.",
     "INVALID_ORDER_SEQUENCE": "Trial orders must be consecutive.",
-    "INVALID_REGISTRATION_STATUS": "Invalid registration status filter.",
     "INVALID_SCENARIO": "The specified scenario is not valid.",
     "INVALID_SESSION_STATUS": "Invalid session status.",
     "LOGIN_FAILED": "Incorrect username or password.",
@@ -116,12 +113,9 @@
     "PARTICIPANT_CODE_EXISTS": "A participant with that code already exists.",
     "PARTICIPANT_CODE_REQUIRED": "Participant code is required.",
     "PARTICIPANT_NOT_FOUND": "No participant found with that code.",
-    "QUESTIONNAIRE_DEFINITION_CONFLICT": "An equivalent questionnaire definition already exists.",
-    "QUESTIONNAIRE_DEFINITION_NOT_FOUND": "Questionnaire definition not found.",
-    "QUESTIONNAIRE_EXISTS": "This questionnaire has already been submitted for the session.",
-    "QUESTIONNAIRE_NOT_FOUND": "No questionnaire found for this session.",
+    "FORM_RESPONSE_EXISTS": "This form has already been submitted for the session.",
+    "FORM_RESPONSE_NOT_FOUND": "No form response found for this session.",
     "RESULTS_ALREADY_UPLOADED": "Results for this session have already been uploaded.",
-    "SESSION_ALREADY_REGISTERED": "This session already has a complete participant registration.",
     "SESSION_NOT_FOUND": "Session not found.",
     "TOKEN_INVALID": "Your session has expired. Please log in again.",
     "UNITY_TOKEN_INVALID": "The Unity token is invalid or was not sent.",
@@ -166,12 +160,168 @@
     "validHeaders": "Valid headers"
   },
   "analytics": {
+    "page": {
+      "eyebrow": "Analysis",
+      "title": "Experimental analytics",
+      "description": "VR performance, errors, reaction time and tracking signals organized by section.",
+      "nav": {
+        "performance": "Performance",
+        "timing": "Timing and tracking",
+        "participants": "Participants",
+        "context": "Context",
+        "forms": "Form analysis"
+      },
+      "sections": {
+        "performance": {
+          "eyebrow": "Performance",
+          "title": "Accuracy and errors",
+          "description": "Check whether the participant is correct, where they err, and whether scenario changes outcomes."
+        },
+        "timing": {
+          "eyebrow": "Dynamics",
+          "title": "Timing, hesitation and tracking",
+          "description": "Separates accuracy from speed: a participant can be correct and still hesitate."
+        },
+        "participants": {
+          "eyebrow": "Profile",
+          "title": "Participants",
+          "description": "Segment results by participant variables to spot sample differences."
+        },
+        "context": {
+          "eyebrow": "Context",
+          "title": "Interpretive frame",
+          "description": "Literature comparison is indicative only: context, not direct equivalence."
+        }
+      },
+      "cards": {
+        "accuracyByEmotion": {
+          "title": "Accuracy by emotion",
+          "subtitle": "Hit rate by ground-truth emotion of the stimulus"
+        },
+        "confusionMatrix": {
+          "title": "Confusion matrix",
+          "subtitle": "Ground-truth emotion vs participant response"
+        },
+        "valence": {
+          "title": "Valence distribution",
+          "subtitle": "Share of positive, neutral and negative responses vs stimuli"
+        },
+        "scenarioComparison": {
+          "title": "Scenario comparison",
+          "subtitle": "VR accuracy and reaction time by scenario (with ANOVA when sample allows)"
+        },
+        "crossScenarioRepeats": {
+          "title": "Images repeated across scenarios",
+          "subtitle": "Within-subject control: same image in different VR environments"
+        },
+        "withinRepeats": {
+          "title": "Test-retest reliability (within scenario)",
+          "subtitle": "Compares first presentation of an image with its repeat in the same session"
+        },
+        "learningCurve": {
+          "title": "Learning and fatigue during session",
+          "subtitle": "VR accuracy and reaction time evolution by trial position"
+        },
+        "reactionTimes": {
+          "title": "VR reaction time",
+          "subtitle": "Median and 90th percentile by ground-truth emotion (time to choose emotion on image)"
+        },
+        "hesitation": {
+          "title": "Hesitation",
+          "subtitle": "Trials with VR reaction time above the 75th percentile threshold"
+        },
+        "faceTracking": {
+          "title": "Face tracking",
+          "subtitle": "Mean facial signal magnitude by correct vs incorrect trials"
+        },
+        "participantSegments": {
+          "title": "Participant segmentation",
+          "subtitle": "Prior VR experience and age band"
+        },
+        "literature": {
+          "title": "VR vs literature",
+          "subtitle": "Indicative reference, not experimental equivalence"
+        },
+        "formsLink": {
+          "title": "Form analysis",
+          "body": "Responses sent by Unity have a dedicated view with collapsible fields.",
+          "action": "View forms"
+        }
+      }
+    },
+    "forms": {
+      "eyebrow": "Forms",
+      "title": "Form analysis",
+      "description": "Response distribution and time spent on each form question (not VR reaction time).",
+      "timingNote": "The «Time to answer» column shows the median time the participant spends on each form question (Unity sends response_time_ms). No standard deviation or outlier filtering is applied.",
+      "summary": {
+        "forms": "Forms",
+        "fields": "Fields",
+        "sessions": "Sessions",
+        "participants": "Participants",
+        "values": "Values"
+      },
+      "quickRead": {
+        "title": "Quick read",
+        "subtitle": "Highlights computed from filtered responses.",
+        "mostSample": "Largest sample",
+        "slowestQuestion": "Slowest question",
+        "slowestAnswer": "Slowest answer",
+        "noForms": "No forms with sample data.",
+        "noTiming": "Unity is not sending per-question timing yet.",
+        "noComparableTiming": "No comparable response times."
+      },
+      "table": {
+        "answer": "Answer",
+        "sample": "Sample",
+        "questionTime": "Time to answer",
+        "questionTimeHint": "Median per response (ms spent on the question)",
+        "person": "person",
+        "people": "people",
+        "session": "session",
+        "sessions": "sessions",
+        "response": "response",
+        "responses": "responses",
+        "withTime": "{{count}} with timing",
+        "noTime": "No timing",
+        "noData": "No comparable data.",
+        "groups": "groups"
+      },
+      "empty": {
+        "title": "No form data yet",
+        "hint": "When forms are submitted, they will appear here grouped by definition.",
+        "noFields": "No comparable fields",
+        "unnamed": "Unnamed form"
+      },
+      "detail": {
+        "noReadableAnswers": "The form exists but contains no readable answers.",
+        "form": "Form",
+        "submitted": "Submitted",
+        "answeredFields": "Answered fields",
+        "totalTime": "Total form time",
+        "totalTimeHint": "Sum of per-question time (not VR image reaction time).",
+        "partialTiming": "Timing recorded for {{withTime}} of {{total}} fields",
+        "inheritedFrom": "Original data from session {{sessionId}}.",
+        "columnField": "Field",
+        "columnAnswer": "Answer",
+        "columnQuestionTime": "Time to answer",
+        "columnQuestionTimeHint": "Ms spent on the question"
+      },
+      "session": {
+        "title": "Form responses",
+        "subtitle": "Field, selected answer and time spent on each question (not VR reaction time).",
+        "emptyTitle": "No form",
+        "emptyHint": "Neither this session nor any other for the same participant has submitted forms.",
+        "inheritedBanner": "This session has no form of its own. Showing responses from session"
+      }
+    },
     "withinRepeats": {
       "title": "Test-retest reliability (within scenario)",
       "description": "For each image shown twice, the first response is compared to the repeated one.",
       "noPairs": "No repeat pairs to show. Enable repeated images in Settings.",
       "totalPairs": "Total pairs",
       "consistency": "Overall consistency",
+      "scenario": "Scenario",
       "byScenario": "By scenario",
       "byEmotion": "By emotion",
       "firstPresentation": "1st presentation",

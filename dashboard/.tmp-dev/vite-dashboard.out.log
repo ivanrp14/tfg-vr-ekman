@@ -1,0 +1,42 @@
+
+> tfg-vr-ekman-dashboard@0.2.0 dev
+> vite --host 127.0.0.1
+
+Re-optimizing dependencies because lockfile has changed
+
+  [32m[1mVITE[22m v5.4.21[39m  [2mready in [0m[1m563[22m[2m[0m ms[22m
+
+  [32m➜[39m  [1mLocal[22m:   [36mhttp://127.0.0.1:[1m5173[22m/[39m
+[2m23:55:08[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/layout/Sidebar.tsx, /src/index.css[22m
+[2m23:55:23[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2mpublic/locales/es/translation.json[22m
+[2m23:55:23[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2mpublic/locales/en/translation.json[22m
+[2m23:55:23[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2mpublic/locales/ca/translation.json[22m
+[2m23:55:58[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/AnalyticsPage.tsx, /src/index.css[22m
+[2m23:56:57[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/FormResponsesAnalyticsPage.tsx, /src/index.css[22m
+[2m23:57:20[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/FormResponsesAnalyticsPage.tsx, /src/index.css[22m
+[2m23:57:29[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/FormResponsesAnalyticsPage.tsx, /src/index.css[22m
+[2m23:57:43[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/FormsPage.tsx, /src/index.css[22m
+[2m0:08:59[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/ParticipantsPage.tsx, /src/index.css[22m
+[2m0:10:00[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/ParticipantsPage.tsx, /src/index.css[22m
+[2m0:10:00[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/ParticipantsPage.tsx, /src/index.css[22m
+[2m0:10:08[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/pages/ParticipantCompletionPage.tsx[22m
+[2m0:10:22[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/index.css, /src/App.tsx, /src/pages/LoginPage.tsx, /src/components/layout/AppLayout.tsx, /src/pages/FormResponsesAnalyticsPage.tsx, /src/pages/ImagesPage.tsx, /src/pages/AnalyticsPage.tsx, /src/pages/ExportsPage.tsx, /src/pages/OverviewPage.tsx, /src/pages/SettingsPage.tsx, /src/pages/SessionDetailPage.tsx, /src/pages/SessionsPage.tsx, /src/pages/FormsPage.tsx, /src/components/ui/ErrorAlert.tsx, /src/components/ui/ImageThumb.tsx[22m
+[2m0:10:32[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/types/api.ts[22m
+[2m0:11:32[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/FormResponsesAnalyticsPage.tsx, /src/index.css[22m
+[2m0:11:32[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/FormResponsesAnalyticsPage.tsx, /src/index.css[22m
+[2m0:15:30[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/layout/Sidebar.tsx, /src/index.css[22m
+[2m0:15:49[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/AnalyticsPage.tsx, /src/index.css[22m
+[2m0:16:16[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/AnalyticsPage.tsx, /src/index.css[22m
+[2m0:16:23[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/components/dashboard/SummaryCards.tsx[22m
+[2m0:16:29[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/OverviewPage.tsx, /src/index.css[22m
+[2m0:16:39[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2mpublic/locales/ca/translation.json[22m
+[2m0:16:48[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2mpublic/locales/es/translation.json[22m
+[2m0:16:56[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2mpublic/locales/en/translation.json[22m
+[2m0:17:22[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/index.css, /src/pages/SessionDetailPage.tsx[22m
+[2m0:35:21[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/index.css, /src/pages/SessionDetailPage.tsx[22m
+[2m0:37:47[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/index.css, /src/pages/SessionDetailPage.tsx[22m
+[2m0:51:33[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/types/api.ts[22m
+[2m0:51:54[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/FormResponsesAnalyticsPage.tsx, /src/index.css[22m
+[2m0:52:43[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/FormsPage.tsx, /src/index.css[22m
+[2m0:52:52[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/FormsPage.tsx, /src/index.css[22m
+[2m0:53:08[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/FormsPage.tsx, /src/index.css[22m

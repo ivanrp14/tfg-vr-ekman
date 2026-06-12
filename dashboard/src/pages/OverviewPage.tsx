@@ -11,7 +11,7 @@
 } from "lucide-react";
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
-import { analyticsApi, questionnaireApi, sessionsApi } from "../api/client";
+import { analyticsApi, formResponseApi, sessionsApi } from "../api/client";
 import { FilterBar } from "../components/filters/FilterBar";
 import { navigationItems } from "../components/layout/Sidebar";
 import { Card } from "../components/ui/Card";
@@ -102,8 +102,8 @@ export default function OverviewPage() {
   const overview = useAsyncResource(`overview:${analyticsQuery}`, () =>
     analyticsApi.overview(analyticsQuery),
   );
-  const qAgg = useAsyncResource("questionnaire-aggregate", () =>
-    questionnaireApi.aggregate(),
+  const qAgg = useAsyncResource("form-responses-aggregate", () =>
+    formResponseApi.aggregate(),
   );
   const byEmotion = useAsyncResource(`ae:${analyticsQuery}`, () =>
     analyticsApi.byEmotion(analyticsQuery),
@@ -258,7 +258,7 @@ export default function OverviewPage() {
               label="Participants"
               tone="primary"
               value={overview.data.participants}
-              hint="Registres a la base de dades"
+              hint="Participants a la base de dades"
             />
             <StatCard
               icon={Waves}
@@ -391,8 +391,7 @@ export default function OverviewPage() {
                 </Card>
               )}
 
-              {/* QUESTIONNAIRES MINI */}
-              <Card title="Qüestionaris" subtitle="Resum operatiu de respostes prèvies.">
+              <Card title="Formularis" subtitle="Resum operatiu de respostes enviades.">
                 {qAgg.loading && (
                   <div className="flex justify-center py-4">
                     <Spinner className="h-5 w-5" />
@@ -403,13 +402,13 @@ export default function OverviewPage() {
                   <div className="flex items-end justify-between gap-4">
                     <div>
                       <p className="font-display text-[40px] font-medium leading-none tracking-tight text-ink">
-                        {qAgg.data.total_questionnaires}
+                        {qAgg.data.total_form_responses}
                       </p>
-                      <p className="mt-1 text-xs text-ink-muted">Total enviats</p>
+                      <p className="mt-1 text-xs text-ink-muted">Respostes enviades</p>
                     </div>
                     <Link
                       className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-3 py-2 text-xs font-semibold text-ink-soft transition hover:border-ink-soft/30 hover:bg-surface-subtle"
-                      to="/analytics/questionnaires"
+                      to="/analytics/forms"
                     >
                       Analitzar
                       <ArrowRight className="h-3 w-3" strokeWidth={2.5} />

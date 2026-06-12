@@ -50,14 +50,21 @@ async def get_definition(db: AsyncSession, definition_id: uuid.UUID) -> FormDefi
     return result.scalars().unique().one_or_none()
 
 
-async def get_active_by_name(db: AsyncSession, *, name: str) -> FormDefinition | None:
+async def get_active_by_name(
+    db: AsyncSession,
+    *,
+    name: str,
+    lang: str | None = None,
+) -> FormDefinition | None:
+    filters = [FormDefinition.name == name, FormDefinition.is_active.is_(True)]
+    if lang:
+        filters.append(FormDefinition.lang == lang)
     result = await db.execute(
         select(FormDefinition)
         .options(_with_children())
-        .where(
-            FormDefinition.name == name,
-            FormDefinition.is_active.is_(True),
-        )
+        .where(*filters)
+        .order_by(FormDefinition.updated_at.desc())
+        .limit(1)
         .execution_options(populate_existing=True)
     )
     return result.scalars().unique().one_or_none()
@@ -67,12 +74,14 @@ async def deactivate_name(
     db: AsyncSession,
     *,
     name: str,
+    lang: str,
     except_id: uuid.UUID | None = None,
 ) -> None:
     stmt = (
         update(FormDefinition)
         .where(
             FormDefinition.name == name,
+            FormDefinition.lang == lang,
             FormDefinition.is_active.is_(True),
         )
         .values(is_active=False, updated_at=func.now())
@@ -105,6 +114,7 @@ def make_field_tree(
     ordre: int,
     required: bool,
     options: list[dict],
+    config: dict | None = None,
 ) -> FormField:
     return FormField(
         field=field,
@@ -112,6 +122,7 @@ def make_field_tree(
         field_type=field_type,
         ordre=ordre,
         required=required,
+        config=config,
         options=[
             FormOption(
                 label=option["label"],
