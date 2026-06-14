@@ -10,6 +10,8 @@ import type {
   FormDefinition,
   FormDefinitionListResponse,
   FormDefinitionPayload,
+  FormTranslationRequest,
+  FormTranslationResponse,
   HesitationOut,
   ImageListResponse,
   ImageOut,
@@ -218,6 +220,12 @@ export const formsApi = {
   activateDefinition: (id: string) =>
     apiJson<FormDefinition>(`/forms/${id}/activate`, {
       method: "POST",
+    }),
+  translateDefinition: (body: FormTranslationRequest) =>
+    apiJson<FormTranslationResponse>("/forms/translate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
     }),
 };
 

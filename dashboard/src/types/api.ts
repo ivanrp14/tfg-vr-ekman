@@ -184,6 +184,19 @@ export interface FormDefinitionListResponse {
   items: FormDefinition[];
 }
 
+export interface FormTranslationRequest {
+  source: FormDefinitionPayload;
+  target_langs?: string[];
+  overwrite_existing?: boolean;
+}
+
+export interface FormTranslationResponse {
+  source_lang: string;
+  target_langs: string[];
+  model: string;
+  items: FormDefinition[];
+}
+
 export interface AnalyticsMetaFilter {
   date_from: string | null;
   date_to: string | null;

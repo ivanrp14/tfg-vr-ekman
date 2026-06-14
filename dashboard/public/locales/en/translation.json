@@ -256,7 +256,7 @@
       "timingNote": "The «Time to answer» column shows the median time the participant spends on each form question (Unity sends response_time_ms). No standard deviation or outlier filtering is applied.",
       "summary": {
         "forms": "Forms",
-        "fields": "Fields",
+        "fields": "Questions",
         "sessions": "Sessions",
         "participants": "Participants",
         "values": "Values"
@@ -300,9 +300,9 @@
         "answeredFields": "Answered fields",
         "totalTime": "Total form time",
         "totalTimeHint": "Sum of per-question time (not VR image reaction time).",
-        "partialTiming": "Timing recorded for {{withTime}} of {{total}} fields",
+        "partialTiming": "Timing recorded for {{withTime}} of {{total}} questions",
         "inheritedFrom": "Original data from session {{sessionId}}.",
-        "columnField": "Field",
+        "columnField": "Question",
         "columnAnswer": "Answer",
         "columnQuestionTime": "Time to answer",
         "columnQuestionTimeHint": "Ms spent on the question"

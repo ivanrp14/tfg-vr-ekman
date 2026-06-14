@@ -193,3 +193,21 @@ async def get_active_form_by_name(
     if not form:
         raise AppError("ACTIVE_FORM_NOT_FOUND", "No active form for this name", status_code=404)
     return active_form_from_model(form)
+
+
+async def list_active_forms_by_moment(
+    db: AsyncSession,
+    moment: str,
+    lang: str | None = None,
+) -> list[ActiveFormOut]:
+    clean_moment = _normalize_name(moment)
+    if not clean_moment:
+        raise AppError("FORM_MOMENT_REQUIRED", "Form moment is required", status_code=400)
+
+    clean_lang = _normalize_name(lang) if lang else None
+    forms = await form_definition_repository.list_active_by_moment(
+        db,
+        moment=clean_moment,
+        lang=clean_lang,
+    )
+    return [active_form_from_model(form) for form in forms]

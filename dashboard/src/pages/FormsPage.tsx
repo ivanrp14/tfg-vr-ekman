@@ -1,5 +1,5 @@
-import { useEffect, useState, type FormEvent } from "react";
-import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { ArrowDown, ArrowUp, Languages, Plus, Trash2 } from "lucide-react";
 import { ApiError, formsApi } from "../api/client";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
@@ -73,6 +73,12 @@ type FormsCopy = {
   created: string;
   save: string;
   saving: string;
+  saveAndTranslate: string;
+  translating: string;
+  translateSuccess: (langs: string) => string;
+  reviewTranslations: string;
+  editTranslation: (lang: string) => string;
+  translationsLabel: string;
   clear: string;
   contentLangLabel: string;
   contentLangOptions: Record<string, string>;
@@ -139,9 +145,9 @@ const formsCopy: Record<PageLanguage, FormsCopy> = {
     nameLabel: "Nom",
     versionLabel: "Versió",
     fieldsTitle: "Camps",
-    fieldsHint: "Mantingues visibles només etiqueta i tipus; obre un camp si necessites més opcions.",
+    fieldsHint: "Escriu la pregunta i tria el tipus. Les claus internes es creen soles.",
     addField: "Afegir camp",
-    labelLabel: "Etiqueta",
+    labelLabel: "Pregunta",
     keyLabel: "Clau",
     typeLabel: "Tipus",
     moveUp: "Amunt",
@@ -157,6 +163,12 @@ const formsCopy: Record<PageLanguage, FormsCopy> = {
     created: "Formulari creat.",
     save: "Guardar",
     saving: "Guardant...",
+    saveAndTranslate: "Guardar i traduir IA",
+    translating: "Traduint...",
+    translateSuccess: (langs) => `Traduccions IA guardades: ${langs}.`,
+    reviewTranslations: "Revisa o edita les traduccions generades:",
+    editTranslation: (lang) => `Editar ${lang}`,
+    translationsLabel: "Traduccions",
     clear: "Netejar",
     contentLangLabel: "Idioma del contingut",
     contentLangOptions: { ca: "Català", es: "Castellà", en: "Anglès" },
@@ -229,9 +241,9 @@ const formsCopy: Record<PageLanguage, FormsCopy> = {
     nameLabel: "Nombre",
     versionLabel: "Versión",
     fieldsTitle: "Campos",
-    fieldsHint: "Mantén visibles solo etiqueta y tipo; abre un campo si necesitas más opciones.",
+    fieldsHint: "Escribe la pregunta y elige el tipo. Las claves internas se crean solas.",
     addField: "Añadir campo",
-    labelLabel: "Etiqueta",
+    labelLabel: "Pregunta",
     keyLabel: "Clave",
     typeLabel: "Tipo",
     moveUp: "Arriba",
@@ -247,6 +259,12 @@ const formsCopy: Record<PageLanguage, FormsCopy> = {
     created: "Formulario creado.",
     save: "Guardar",
     saving: "Guardando...",
+    saveAndTranslate: "Guardar y traducir IA",
+    translating: "Traduciendo...",
+    translateSuccess: (langs) => `Traducciones IA guardadas: ${langs}.`,
+    reviewTranslations: "Revisa o edita las traducciones generadas:",
+    editTranslation: (lang) => `Editar ${lang}`,
+    translationsLabel: "Traducciones",
     clear: "Limpiar",
     contentLangLabel: "Idioma del contenido",
     contentLangOptions: { ca: "Catalán", es: "Castellano", en: "Inglés" },
@@ -319,9 +337,9 @@ const formsCopy: Record<PageLanguage, FormsCopy> = {
     nameLabel: "Name",
     versionLabel: "Version",
     fieldsTitle: "Fields",
-    fieldsHint: "Keep only label and type visible; open a field when it needs more options.",
+    fieldsHint: "Write the question and choose the type. Internal keys are generated automatically.",
     addField: "Add field",
-    labelLabel: "Label",
+    labelLabel: "Question",
     keyLabel: "Key",
     typeLabel: "Type",
     moveUp: "Up",
@@ -337,6 +355,12 @@ const formsCopy: Record<PageLanguage, FormsCopy> = {
     created: "Form created.",
     save: "Save",
     saving: "Saving...",
+    saveAndTranslate: "Save and translate AI",
+    translating: "Translating...",
+    translateSuccess: (langs) => `AI translations saved: ${langs}.`,
+    reviewTranslations: "Review or edit the generated translations:",
+    editTranslation: (lang) => `Edit ${lang}`,
+    translationsLabel: "Translations",
     clear: "Clear",
     contentLangLabel: "Content language",
     contentLangOptions: { ca: "Catalan", es: "Spanish", en: "English" },
@@ -573,6 +597,53 @@ function trimPayload(
   };
 }
 
+type FormDefinitionGroup = {
+  key: string;
+  name: string;
+  version: string;
+  definitions: FormDefinition[];
+};
+
+function formGroupKey(definition: Pick<FormDefinition, "name" | "version">): string {
+  return `${definition.name}::${definition.version}`;
+}
+
+function groupFormDefinitions(definitions: FormDefinition[]): FormDefinitionGroup[] {
+  const groups = new Map<string, FormDefinitionGroup>();
+  for (const definition of definitions) {
+    const key = formGroupKey(definition);
+    const group = groups.get(key);
+    if (group) {
+      group.definitions.push(definition);
+    } else {
+      groups.set(key, {
+        key,
+        name: definition.name,
+        version: definition.version,
+        definitions: [definition],
+      });
+    }
+  }
+
+  return [...groups.values()]
+    .map((group) => ({
+      ...group,
+      definitions: [...group.definitions].sort((a, b) => a.lang.localeCompare(b.lang)),
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name) || a.version.localeCompare(b.version));
+}
+
+function preferredDefinitionForGroup(
+  group: FormDefinitionGroup,
+  language: PageLanguage,
+): FormDefinition {
+  return (
+    group.definitions.find((definition) => definition.lang === language) ??
+    group.definitions.find((definition) => definition.is_active) ??
+    group.definitions[0]
+  );
+}
+
 export default function FormsPage() {
   const { i18n } = useTranslation();
   const language = (i18n.resolvedLanguage ?? i18n.language ?? "ca") as PageLanguage;
@@ -583,10 +654,16 @@ export default function FormsPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<FormDefinitionPayload>(() => makeDefaultForm(language));
   const [saving, setSaving] = useState(false);
+  const [translating, setTranslating] = useState(false);
   const [activatingId, setActivatingId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<ApiError | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const [translatedDefinitions, setTranslatedDefinitions] = useState<FormDefinition[]>([]);
   const [initialSelectionDone, setInitialSelectionDone] = useState(false);
+  const formGroups = useMemo(
+    () => groupFormDefinitions(list.data?.items ?? []),
+    [list.data?.items],
+  );
 
   useEffect(() => {
     if (initialSelectionDone || editingId || !list.data?.items.length) return;
@@ -601,6 +678,7 @@ export default function FormsPage() {
     setForm(makeDefaultForm(language));
     setActionError(null);
     setSuccess(null);
+    setTranslatedDefinitions([]);
     setInitialSelectionDone(true);
   }
 
@@ -609,6 +687,7 @@ export default function FormsPage() {
     setForm(payloadFromDefinition(definition));
     setActionError(null);
     setSuccess(null);
+    setTranslatedDefinitions([]);
     setInitialSelectionDone(true);
   }
 
@@ -738,25 +817,55 @@ export default function FormsPage() {
     }));
   }
 
+  async function persistCurrentForm(): Promise<{ saved: FormDefinition; wasEditing: boolean }> {
+    const payload = trimPayload(form, copy);
+    const wasEditing = Boolean(editingId);
+    const saved = editingId
+      ? await formsApi.updateDefinition(editingId, payload)
+      : await formsApi.createDefinition(payload);
+    setEditingId(saved.id);
+    setForm(payloadFromDefinition(saved));
+    return { saved, wasEditing };
+  }
+
   async function save(event: FormEvent) {
     event.preventDefault();
     setSaving(true);
     setActionError(null);
     setSuccess(null);
+    setTranslatedDefinitions([]);
 
     try {
-      const payload = trimPayload(form, copy);
-      const saved = editingId
-        ? await formsApi.updateDefinition(editingId, payload)
-        : await formsApi.createDefinition(payload);
-      setEditingId(saved.id);
-      setForm(payloadFromDefinition(saved));
-      setSuccess(editingId ? copy.updated : copy.created);
+      const { wasEditing } = await persistCurrentForm();
+      setSuccess(wasEditing ? copy.updated : copy.created);
       list.refetch();
     } catch (e) {
       setActionError(e instanceof ApiError ? e : new ApiError(0, "SAVE_ERROR", String(e)));
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function saveAndTranslate() {
+    setTranslating(true);
+    setActionError(null);
+    setSuccess(null);
+    setTranslatedDefinitions([]);
+
+    try {
+      const { saved } = await persistCurrentForm();
+      const translated = await formsApi.translateDefinition({
+        source: payloadFromDefinition(saved),
+        overwrite_existing: true,
+      });
+      const langs = translated.items.map((item) => item.lang.toUpperCase()).join(", ");
+      setSuccess(copy.translateSuccess(langs));
+      setTranslatedDefinitions(translated.items);
+      list.refetch();
+    } catch (e) {
+      setActionError(e instanceof ApiError ? e : new ApiError(0, "TRANSLATE_ERROR", String(e)));
+    } finally {
+      setTranslating(false);
     }
   }
 
@@ -810,8 +919,9 @@ export default function FormsPage() {
                 <EmptyState title={copy.emptyTitle} hint={copy.emptyHint} />
               ) : (
                 <div className="space-y-3">
-                  {list.data.items.map((definition) => {
-                    const isSelected = editingId === definition.id;
+                  {formGroups.map((group) => {
+                    const isSelected = group.definitions.some((definition) => editingId === definition.id);
+                    const preferred = preferredDefinitionForGroup(group, language);
                     return (
                       <div
                         className={`rounded-xl border p-3 transition ${
@@ -819,18 +929,18 @@ export default function FormsPage() {
                             ? "border-ink-soft/40 bg-surface-subtle shadow-card"
                             : "border-line bg-surface hover:border-line-strong"
                         }`}
-                        key={definition.id}
+                        key={group.key}
                       >
                         <div className="flex flex-wrap items-start justify-between gap-3">
                           <div className="min-w-0">
                             <p className="truncate text-sm font-semibold text-ink">
-                              {definition.title}
+                              {preferred.title}
                             </p>
                             <p className="mt-1 font-mono text-xs text-ink-muted">
-                              {definition.name} - v{definition.version}
+                              {group.name} - v{group.version}
                             </p>
                           </div>
-                          {definition.is_active && (
+                          {group.definitions.some((definition) => definition.is_active) && (
                             <span className="rounded-full border border-emerald-200 bg-emerald-900/70 px-2 py-0.5 text-[11px] font-medium text-emerald-100">
                               {copy.active}
                             </span>
@@ -838,31 +948,53 @@ export default function FormsPage() {
                         </div>
 
                         <p className="mt-2 text-xs text-ink-muted">
-                          <span className="font-mono uppercase">{definition.lang ?? "ca"}</span>
+                          {copy.fieldsCount(preferred.fields.length)}
                           {" · "}
-                          {copy.fieldsCount(definition.fields.length)}
-                          {" · "}
-                          {formatDateTime(definition.updated_at)}
+                          {formatDateTime(preferred.updated_at)}
                         </p>
 
-                        <div className="mt-3 flex flex-wrap gap-2">
-                          <Button
-                            onClick={() => editDefinition(definition)}
-                            size="sm"
-                            type="button"
-                            variant="secondary"
-                          >
-                            {copy.edit}
-                          </Button>
-                          <Button
-                            disabled={definition.is_active || activatingId === definition.id}
-                            onClick={() => void activate(definition)}
-                            size="sm"
-                            type="button"
-                            variant="ghost"
-                          >
-                            {activatingId === definition.id ? copy.activating : copy.activate}
-                          </Button>
+                        <div className="mt-3 space-y-2">
+                          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-muted">
+                            {copy.translationsLabel}
+                          </p>
+                          <div className="flex flex-wrap gap-2">
+                            {group.definitions.map((definition) => {
+                              const lang = (definition.lang ?? "ca").toUpperCase();
+                              const editingThis = editingId === definition.id;
+                              return (
+                                <div
+                                  className={`flex items-center gap-1 rounded-xl border px-2 py-1 ${
+                                    editingThis
+                                      ? "border-ink-soft/50 bg-surface"
+                                      : "border-line bg-surface-subtle"
+                                  }`}
+                                  key={definition.id}
+                                >
+                                  <Button
+                                    onClick={() => editDefinition(definition)}
+                                    size="sm"
+                                    type="button"
+                                    variant={editingThis ? "secondary" : "ghost"}
+                                  >
+                                    {copy.editTranslation(lang)}
+                                  </Button>
+                                  <Button
+                                    disabled={definition.is_active || activatingId === definition.id}
+                                    onClick={() => void activate(definition)}
+                                    size="sm"
+                                    type="button"
+                                    variant="ghost"
+                                  >
+                                    {definition.is_active
+                                      ? copy.active
+                                      : activatingId === definition.id
+                                        ? copy.activating
+                                        : copy.activate}
+                                  </Button>
+                                </div>
+                              );
+                            })}
+                          </div>
                         </div>
                       </div>
                     );
@@ -990,7 +1122,7 @@ export default function FormsPage() {
                   return (
                     <div
                       className="grid gap-3 rounded-xl border border-line bg-surface-subtle p-3 lg:grid-cols-[auto,minmax(0,1fr),minmax(10rem,0.45fr),auto]"
-                      key={`${field.field}-${fieldIndex}`}
+                      key={fieldIndex}
                     >
                       <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-surface text-sm font-semibold text-ink-soft">
                         {fieldIndex + 1}
@@ -1019,6 +1151,15 @@ export default function FormsPage() {
                       </SelectField>
 
                       <div className="flex items-end gap-2">
+                        <label className="flex h-10 items-center gap-2 rounded-xl border border-line bg-surface px-3 text-sm font-medium text-ink-soft">
+                          <input
+                            checked={field.required}
+                            className="h-4 w-4 rounded border-line-strong text-ink-soft focus:ring-ink/20"
+                            onChange={(event) => updateField(fieldIndex, { required: event.target.checked })}
+                            type="checkbox"
+                          />
+                          {copy.required}
+                        </label>
                         <Button
                           aria-label={copy.moveUp}
                           className="w-8 px-0"
@@ -1053,31 +1194,6 @@ export default function FormsPage() {
                           variant="danger"
                         />
                       </div>
-
-                      <details className="rounded-xl border border-line bg-surface p-3 lg:col-span-4">
-                        <summary className="cursor-pointer text-xs font-semibold uppercase tracking-[0.16em] text-ink-muted">
-                          {copy.keyLabel} / {copy.required}
-                        </summary>
-                        <div className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,1fr),auto] sm:items-end">
-                          <TextInput
-                            className="font-mono"
-                            label={copy.keyLabel}
-                            maxLength={100}
-                            onChange={(event) => updateField(fieldIndex, { field: event.target.value })}
-                            required
-                            value={field.field}
-                          />
-                          <label className="flex h-10 items-center gap-2 rounded-xl border border-line bg-surface-subtle px-3 text-sm font-medium text-ink-soft">
-                            <input
-                              checked={field.required}
-                              className="h-4 w-4 rounded border-line-strong text-ink-soft focus:ring-ink/20"
-                              onChange={(event) => updateField(fieldIndex, { required: event.target.checked })}
-                              type="checkbox"
-                            />
-                            {copy.required}
-                          </label>
-                        </div>
-                      </details>
 
                       {hasExtraSettings && (
                         <details className="rounded-xl border border-line bg-surface p-3 lg:col-span-4">
@@ -1249,8 +1365,8 @@ export default function FormsPage() {
                             <div className="mt-3 grid gap-3 md:grid-cols-2">
                               {field.options.map((option, optionIndex) => (
                                 <div
-                                  className="grid gap-3 rounded-xl border border-line bg-surface-subtle p-3 sm:grid-cols-[minmax(0,1fr),minmax(0,0.8fr),auto]"
-                                  key={`${option.value}-${optionIndex}`}
+                                  className="grid gap-3 rounded-xl border border-line bg-surface-subtle p-3 sm:grid-cols-[minmax(0,1fr),auto]"
+                                  key={optionIndex}
                                 >
                                   <TextInput
                                     label={copy.optionTextLabel}
@@ -1263,16 +1379,6 @@ export default function FormsPage() {
                                     }
                                     required
                                     value={option.label}
-                                  />
-                                  <TextInput
-                                    className="font-mono"
-                                    label={copy.optionValueLabel}
-                                    maxLength={100}
-                                    onChange={(event) =>
-                                      updateOption(fieldIndex, optionIndex, { value: event.target.value })
-                                    }
-                                    required
-                                    value={option.value}
                                   />
                                   {(field.type === "word_list" || field.type === "select") && (
                                     <div className="flex items-end">
@@ -1304,15 +1410,43 @@ export default function FormsPage() {
             <ErrorAlert error={actionError} />
             {success && (
               <div className="rounded-xl border border-emerald-200 bg-emerald-900/70 px-4 py-3 text-sm text-emerald-100">
-                {success}
+                <p>{success}</p>
+                {translatedDefinitions.length > 0 && (
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <span className="text-xs text-emerald-100/80">{copy.reviewTranslations}</span>
+                    {translatedDefinitions.map((definition) => {
+                      const lang = (definition.lang ?? "ca").toUpperCase();
+                      return (
+                        <Button
+                          key={definition.id}
+                          onClick={() => editDefinition(definition)}
+                          size="sm"
+                          type="button"
+                          variant="secondary"
+                        >
+                          {copy.editTranslation(lang)}
+                        </Button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             )}
 
             <div className="flex flex-wrap items-center gap-3">
-              <Button disabled={saving} type="submit">
+              <Button disabled={saving || translating} type="submit">
                 {saving ? copy.saving : copy.save}
               </Button>
-              <Button onClick={startNew} type="button" variant="ghost">
+              <Button
+                disabled={saving || translating}
+                icon={Languages}
+                onClick={() => void saveAndTranslate()}
+                type="button"
+                variant="secondary"
+              >
+                {translating ? copy.translating : copy.saveAndTranslate}
+              </Button>
+              <Button disabled={saving || translating} onClick={startNew} type="button" variant="ghost">
                 {copy.clear}
               </Button>
             </div>

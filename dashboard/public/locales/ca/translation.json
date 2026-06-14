@@ -256,7 +256,7 @@
       "timingNote": "La columna «Temps per respondre» mostra la mediana del temps que el participant dedica a cada pregunta del formulari (Unity envia response_time_ms). No inclou desviació típica ni filtres d'outliers.",
       "summary": {
         "forms": "Formularis",
-        "fields": "Camps",
+        "fields": "Preguntes",
         "sessions": "Sessions",
         "participants": "Participants",
         "values": "Valors"
@@ -300,9 +300,9 @@
         "answeredFields": "Camps respostos",
         "totalTime": "Temps total del formulari",
         "totalTimeHint": "Suma del temps per pregunta (no és el temps de reacció VR a les imatges).",
-        "partialTiming": "Temps registrat en {{withTime}} de {{total}} camps",
+        "partialTiming": "Temps registrat en {{withTime}} de {{total}} preguntes",
         "inheritedFrom": "Dades originals de la sessió {{sessionId}}.",
-        "columnField": "Camp",
+        "columnField": "Pregunta",
         "columnAnswer": "Resposta",
         "columnQuestionTime": "Temps per respondre",
         "columnQuestionTimeHint": "Ms dedicats a la pregunta"

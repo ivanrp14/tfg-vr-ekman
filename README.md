@@ -141,6 +141,9 @@ Copia `.env.example` a `.env` y completa los valores marcados como obligatorios 
 | `DASHBOARD_PASSWORD_HASH` | Hash **bcrypt** de la contraseña (no la contraseña en claro) |
 | `VITE_API_URL` | URL de la API **tal como la ve el navegador** al build del dashboard (p. ej. `http://localhost:8000` en desarrollo en el mismo PC) |
 | `DASHBOARD_PORT` | Puerto del contenedor nginx del dashboard (por defecto `3000` → `80` interno) |
+| `OLLAMA_BASE_URL` | URL de Ollama para traducción IA de formularios. En Docker Compose se usa `http://ollama:11434`; en backend local, `http://localhost:11434` |
+| `OLLAMA_MODEL` | Modelo local de Ollama para traducir formularios (por defecto `qwen2.5:1.5b`) |
+| `OLLAMA_TIMEOUT_SECONDS` | Tiempo máximo de espera para una traducción IA |
 
 **Generar hash de contraseña del dashboard** (requiere `bcrypt`):
 
@@ -163,6 +166,7 @@ Comportamiento:
 - **db**: PostgreSQL 16 con volumen persistente; ejecuta `postgres/init.sql` solo en la primera inicialización del volumen.
 - **api**: instala dependencias en la imagen, ejecuta `alembic upgrade head` al arrancar y levanta Uvicorn en el puerto `8000` del contenedor.
 - **dashboard**: construye la SPA con `VITE_API_URL` y sirve estáticos con nginx.
+- **ollama**: servicio local para traducción IA de formularios; se levanta junto con el resto de servicios.
 
 URLs habituales (host):
 
@@ -174,6 +178,19 @@ URLs habituales (host):
 | Dashboard | http://localhost:3000 |
 
 **Imágenes de estímulo**: coloca los ficheros referenciados en BD (campo `ruta_fitxer`) bajo `assets/imatges/` para que `GET /images/{id}/file` no devuelva 404.
+
+### Traducción IA de formularios con Ollama
+
+Para crear un formulario en un idioma y generar las otras variantes desde el dashboard:
+
+```bash
+docker compose up -d --build
+docker compose exec ollama ollama pull qwen2.5:1.5b
+```
+
+En **Formularios**, escribe el contenido en `ca`, `es` o `en` y pulsa **Guardar y traducir IA**. El backend guarda el formulario fuente y crea/actualiza las versiones hermanas con el mismo `name` y `version`, cambiando solo `lang` y los textos visibles: título, descripción, preguntas, opciones y etiquetas de escala.
+
+Si prefieres otro modelo local, cambia `OLLAMA_MODEL` (por ejemplo en `.env`) y descárgalo dentro del contenedor con `docker compose exec ollama ollama pull NOMBRE_DEL_MODELO`.
 
 ---
 

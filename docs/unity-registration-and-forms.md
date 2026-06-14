@@ -67,11 +67,12 @@ Use the `participant_id` UUID from step 2. For `order = ["tension", "museum", "r
 2. `POST /sessions` with `"participant_id": "<uuid>", "scenario": "museum"`
 3. `POST /sessions` with `"participant_id": "<uuid>", "scenario": "relaxed"`
 
-## 4. Getting a form by name and language
+## 4. Getting forms by moment and language
 
 There are now three canonical, versioned forms. Each one exists in three
-languages (`ca`, `es`, `en`) and all are active, so Unity can fetch any of them
-by name and language:
+languages (`ca`, `es`, `en`) and all are active. Unity should normally fetch
+forms by moment, so new forms can be added from the dashboard without changing
+Unity code:
 
 | Form name | Moment | When to show it |
 | --- | --- | --- |
@@ -79,59 +80,64 @@ by name and language:
 | `post_scenario_presence_v1` | `after_scenario` | After each scenario (`ui`, `museum`, `relaxed`, `tension`). |
 | `final_experiment_v1` | `after_experiment` | After all scenarios are finished. |
 
-Request the active form definition by name, passing the desired language with the
-optional `lang` query parameter (defaults to the most recently updated active
-definition if omitted):
+Request the active form definitions for the current moment, passing the desired
+language with the optional `lang` query parameter:
 
 ```http
-GET /forms/by-name/pre_experiment_v1?lang=en
+GET /forms/by-moment/before_experiment?lang=en
 X-Unity-Token: <UNITY_API_TOKEN>
 ```
+
+The response is an array. Unity should render and submit each returned form in
+order. The older `GET /forms/by-name/{name}?lang=en` endpoint remains available
+for compatibility.
 
 Example response (truncated):
 
 ```json
-{
-  "definition_id": "00000000-0000-0000-0000-000000000000",
-  "name": "pre_experiment_v1",
-  "title": "Pre-experiment form",
-  "version": "1",
-  "lang": "en",
-  "description": "Demographic data and prior experience of the participant.",
-  "moment": "before_experiment",
-  "fields": [
-    {
-      "field": "age",
-      "label": "Age",
-      "type": "number",
-      "ordre": 2,
-      "required": true,
-      "options": [],
-      "config": { "min": 18, "max": 99 }
-    },
-    {
-      "field": "gender",
-      "label": "Gender",
-      "type": "select",
-      "ordre": 3,
-      "required": true,
-      "options": [
-        { "label": "Female", "value": "dona", "ordre": 1 },
-        { "label": "Male", "value": "home", "ordre": 2 }
-      ],
-      "config": null
-    },
-    {
-      "field": "videogame_experience",
-      "label": "Indicate your level of experience and knowledge of video games.",
-      "type": "likert_1_7",
-      "ordre": 7,
-      "required": true,
-      "options": [],
-      "config": { "min": 1, "max": 7, "min_label": "No experience", "max_label": "Expert" }
-    }
-  ]
-}
+[
+  {
+    "definition_id": "00000000-0000-0000-0000-000000000000",
+    "name": "pre_experiment_v1",
+    "title": "Pre-experiment form",
+    "version": "1",
+    "lang": "en",
+    "description": "Demographic data and prior experience of the participant.",
+    "moment": "before_experiment",
+    "fields": [
+      {
+        "field": "age",
+        "label": "Age",
+        "type": "number",
+        "ordre": 2,
+        "required": true,
+        "options": [],
+        "config": { "min": 18, "max": 99 }
+      },
+      {
+        "field": "gender",
+        "label": "Gender",
+        "type": "select",
+        "ordre": 3,
+        "required": true,
+        "options": [
+          { "label": "Female", "value": "dona", "ordre": 1 },
+          { "label": "Male", "value": "home", "ordre": 2 }
+        ],
+        "config": null
+      },
+      {
+        "field": "videogame_experience",
+        "label": "Indicate your level of experience and knowledge of video games.",
+        "type": "likert_1_7",
+        "ordre": 7,
+        "required": true,
+        "options": [],
+        "config": { "min": 1, "max": 7, "min_label": "No experience", "max_label": "Expert" }
+      }
+    ]
+  }
+]
 ```
 
 ### Field types and rendering rules
@@ -237,8 +243,8 @@ Hidden fields may omit `response_time_ms` or send `0`.
 - Show a text input for the participant to enter their code (given by the researcher).
 - Call `GET /scenario-orders/by-code/{codi}` to validate the code and get `participant_id` + `order`.
 - Create sessions in the order returned by `order`, using the `participant_id` UUID.
-- Add a form-definition client for `GET /forms/by-name/{name}?lang={lang}`.
-- Fetch `pre_experiment_v1` before the run, `post_scenario_presence_v1` after each scenario, and `final_experiment_v1` at the end.
+- Add a form-definition client for `GET /forms/by-moment/{moment}?lang={lang}`.
+- Fetch `before_experiment` before the run, `after_scenario` after each scenario, and `after_experiment` at the end; render every form returned by each request.
 - Render `text`, `textarea`, `number`, `select`, `boolean`, `likert_1_7` and `hidden` fields from the returned schema (see field rules above).
 - Honor `config.min`/`config.max` for `number` and `likert_1_7`, `config.min_label`/`config.max_label` for `likert_1_7`, and `config.visible_if` for conditional fields.
 - Center option button groups horizontally. Use a correctly sliced button sprite (`Image Type = Sliced`, border set on all four sides) so the outline does not deform when scaled.

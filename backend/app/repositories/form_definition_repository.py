@@ -50,6 +50,26 @@ async def get_definition(db: AsyncSession, definition_id: uuid.UUID) -> FormDefi
     return result.scalars().unique().one_or_none()
 
 
+async def get_by_identity(
+    db: AsyncSession,
+    *,
+    name: str,
+    version: str,
+    lang: str,
+) -> FormDefinition | None:
+    result = await db.execute(
+        select(FormDefinition)
+        .options(_with_children())
+        .where(
+            FormDefinition.name == name,
+            FormDefinition.version == version,
+            FormDefinition.lang == lang,
+        )
+        .execution_options(populate_existing=True)
+    )
+    return result.scalars().unique().one_or_none()
+
+
 async def get_active_by_name(
     db: AsyncSession,
     *,
@@ -68,6 +88,25 @@ async def get_active_by_name(
         .execution_options(populate_existing=True)
     )
     return result.scalars().unique().one_or_none()
+
+
+async def list_active_by_moment(
+    db: AsyncSession,
+    *,
+    moment: str,
+    lang: str | None = None,
+) -> list[FormDefinition]:
+    filters = [FormDefinition.moment == moment, FormDefinition.is_active.is_(True)]
+    if lang:
+        filters.append(FormDefinition.lang == lang)
+    result = await db.execute(
+        select(FormDefinition)
+        .options(_with_children())
+        .where(*filters)
+        .order_by(FormDefinition.name.asc(), FormDefinition.version.asc(), FormDefinition.updated_at.desc())
+        .execution_options(populate_existing=True)
+    )
+    return list(result.scalars().unique().all())
 
 
 async def deactivate_name(

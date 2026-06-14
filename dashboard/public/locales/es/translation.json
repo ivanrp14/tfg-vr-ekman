@@ -256,7 +256,7 @@
       "timingNote": "La columna «Tiempo por responder» muestra la mediana del tiempo que el participante dedica a cada pregunta del formulario (Unity envía response_time_ms). No incluye desviación típica ni filtros de outliers.",
       "summary": {
         "forms": "Formularios",
-        "fields": "Campos",
+        "fields": "Preguntas",
         "sessions": "Sesiones",
         "participants": "Participantes",
         "values": "Valores"
@@ -300,9 +300,9 @@
         "answeredFields": "Campos respondidos",
         "totalTime": "Tiempo total del formulario",
         "totalTimeHint": "Suma del tiempo por pregunta (no es el tiempo de reacción VR en las imágenes).",
-        "partialTiming": "Tiempo registrado en {{withTime}} de {{total}} campos",
+        "partialTiming": "Tiempo registrado en {{withTime}} de {{total}} preguntas",
         "inheritedFrom": "Datos originales de la sesión {{sessionId}}.",
-        "columnField": "Campo",
+        "columnField": "Pregunta",
         "columnAnswer": "Respuesta",
         "columnQuestionTime": "Tiempo por responder",
         "columnQuestionTimeHint": "Ms dedicados a la pregunta"

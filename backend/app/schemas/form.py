@@ -134,6 +134,31 @@ class FormDefinitionUpdate(FormDefinitionBase):
     pass
 
 
+class FormDefinitionTranslateIn(BaseModel):
+    source: FormDefinitionCreate
+    target_langs: list[str] | None = Field(default=None, min_length=1, max_length=3)
+    overwrite_existing: bool = True
+
+    model_config = ConfigDict(extra="forbid")
+
+    @field_validator("target_langs", mode="before")
+    @classmethod
+    def normalize_target_langs(cls, value: object) -> object:
+        if value is None:
+            return None
+        if isinstance(value, list):
+            return [_strip_lower(item) for item in value]
+        return value
+
+    @model_validator(mode="after")
+    def validate_target_lang_identity(self) -> "FormDefinitionTranslateIn":
+        if not self.target_langs:
+            return self
+        if len(self.target_langs) != len(set(self.target_langs)):
+            raise ValueError("Target languages must be unique")
+        return self
+
+
 class FormOptionOut(BaseModel):
     label: str
     value: str
@@ -168,6 +193,13 @@ class FormDefinitionListOut(BaseModel):
     total: int
     skip: int
     limit: int
+    items: list[FormDefinitionOut]
+
+
+class FormDefinitionTranslateOut(BaseModel):
+    source_lang: str
+    target_langs: list[str]
+    model: str
     items: list[FormDefinitionOut]
 
 

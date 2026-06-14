@@ -39,6 +39,9 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:3000"
     assets_imatges_dir: str = _default_assets_imatges_dir()
     export_max_rows: int = 500_000
+    ollama_base_url: str = "http://localhost:11434"
+    ollama_model: str = "qwen2.5:1.5b"
+    ollama_timeout_seconds: float = 90.0
 
     @property
     def cors_origin_list(self) -> list[str]:
