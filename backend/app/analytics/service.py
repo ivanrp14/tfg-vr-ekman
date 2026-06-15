@@ -1,6 +1,4 @@
-"""
-Analítiques agregades (SQL). Filtres opcionals via JOIN a `sessions`.
-"""
+"""Aggregate analytics SQL queries."""
 
 from __future__ import annotations
 
@@ -12,19 +10,19 @@ from sqlalchemy import select, text, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.analytics.filters import AnalyticsFilters, respostes_from_filtered_sessions, session_where_sql
+from app.analytics.filters import AnalyticsFilters, responses_from_filtered_sessions, session_where_sql
 from app.models.form_definition import FormDefinition, FormField
 
-EMOTIONS = ["alegria", "tristesa", "por", "enfado", "sorpresa", "fastig", "neutral"]
+EMOTIONS = ["joy", "sadness", "fear", "anger", "surprise", "disgust", "neutral"]
 
 VALENCE_MAP: dict[str, str] = {
-    "alegria": "positive",
-    "sorpresa": "positive",
+    "joy": "positive",
+    "surprise": "positive",
     "neutral": "neutral",
-    "tristesa": "negative",
-    "por": "negative",
-    "fastig": "negative",
-    "enfado": "negative",
+    "sadness": "negative",
+    "fear": "negative",
+    "disgust": "negative",
+    "anger": "negative",
 }
 VALENCE_BUCKETS: tuple[str, ...] = ("positive", "neutral", "negative")
 FORM_LANGS: tuple[str, ...] = ("ca", "es", "en")
@@ -38,11 +36,11 @@ LITERATURE_SNAPSHOT: dict[str, Any] = {
     "ekman_friesen_1971": {
         "task": "recognition_basic_emotions",
         "reported_accuracy_range": [0.86, 0.98],
-        "notes": "Varia segons cultura i canal (foto vs vídeo). Valor orientatiu.",
+        "notes": "Accuracy varies by culture and channel. This is an orientative value.",
     },
     "calvo_nummenmaa_2016_meta": {
         "task": "facial_expression_recognition",
-        "notes": "Meta-anàlisi; comparació directa amb VR requereix harmonització d’estimuli.",
+        "notes": "Meta-analysis; direct comparison with VR requires stimulus and protocol harmonization.",
     },
 }
 
@@ -61,18 +59,18 @@ def _meta_filters(f: AnalyticsFilters | None) -> dict[str, Any]:
 
 
 async def overview(db: AsyncSession, f: AnalyticsFilters | None = None) -> dict[str, Any]:
-    rf, rb = respostes_from_filtered_sessions(f)
+    rf, rb = responses_from_filtered_sessions(f)
     sw, sb = session_where_sql("s", f) if f and f.active() else ("", {})
 
     trials = (await db.execute(text(f"SELECT COUNT(*)::bigint {rf}"), rb)).scalar_one()
     mean_acc = (
         await db.execute(
-            text(f"SELECT COALESCE(AVG(CASE WHEN r.encert THEN 1.0 ELSE 0.0 END), 0)::float {rf}"),
+            text(f"SELECT COALESCE(AVG(CASE WHEN r.is_correct THEN 1.0 ELSE 0.0 END), 0)::float {rf}"),
             rb,
         )
     ).scalar_one()
     mean_rt = (
-        await db.execute(text(f"SELECT COALESCE(AVG(r.temps_reaccio_ms), 0)::float {rf}"), rb)
+        await db.execute(text(f"SELECT COALESCE(AVG(r.reaction_time_ms), 0)::float {rf}"), rb)
     ).scalar_one()
 
     sess_q = "SELECT COUNT(*)::bigint FROM sessions s WHERE 1=1" + sw
@@ -96,15 +94,15 @@ async def overview(db: AsyncSession, f: AnalyticsFilters | None = None) -> dict[
 async def by_emotion(db: AsyncSession, f: AnalyticsFilters | None = None) -> dict[str, Any]:
     sw, bind = session_where_sql("s", f) if f and f.active() else ("", {})
     sql = """
-        SELECT i.emocio::text AS ground_truth, COUNT(*)::bigint AS trials,
-               AVG(CASE WHEN r.encert THEN 1.0 ELSE 0.0 END)::float AS accuracy,
-               AVG(r.temps_reaccio_ms)::float AS mean_rt_ms
-        FROM respostes r
+        SELECT i.emotion::text AS ground_truth, COUNT(*)::bigint AS trials,
+               AVG(CASE WHEN r.is_correct THEN 1.0 ELSE 0.0 END)::float AS accuracy,
+               AVG(r.reaction_time_ms)::float AS mean_rt_ms
+        FROM responses r
         JOIN sessions s ON s.id = r.session_id
-        JOIN imatges i ON i.id = r.imatge_id
+        JOIN images i ON i.id = r.image_id
         WHERE 1=1
         """ + sw + """
-        GROUP BY i.emocio ORDER BY i.emocio
+        GROUP BY i.emotion ORDER BY i.emotion
         """
     r = await db.execute(text(sql), bind)
     return {"items": [dict(x) for x in r.mappings().all()], "meta": _meta_filters(f)}
@@ -113,14 +111,14 @@ async def by_emotion(db: AsyncSession, f: AnalyticsFilters | None = None) -> dic
 async def confusion_matrix(db: AsyncSession, f: AnalyticsFilters | None = None) -> dict[str, Any]:
     sw, bind = session_where_sql("s", f) if f and f.active() else ("", {})
     sql = """
-        SELECT i.emocio::text AS real_emotion, r.emocio_resposta::text AS predicted_emotion,
+        SELECT i.emotion::text AS real_emotion, r.response_emotion::text AS predicted_emotion,
                COUNT(*)::bigint AS count
-        FROM respostes r
+        FROM responses r
         JOIN sessions s ON s.id = r.session_id
-        JOIN imatges i ON i.id = r.imatge_id
+        JOIN images i ON i.id = r.image_id
         WHERE 1=1
         """ + sw + """
-        GROUP BY i.emocio, r.emocio_resposta ORDER BY i.emocio, r.emocio_resposta
+        GROUP BY i.emotion, r.response_emotion ORDER BY i.emotion, r.response_emotion
         """
     r = await db.execute(text(sql), bind)
     counts: dict[tuple[str, str], int] = {}
@@ -197,22 +195,22 @@ async def valence_distribution(
     db: AsyncSession, f: AnalyticsFilters | None = None
 ) -> dict[str, Any]:
     """
-    Distribució per valència de les respostes del participant vs. els estímuls
-    presentats. Reporta proporció per cubell i biaix (resposta − ground truth).
+    Distribució per valència de les responses del participant vs. els estímuls
+    presentats. Reporta proporció per cubell i biaix (response − ground truth).
     """
     sw, bind = session_where_sql("s", f) if f and f.active() else ("", {})
     sql = """
         SELECT
-          s.escenari::text AS scenario,
-          i.emocio::text AS ground_truth,
-          r.emocio_resposta::text AS predicted,
+          s.scenario::text AS scenario,
+          i.emotion::text AS ground_truth,
+          r.response_emotion::text AS predicted,
           COUNT(*)::bigint AS count
-        FROM respostes r
+        FROM responses r
         JOIN sessions s ON s.id = r.session_id
-        JOIN imatges i ON i.id = r.imatge_id
+        JOIN images i ON i.id = r.image_id
         WHERE 1=1
         """ + sw + """
-        GROUP BY s.escenari, i.emocio, r.emocio_resposta
+        GROUP BY s.scenario, i.emotion, r.response_emotion
     """
 
     rows = (await db.execute(text(sql), bind)).mappings().all()
@@ -260,9 +258,9 @@ async def valence_distribution(
             "mapping": dict(VALENCE_MAP),
             "buckets": list(VALENCE_BUCKETS),
             "definition": (
-                "Proporció de respostes per cubell de valència (positiva/neutra/negativa) "
+                "Proporció de responses per cubell de valència (positiva/neutra/negativa) "
                 "comparada amb la valència real dels estímuls presentats. "
-                "Biaix = proporció resposta − proporció ground truth."
+                "Biaix = proporció response − proporció ground truth."
             ),
         },
     }
@@ -271,15 +269,15 @@ async def valence_distribution(
 async def reaction_times(db: AsyncSession, f: AnalyticsFilters | None = None) -> dict[str, Any]:
     sw, bind = session_where_sql("s", f) if f and f.active() else ("", {})
     sql = """
-        SELECT i.emocio::text AS ground_truth, COUNT(*)::bigint AS n,
-               percentile_cont(0.5) WITHIN GROUP (ORDER BY r.temps_reaccio_ms)::float AS p50_ms,
-               percentile_cont(0.9) WITHIN GROUP (ORDER BY r.temps_reaccio_ms)::float AS p90_ms
-        FROM respostes r
+        SELECT i.emotion::text AS ground_truth, COUNT(*)::bigint AS n,
+               percentile_cont(0.5) WITHIN GROUP (ORDER BY r.reaction_time_ms)::float AS p50_ms,
+               percentile_cont(0.9) WITHIN GROUP (ORDER BY r.reaction_time_ms)::float AS p90_ms
+        FROM responses r
         JOIN sessions s ON s.id = r.session_id
-        JOIN imatges i ON i.id = r.imatge_id
+        JOIN images i ON i.id = r.image_id
         WHERE 1=1
         """ + sw + """
-        GROUP BY i.emocio ORDER BY i.emocio
+        GROUP BY i.emotion ORDER BY i.emotion
         """
     r = await db.execute(text(sql), bind)
     return {"by_ground_truth_emotion": [dict(x) for x in r.mappings().all()], "meta": _meta_filters(f)}
@@ -290,24 +288,24 @@ async def hesitation(db: AsyncSession, f: AnalyticsFilters | None = None) -> dic
     base_cte = """
         WITH fr AS (
           SELECT
-            r.temps_reaccio_ms,
-            r.encert,
-            i.emocio::text AS emotion
-          FROM respostes r
+            r.reaction_time_ms,
+            r.is_correct,
+            i.emotion::text AS emotion
+          FROM responses r
           JOIN sessions s ON s.id = r.session_id
-          JOIN imatges i ON i.id = r.imatge_id
+          JOIN images i ON i.id = r.image_id
           WHERE 1=1
           """ + sw + """
         ),
         threshold AS (
-          SELECT percentile_cont(0.75) WITHIN GROUP (ORDER BY temps_reaccio_ms) AS p75 FROM fr
+          SELECT percentile_cont(0.75) WITHIN GROUP (ORDER BY reaction_time_ms) AS p75 FROM fr
         ),
         marked AS (
           SELECT
             fr.*,
             CASE
               WHEN threshold.p75 IS NULL THEN false
-              ELSE fr.temps_reaccio_ms > GREATEST(2000, threshold.p75)
+              ELSE fr.reaction_time_ms > GREATEST(2000, threshold.p75)
             END AS hesitant
           FROM fr CROSS JOIN threshold
         )
@@ -327,10 +325,10 @@ async def hesitation(db: AsyncSession, f: AnalyticsFilters | None = None) -> dic
         SELECT
           emotion,
           COUNT(*) FILTER (WHERE hesitant)::float / NULLIF(COUNT(*), 0) AS hesitation_rate,
-          AVG(temps_reaccio_ms) FILTER (WHERE hesitant)::float AS avg_rt_hesitant_ms,
-          AVG(temps_reaccio_ms) FILTER (WHERE NOT hesitant)::float AS avg_rt_confident_ms,
-          AVG(CASE WHEN encert THEN 1.0 ELSE 0.0 END) FILTER (WHERE hesitant)::float AS accuracy_hesitant,
-          AVG(CASE WHEN encert THEN 1.0 ELSE 0.0 END) FILTER (WHERE NOT hesitant)::float AS accuracy_confident,
+          AVG(reaction_time_ms) FILTER (WHERE hesitant)::float AS avg_rt_hesitant_ms,
+          AVG(reaction_time_ms) FILTER (WHERE NOT hesitant)::float AS avg_rt_confident_ms,
+          AVG(CASE WHEN is_correct THEN 1.0 ELSE 0.0 END) FILTER (WHERE hesitant)::float AS accuracy_hesitant,
+          AVG(CASE WHEN is_correct THEN 1.0 ELSE 0.0 END) FILTER (WHERE NOT hesitant)::float AS accuracy_confident,
           COUNT(*)::bigint AS n
         FROM marked
         GROUP BY emotion
@@ -372,15 +370,15 @@ async def vs_literature(db: AsyncSession, f: AnalyticsFilters | None = None) -> 
 async def by_scenario(db: AsyncSession, f: AnalyticsFilters | None = None) -> dict[str, Any]:
     sw, bind = session_where_sql("s", f) if f and f.active() else ("", {})
     sql = """
-        SELECT s.escenari::text AS scenario, s.escenari::text AS escenari,
+        SELECT s.scenario::text AS scenario, s.scenario::text AS scenario,
                COUNT(DISTINCT s.id)::bigint AS sessions,
                COUNT(r.id)::bigint AS trials,
-               AVG(CASE WHEN r.encert THEN 1.0 ELSE 0.0 END)::float AS accuracy
+               AVG(CASE WHEN r.is_correct THEN 1.0 ELSE 0.0 END)::float AS accuracy
         FROM sessions s
-        LEFT JOIN respostes r ON r.session_id = s.id
+        LEFT JOIN responses r ON r.session_id = s.id
         WHERE 1=1
         """ + sw + """
-        GROUP BY s.escenari ORDER BY s.escenari
+        GROUP BY s.scenario ORDER BY s.scenario
         """
     r = await db.execute(text(sql), bind)
     return {"items": [dict(x) for x in r.mappings().all()], "meta": _meta_filters(f)}
@@ -390,19 +388,19 @@ async def learning_curve(db: AsyncSession, f: AnalyticsFilters | None = None) ->
     sw, bind = session_where_sql("s", f) if f and f.active() else ("", {})
     sql = """
         SELECT
-          r.ordre::int AS position,
-          AVG(CASE WHEN r.encert THEN 1.0 ELSE 0.0 END)::float AS avg_accuracy,
-          STDDEV_SAMP(CASE WHEN r.encert THEN 1.0 ELSE 0.0 END)::float AS std_accuracy,
-          AVG(r.temps_reaccio_ms)::float AS avg_rt_ms,
-          STDDEV_SAMP(r.temps_reaccio_ms)::float AS std_rt_ms,
+          r.trial_order::int AS position,
+          AVG(CASE WHEN r.is_correct THEN 1.0 ELSE 0.0 END)::float AS avg_accuracy,
+          STDDEV_SAMP(CASE WHEN r.is_correct THEN 1.0 ELSE 0.0 END)::float AS std_accuracy,
+          AVG(r.reaction_time_ms)::float AS avg_rt_ms,
+          STDDEV_SAMP(r.reaction_time_ms)::float AS std_rt_ms,
           COUNT(*)::bigint AS n,
           COUNT(DISTINCT s.id)::bigint AS n_sessions
-        FROM respostes r
+        FROM responses r
         JOIN sessions s ON s.id = r.session_id
         WHERE 1=1
         """ + sw + """
-        GROUP BY r.ordre
-        ORDER BY r.ordre
+        GROUP BY r.trial_order
+        ORDER BY r.trial_order
     """
     rows = []
     for row in (await db.execute(text(sql), bind)).mappings().all():
@@ -445,15 +443,15 @@ async def scenario_comparison(db: AsyncSession, f: AnalyticsFilters | None = Non
     per_session_sql = """
         SELECT
           s.id::text AS session_id,
-          s.escenari::text AS scenario,
-          AVG(CASE WHEN r.encert THEN 1.0 ELSE 0.0 END)::float AS session_accuracy,
-          AVG(r.temps_reaccio_ms)::float AS session_rt_ms,
+          s.scenario::text AS scenario,
+          AVG(CASE WHEN r.is_correct THEN 1.0 ELSE 0.0 END)::float AS session_accuracy,
+          AVG(r.reaction_time_ms)::float AS session_rt_ms,
           COUNT(r.id)::bigint AS n_trials
         FROM sessions s
-        JOIN respostes r ON r.session_id = s.id
+        JOIN responses r ON r.session_id = s.id
         WHERE 1=1
         """ + sw + """
-        GROUP BY s.id, s.escenari
+        GROUP BY s.id, s.scenario
     """
     session_rows = [dict(row) for row in (await db.execute(text(per_session_sql), bind)).mappings().all()]
 
@@ -487,15 +485,15 @@ async def scenario_comparison(db: AsyncSession, f: AnalyticsFilters | None = Non
 
     per_emotion_sql = """
         SELECT
-          s.escenari::text AS scenario,
-          i.emocio::text AS emotion,
-          AVG(CASE WHEN r.encert THEN 1.0 ELSE 0.0 END)::float AS accuracy
+          s.scenario::text AS scenario,
+          i.emotion::text AS emotion,
+          AVG(CASE WHEN r.is_correct THEN 1.0 ELSE 0.0 END)::float AS accuracy
         FROM sessions s
-        JOIN respostes r ON r.session_id = s.id
-        JOIN imatges i ON i.id = r.imatge_id
+        JOIN responses r ON r.session_id = s.id
+        JOIN images i ON i.id = r.image_id
         WHERE 1=1
         """ + sw + """
-        GROUP BY s.escenari, i.emocio
+        GROUP BY s.scenario, i.emotion
     """
     for row in (await db.execute(text(per_emotion_sql), bind)).mappings().all():
         scenario = str(row["scenario"])
@@ -543,19 +541,19 @@ async def participant_segments(db: AsyncSession, f: AnalyticsFilters | None = No
     vr_sql = """
         SELECT
           CASE
-            WHEN p.exp_vr IN ('una_mica', 'em_defenso', 'molta', 'expert') THEN true
+            WHEN p.exp_vr IN ('some', 'comfortable', 'lots', 'expert') THEN true
             ELSE false
           END AS exp_vr,
           CASE
-            WHEN p.exp_vr IN ('una_mica', 'em_defenso', 'molta', 'expert') THEN 'Amb experiència'
+            WHEN p.exp_vr IN ('some', 'comfortable', 'lots', 'expert') THEN 'Amb experiència'
             ELSE 'Sense experiència'
           END AS group_label,
           COUNT(DISTINCT p.id)::bigint AS n,
-          AVG(CASE WHEN r.encert THEN 1.0 ELSE 0.0 END)::float AS avg_accuracy,
-          AVG(r.temps_reaccio_ms)::float AS avg_rt_ms
+          AVG(CASE WHEN r.is_correct THEN 1.0 ELSE 0.0 END)::float AS avg_accuracy,
+          AVG(r.reaction_time_ms)::float AS avg_rt_ms
         FROM sessions s
         JOIN participants p ON p.id = s.participant_id
-        JOIN respostes r ON r.session_id = s.id
+        JOIN responses r ON r.session_id = s.id
         WHERE 1=1
         """ + sw + """
         GROUP BY exp_vr, group_label
@@ -575,23 +573,23 @@ async def participant_segments(db: AsyncSession, f: AnalyticsFilters | None = No
     age_sql = """
         SELECT
           CASE
-            WHEN p.edat IS NULL THEN 'Sense valor'
-            WHEN p.edat < 26 THEN '18-25'
-            WHEN p.edat BETWEEN 26 AND 35 THEN '26-35'
+            WHEN p.age IS NULL THEN 'Sense valor'
+            WHEN p.age < 26 THEN '18-25'
+            WHEN p.age BETWEEN 26 AND 35 THEN '26-35'
             ELSE '36+'
           END AS group_label,
           CASE
-            WHEN p.edat IS NULL THEN 4
-            WHEN p.edat < 26 THEN 1
-            WHEN p.edat BETWEEN 26 AND 35 THEN 2
+            WHEN p.age IS NULL THEN 4
+            WHEN p.age < 26 THEN 1
+            WHEN p.age BETWEEN 26 AND 35 THEN 2
             ELSE 3
           END AS order_key,
           COUNT(DISTINCT p.id)::bigint AS n,
-          AVG(CASE WHEN r.encert THEN 1.0 ELSE 0.0 END)::float AS avg_accuracy,
-          AVG(r.temps_reaccio_ms)::float AS avg_rt_ms
+          AVG(CASE WHEN r.is_correct THEN 1.0 ELSE 0.0 END)::float AS avg_accuracy,
+          AVG(r.reaction_time_ms)::float AS avg_rt_ms
         FROM sessions s
         JOIN participants p ON p.id = s.participant_id
-        JOIN respostes r ON r.session_id = s.id
+        JOIN responses r ON r.session_id = s.id
         WHERE 1=1
         """ + sw + """
         GROUP BY group_label, order_key
@@ -617,34 +615,34 @@ async def face_tracking_concordance(db: AsyncSession, f: AnalyticsFilters | None
     if f and f.active():
         sw, bind = session_where_sql("s", f)
         sql = """
-            SELECT r.encert AS is_correct, AVG((kv.value)::numeric)::float AS mean_au_magnitude,
+            SELECT r.is_correct AS is_correct, AVG((kv.value)::numeric)::float AS mean_au_magnitude,
                    COUNT(*)::bigint AS n_values
-            FROM respostes r
+            FROM responses r
             JOIN sessions s ON s.id = r.session_id
             CROSS JOIN LATERAL jsonb_each(r.face_tracking_json) AS kv
             WHERE r.face_tracking_json IS NOT NULL
               AND jsonb_typeof(r.face_tracking_json) = 'object'
               AND jsonb_typeof(kv.value) = 'number'
             """ + sw + """
-            GROUP BY r.encert
+            GROUP BY r.is_correct
             """
     else:
         sql = """
-            SELECT r.encert AS is_correct, AVG((kv.value)::numeric)::float AS mean_au_magnitude,
+            SELECT r.is_correct AS is_correct, AVG((kv.value)::numeric)::float AS mean_au_magnitude,
                    COUNT(*)::bigint AS n_values
-            FROM respostes r
+            FROM responses r
             CROSS JOIN LATERAL jsonb_each(r.face_tracking_json) AS kv
             WHERE r.face_tracking_json IS NOT NULL
               AND jsonb_typeof(r.face_tracking_json) = 'object'
               AND jsonb_typeof(kv.value) = 'number'
-            GROUP BY r.encert
+            GROUP BY r.is_correct
             """
         bind = {}
     r = await db.execute(text(sql), bind if f and f.active() else {})
     rows = [dict(x) for x in r.mappings().all()]
     return {
         "by_correctness": rows,
-        "by_encert": rows,
+        "by_correctness": rows,
         "meta": {**_meta_filters(f), "definition": "mitjana valors numèrics JSON face tracking"},
     }
 
@@ -652,25 +650,12 @@ async def face_tracking_concordance(db: AsyncSession, f: AnalyticsFilters | None
 async def cross_scenario_repeats(
     db: AsyncSession, f: AnalyticsFilters | None = None
 ) -> dict[str, Any]:
-    """
-    Detecta imatges que un mateix participant ha vist en ≥2 escenaris diferents
-    i compara la resposta entre escenaris (control intra-subjecte).
-
-    - Per cada parell (participant, imatge) amb repetició:
-        · llista de trials per escenari (encert, emoció resposta, RT, ordre)
-        · `same_response_emotion`: ha respost la mateixa emoció a totes les
-          aparicions?
-        · `same_correctness`: ha encertat (o fallat) a totes per igual?
-    - Agregats globals + per emoció + per parell d'escenaris.
-
-    Si el filtre actiu ja restringeix a un sol escenari, la consulta no pot
-    creuar entorns; es retorna estructura buida amb una nota informativa.
-    """
+    """Detect repeated images seen by the same participant across scenarios."""
     note: str | None = None
     if f is not None and f.scenario is not None:
         note = (
-            "El filtre d'escenari està actiu: aquesta vista necessita ≥2 escenaris "
-            "per al mateix participant. Esborra el filtre d'escenari per veure repeticions."
+            "The scenario filter is active: this view needs at least two scenarios "
+            "for the same participant. Clear the scenario filter to inspect repeats."
         )
 
     sw, bind = session_where_sql("s", f) if f and f.active() else ("", {})
@@ -679,51 +664,51 @@ async def cross_scenario_repeats(
         WITH per_trial AS (
           SELECT
             s.participant_id,
-            r.imatge_id,
+            r.image_id,
             s.id AS session_id,
-            s.escenari::text AS scenario,
-            s.inici_a,
-            r.ordre,
-            r.encert,
-            r.emocio_resposta::text AS emocio_resposta,
-            r.temps_reaccio_ms,
-            i.emocio::text AS ground_truth,
-            i.codi AS image_codi,
-            p.codi AS participant_codi
-          FROM respostes r
+            s.scenario::text AS scenario,
+            s.started_at,
+            r.trial_order,
+            r.is_correct,
+            r.response_emotion::text AS response_emotion,
+            r.reaction_time_ms,
+            i.emotion::text AS ground_truth,
+            i.code AS image_code,
+            p.code AS participant_code
+          FROM responses r
           JOIN sessions s ON s.id = r.session_id
-          JOIN imatges i ON i.id = r.imatge_id
+          JOIN images i ON i.id = r.image_id
           JOIN participants p ON p.id = s.participant_id
           WHERE 1=1
           {sw}
         ),
         repeats AS (
-          SELECT participant_id, imatge_id
+          SELECT participant_id, image_id
           FROM per_trial
-          GROUP BY participant_id, imatge_id
+          GROUP BY participant_id, image_id
           HAVING COUNT(DISTINCT scenario) >= 2
         )
         SELECT pt.*
         FROM per_trial pt
         JOIN repeats rp
           ON rp.participant_id = pt.participant_id
-         AND rp.imatge_id = pt.imatge_id
-        ORDER BY pt.participant_id, pt.imatge_id, pt.inici_a, pt.ordre
+         AND rp.image_id = pt.image_id
+        ORDER BY pt.participant_id, pt.image_id, pt.started_at, pt.trial_order
     """
 
     rows = (await db.execute(text(sql), bind)).mappings().all() if note is None else []
 
-    # Agrupació: { (participant_id, imatge_id) -> {info, trials: []} }
+        # Grouping: { (participant_id, image_id) -> {info, trials: []} }
     pair_index: dict[tuple[str, str], dict[str, Any]] = {}
     for row in rows:
-        key = (str(row["participant_id"]), str(row["imatge_id"]))
+        key = (str(row["participant_id"]), str(row["image_id"]))
         pair = pair_index.get(key)
         if pair is None:
             pair = {
                 "participant_id": str(row["participant_id"]),
-                "participant_codi": row["participant_codi"],
-                "image_id": str(row["imatge_id"]),
-                "image_codi": row["image_codi"],
+                "participant_code": row["participant_code"],
+                "image_id": str(row["image_id"]),
+                "image_code": row["image_code"],
                 "ground_truth": row["ground_truth"],
                 "trials": [],
             }
@@ -732,13 +717,13 @@ async def cross_scenario_repeats(
             {
                 "session_id": str(row["session_id"]),
                 "scenario": row["scenario"],
-                "inici_a": row["inici_a"].isoformat() if row["inici_a"] else None,
-                "ordre": int(row["ordre"]) if row["ordre"] is not None else None,
-                "encert": bool(row["encert"]),
-                "emocio_resposta": row["emocio_resposta"],
-                "temps_reaccio_ms": (
-                    int(row["temps_reaccio_ms"])
-                    if row["temps_reaccio_ms"] is not None
+                "started_at": row["started_at"].isoformat() if row["started_at"] else None,
+                "trial_order": int(row["trial_order"]) if row["trial_order"] is not None else None,
+                "is_correct": bool(row["is_correct"]),
+                "response_emotion": row["response_emotion"],
+                "reaction_time_ms": (
+                    int(row["reaction_time_ms"])
+                    if row["reaction_time_ms"] is not None
                     else None
                 ),
             }
@@ -747,14 +732,14 @@ async def cross_scenario_repeats(
     pairs: list[dict[str, Any]] = []
     consistent_response = 0
     consistent_correctness = 0
-    accuracy_flip = 0  # encerta en un escenari i falla en un altre
+    accuracy_flip = 0  # Correct in one scenario and incorrect in another
     per_emotion_counts: dict[str, dict[str, int]] = {}
     per_scenario_pair: dict[tuple[str, str], dict[str, int]] = {}
 
     for pair in pair_index.values():
         trials = pair["trials"]
-        responses = {trial["emocio_resposta"] for trial in trials}
-        corrects = {trial["encert"] for trial in trials}
+        responses = {trial["response_emotion"] for trial in trials}
+        corrects = {trial["is_correct"] for trial in trials}
         pair["same_response_emotion"] = len(responses) == 1
         pair["same_correctness"] = len(corrects) == 1
         pair["n_scenarios"] = len({trial["scenario"] for trial in trials})
@@ -789,12 +774,12 @@ async def cross_scenario_repeats(
                 sb["pairs"] += 1
                 trials_a = [t for t in trials if t["scenario"] == scenarios_sorted[i]]
                 trials_b = [t for t in trials if t["scenario"] == scenarios_sorted[j]]
-                resp_a = {t["emocio_resposta"] for t in trials_a}
-                resp_b = {t["emocio_resposta"] for t in trials_b}
+                resp_a = {t["response_emotion"] for t in trials_a}
+                resp_b = {t["response_emotion"] for t in trials_b}
                 if resp_a == resp_b and len(resp_a) == 1:
                     sb["consistent_response"] += 1
-                corr_a = {t["encert"] for t in trials_a}
-                corr_b = {t["encert"] for t in trials_b}
+                corr_a = {t["is_correct"] for t in trials_a}
+                corr_b = {t["is_correct"] for t in trials_b}
                 if corr_a != corr_b:
                     sb["accuracy_flip"] += 1
 
@@ -839,8 +824,8 @@ async def cross_scenario_repeats(
     meta = {
         **_meta_filters(f),
         "definition": (
-            "Imatges que un mateix participant ha vist en ≥2 escenaris. Comparem "
-            "si la resposta i l'encert es mantenen estables entre entorns."
+            "Images seen by the same participant in at least two scenarios. "
+            "Compares whether responses and correctness stay stable across environments."
         ),
     }
     if note:
@@ -865,16 +850,12 @@ async def face_tracking_by_session(db: AsyncSession, session_id: uuid.UUID) -> d
     r = await db.execute(
         text(
             """
-        SELECT r.ordre AS trial_order,
-               r.ordre,
-               r.imatge_id AS image_id,
-               r.imatge_id,
-               r.encert AS is_correct,
-               r.encert,
+        SELECT r.trial_order,
+               r.image_id,
+               r.is_correct,
                r.face_tracking_json,
-               r.temps_reaccio_ms AS reaction_time_ms,
-               r.temps_reaccio_ms
-        FROM respostes r WHERE r.session_id = :sid ORDER BY r.ordre
+               r.reaction_time_ms
+        FROM responses r WHERE r.session_id = :sid ORDER BY r.trial_order
         """
         ),
         {"sid": str(session_id)},
@@ -886,7 +867,7 @@ async def face_tracking_by_session(db: AsyncSession, session_id: uuid.UUID) -> d
 
 FORM_RESPONSE_GROUP_SQL = """
     WITH filtered_sessions AS (
-      SELECT s.id, s.participant_id, s.escenari
+      SELECT s.id, s.participant_id, s.scenario
       FROM sessions s
       WHERE 1=1
       {session_where}
@@ -895,27 +876,27 @@ FORM_RESPONSE_GROUP_SQL = """
       SELECT
         fr.id,
         fr.session_id,
-        fr.respostes_json,
+        fr.answers_json,
         fs.participant_id,
         COALESCE(
-          NULLIF(fr.respostes_json #>> '{{_form,name}}', ''),
-          NULLIF(fr.respostes_json ->> 'definition_id', '')
+          NULLIF(fr.answers_json #>> '{{_form,name}}', ''),
+          NULLIF(fr.answers_json ->> 'definition_id', '')
         ) AS form_name,
         COALESCE(
-          NULLIF(fr.respostes_json #>> '{{_form,version}}', ''),
-          NULLIF(fr.respostes_json ->> 'version', '')
+          NULLIF(fr.answers_json #>> '{{_form,version}}', ''),
+          NULLIF(fr.answers_json ->> 'version', '')
         ) AS version,
         COALESCE(
-          NULLIF(fr.respostes_json #>> '{{_form,moment}}', ''),
-          NULLIF(fr.respostes_json ->> 'moment', '')
+          NULLIF(fr.answers_json #>> '{{_form,moment}}', ''),
+          NULLIF(fr.answers_json ->> 'moment', '')
         ) AS moment,
         COALESCE(
-          NULLIF(fr.respostes_json ->> 'scenario', ''),
-          fs.escenari::text
+          NULLIF(fr.answers_json ->> 'scenario', ''),
+          fs.scenario::text
         ) AS scenario,
         COALESCE(
-          NULLIF(fr.respostes_json #>> '{{_form,title}}', ''),
-          NULLIF(fr.respostes_json ->> 'title', '')
+          NULLIF(fr.answers_json #>> '{{_form,title}}', ''),
+          NULLIF(fr.answers_json ->> 'title', '')
         ) AS title
       FROM form_responses fr
       JOIN filtered_sessions fs ON fs.id = fr.session_id
@@ -936,15 +917,15 @@ FORM_RESPONSE_GROUP_SQL = """
                     SELECT COALESCE(elem ->> 'field', elem ->> 'key') AS key_name
                     FROM jsonb_array_elements(
                       CASE
-                        WHEN jsonb_typeof(fs.respostes_json -> 'answers') = 'array'
-                        THEN fs.respostes_json -> 'answers'
+                        WHEN jsonb_typeof(fs.answers_json -> 'answers') = 'array'
+                        THEN fs.answers_json -> 'answers'
                         ELSE '[]'::jsonb
                       END
                     ) AS elem
                     UNION
                     SELECT flat.key AS key_name
-                    FROM jsonb_each(fs.respostes_json) AS flat(key, value)
-                    WHERE jsonb_typeof(fs.respostes_json -> 'answers') IS DISTINCT FROM 'array'
+                    FROM jsonb_each(fs.answers_json) AS flat(key, value)
+                    WHERE jsonb_typeof(fs.answers_json -> 'answers') IS DISTINCT FROM 'array'
                       AND flat.key NOT IN (
                         'answers',
                         '_form',
@@ -984,8 +965,8 @@ FORM_RESPONSE_GROUP_SQL = """
         CASE
           WHEN jsonb_typeof(answer -> 'response_time_ms') = 'number' THEN (answer ->> 'response_time_ms')::float
           WHEN (answer ->> 'response_time_ms') ~ '^-?[0-9]+(\\.[0-9]+)?$' THEN (answer ->> 'response_time_ms')::float
-          WHEN jsonb_typeof(answer -> 'temps_reaccio_ms') = 'number' THEN (answer ->> 'temps_reaccio_ms')::float
-          WHEN (answer ->> 'temps_reaccio_ms') ~ '^-?[0-9]+(\\.[0-9]+)?$' THEN (answer ->> 'temps_reaccio_ms')::float
+          WHEN jsonb_typeof(answer -> 'reaction_time_ms') = 'number' THEN (answer ->> 'reaction_time_ms')::float
+          WHEN (answer ->> 'reaction_time_ms') ~ '^-?[0-9]+(\\.[0-9]+)?$' THEN (answer ->> 'reaction_time_ms')::float
           WHEN jsonb_typeof(answer -> 'rt_ms') = 'number' THEN (answer ->> 'rt_ms')::float
           WHEN (answer ->> 'rt_ms') ~ '^-?[0-9]+(\\.[0-9]+)?$' THEN (answer ->> 'rt_ms')::float
           WHEN jsonb_typeof(answer -> 'duration_ms') = 'number' THEN (answer ->> 'duration_ms')::float
@@ -997,12 +978,12 @@ FORM_RESPONSE_GROUP_SQL = """
       FROM keyed k
       CROSS JOIN LATERAL jsonb_array_elements(
         CASE
-          WHEN jsonb_typeof(k.respostes_json -> 'answers') = 'array'
-          THEN k.respostes_json -> 'answers'
+          WHEN jsonb_typeof(k.answers_json -> 'answers') = 'array'
+          THEN k.answers_json -> 'answers'
           ELSE '[]'::jsonb
         END
       ) AS answer
-      WHERE jsonb_typeof(k.respostes_json -> 'answers') = 'array'
+      WHERE jsonb_typeof(k.answers_json -> 'answers') = 'array'
     ),
     flat_answers AS (
       SELECT
@@ -1039,11 +1020,11 @@ FORM_RESPONSE_GROUP_SQL = """
             AND (flat.value ->> 'response_time_ms') ~ '^-?[0-9]+(\\.[0-9]+)?$'
             THEN (flat.value ->> 'response_time_ms')::float
           WHEN jsonb_typeof(flat.value) = 'object'
-            AND jsonb_typeof(flat.value -> 'temps_reaccio_ms') = 'number'
-            THEN (flat.value ->> 'temps_reaccio_ms')::float
+            AND jsonb_typeof(flat.value -> 'reaction_time_ms') = 'number'
+            THEN (flat.value ->> 'reaction_time_ms')::float
           WHEN jsonb_typeof(flat.value) = 'object'
-            AND (flat.value ->> 'temps_reaccio_ms') ~ '^-?[0-9]+(\\.[0-9]+)?$'
-            THEN (flat.value ->> 'temps_reaccio_ms')::float
+            AND (flat.value ->> 'reaction_time_ms') ~ '^-?[0-9]+(\\.[0-9]+)?$'
+            THEN (flat.value ->> 'reaction_time_ms')::float
           WHEN jsonb_typeof(flat.value) = 'object'
             AND jsonb_typeof(flat.value -> 'rt_ms') = 'number'
             THEN (flat.value ->> 'rt_ms')::float
@@ -1065,8 +1046,8 @@ FORM_RESPONSE_GROUP_SQL = """
           ELSE NULL
         END AS response_time_ms
       FROM keyed k
-      CROSS JOIN LATERAL jsonb_each(k.respostes_json) AS flat(key, value)
-      WHERE jsonb_typeof(k.respostes_json -> 'answers') IS DISTINCT FROM 'array'
+      CROSS JOIN LATERAL jsonb_each(k.answers_json) AS flat(key, value)
+      WHERE jsonb_typeof(k.answers_json -> 'answers') IS DISTINCT FROM 'array'
         AND flat.key NOT IN (
           'answers',
           '_form',
@@ -1363,7 +1344,7 @@ async def form_responses_analytics(
             **_meta_filters(f),
             "lang": _normalize_form_lang(lang),
             "form_grouping": (
-                "S'agrupa per nom de formulari + versio + escenari + moment quan hi ha "
+                "S'agrupa per nom de formulari + versio + scenario + moment quan hi ha "
                 "metadades; si falten, es crea un grup separat per la forma dels camps."
             ),
             "timing": (
@@ -1381,30 +1362,30 @@ async def form_responses_analytics(
 _WITHIN_REPEATS_GLOBAL_SQL = """
 WITH repeat_pairs AS (
     SELECT
-        s.escenari::text AS scenario,
-        r_orig.imatge_id,
-        r_orig.emocio_resposta::text AS emocio_1,
-        r_rep.emocio_resposta::text  AS emocio_2,
-        r_orig.encert                AS encert_1,
-        r_rep.encert                 AS encert_2,
-        r_orig.temps_reaccio_ms      AS rt_1,
-        r_rep.temps_reaccio_ms       AS rt_2,
-        im.emocio::text              AS emocio_real
-    FROM respostes r_rep
+        s.scenario::text AS scenario,
+        r_orig.image_id,
+        r_orig.response_emotion::text AS emotion_1,
+        r_rep.response_emotion::text  AS emotion_2,
+        r_orig.is_correct                AS is_correct_1,
+        r_rep.is_correct                 AS is_correct_2,
+        r_orig.reaction_time_ms      AS rt_1,
+        r_rep.reaction_time_ms       AS rt_2,
+        im.emotion::text              AS real_emotion
+    FROM responses r_rep
     JOIN sessions s       ON s.id = r_rep.session_id
-    JOIN respostes r_orig ON r_orig.session_id = r_rep.session_id
-                         AND r_orig.imatge_id   = r_rep.imatge_id
-                         AND r_orig.es_repeticio = false
-    JOIN imatges im       ON im.id = r_rep.imatge_id
-    WHERE r_rep.es_repeticio = true
+    JOIN responses r_orig ON r_orig.session_id = r_rep.session_id
+                         AND r_orig.image_id   = r_rep.image_id
+                         AND r_orig.is_repeat = false
+    JOIN images im       ON im.id = r_rep.image_id
+    WHERE r_rep.is_repeat = true
     {extra_where}
 )
 SELECT
     scenario,
     COUNT(*)                                             AS n_pairs,
-    ROUND(AVG(CASE WHEN emocio_1 = emocio_2 THEN 1.0 ELSE 0.0 END)::numeric, 4) AS consistency_rate,
-    ROUND(AVG(encert_1::int)::numeric, 4)               AS accuracy_1st,
-    ROUND(AVG(encert_2::int)::numeric, 4)               AS accuracy_2nd,
+    ROUND(AVG(CASE WHEN emotion_1 = emotion_2 THEN 1.0 ELSE 0.0 END)::numeric, 4) AS consistency_rate,
+    ROUND(AVG(is_correct_1::int)::numeric, 4)               AS accuracy_1st,
+    ROUND(AVG(is_correct_2::int)::numeric, 4)               AS accuracy_2nd,
     ROUND(PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY rt_1)::numeric, 1) AS median_rt_1st_ms,
     ROUND(PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY rt_2)::numeric, 1) AS median_rt_2nd_ms
 FROM repeat_pairs
@@ -1415,33 +1396,33 @@ ORDER BY scenario
 _WITHIN_REPEATS_BY_EMOTION_SQL = """
 WITH repeat_pairs AS (
     SELECT
-        r_rep.emocio_resposta::text AS emocio_resposta_1,
-        r_orig.emocio_resposta::text AS emocio_resposta_2,
-        im.emocio::text              AS emocio_real,
-        r_orig.encert                AS encert_1,
-        r_rep.encert                 AS encert_2,
-        r_orig.temps_reaccio_ms      AS rt_1,
-        r_rep.temps_reaccio_ms       AS rt_2
-    FROM respostes r_rep
+        r_rep.response_emotion::text AS response_emotion_1,
+        r_orig.response_emotion::text AS response_emotion_2,
+        im.emotion::text              AS real_emotion,
+        r_orig.is_correct                AS is_correct_1,
+        r_rep.is_correct                 AS is_correct_2,
+        r_orig.reaction_time_ms      AS rt_1,
+        r_rep.reaction_time_ms       AS rt_2
+    FROM responses r_rep
     JOIN sessions s       ON s.id = r_rep.session_id
-    JOIN respostes r_orig ON r_orig.session_id = r_rep.session_id
-                         AND r_orig.imatge_id   = r_rep.imatge_id
-                         AND r_orig.es_repeticio = false
-    JOIN imatges im       ON im.id = r_rep.imatge_id
-    WHERE r_rep.es_repeticio = true
+    JOIN responses r_orig ON r_orig.session_id = r_rep.session_id
+                         AND r_orig.image_id   = r_rep.image_id
+                         AND r_orig.is_repeat = false
+    JOIN images im       ON im.id = r_rep.image_id
+    WHERE r_rep.is_repeat = true
     {extra_where}
 )
 SELECT
-    emocio_real,
+    real_emotion,
     COUNT(*)                                             AS n_pairs,
-    ROUND(AVG(CASE WHEN emocio_resposta_1 = emocio_resposta_2 THEN 1.0 ELSE 0.0 END)::numeric, 4) AS consistency_rate,
-    ROUND(AVG(encert_1::int)::numeric, 4)               AS accuracy_1st,
-    ROUND(AVG(encert_2::int)::numeric, 4)               AS accuracy_2nd,
+    ROUND(AVG(CASE WHEN response_emotion_1 = response_emotion_2 THEN 1.0 ELSE 0.0 END)::numeric, 4) AS consistency_rate,
+    ROUND(AVG(is_correct_1::int)::numeric, 4)               AS accuracy_1st,
+    ROUND(AVG(is_correct_2::int)::numeric, 4)               AS accuracy_2nd,
     ROUND(PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY rt_1)::numeric, 1) AS median_rt_1st_ms,
     ROUND(PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY rt_2)::numeric, 1) AS median_rt_2nd_ms
 FROM repeat_pairs
-GROUP BY emocio_real
-ORDER BY emocio_real
+GROUP BY real_emotion
+ORDER BY real_emotion
 """
 
 
@@ -1516,9 +1497,8 @@ async def within_scenario_repeats(
         "meta": {
             **_meta_filters(f),
             "description": (
-                "Fiabilitat test-retest dins d'un mateix escenari: "
-                "per a cada parell (1a presentació, repetició) es calcula si la resposta emocional "
-                "coincideix (consistency_rate), l'encert en cada presentació i el temps de reacció medià."
+                "Within-scenario test-retest reliability: each first-presentation/repeat pair "
+                "compares emotional-response consistency, correctness and median reaction time."
             ),
         },
     }

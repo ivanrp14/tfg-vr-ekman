@@ -12,7 +12,7 @@ from app.models.enums import ScenarioEnum
 if TYPE_CHECKING:
     from app.models.form_response import FormResponse
     from app.models.participant import Participant
-    from app.models.resposta import Resposta
+    from app.models.response import Response
 
 
 class Session(Base):
@@ -22,20 +22,20 @@ class Session(Base):
     participant_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("participants.id", ondelete="CASCADE"), nullable=False
     )
-    escenari: Mapped[ScenarioEnum] = mapped_column(
-        SAEnum(ScenarioEnum, name="escenari_enum", native_enum=True, create_constraint=False),
+    scenario: Mapped[ScenarioEnum] = mapped_column(
+        SAEnum(ScenarioEnum, name="scenario_enum", native_enum=True, create_constraint=False),
         nullable=False,
-        default=ScenarioEnum.museu,
+        default=ScenarioEnum.museum,
     )
-    ordre_imatges: Mapped[list[uuid.UUID]] = mapped_column(ARRAY(UUID(as_uuid=True)), nullable=False)
-    repeticions_ordre: Mapped[list[int] | None] = mapped_column(ARRAY(Integer()), nullable=True)
-    estat: Mapped[str] = mapped_column(String(20), nullable=False, default="activa")
-    inici_a: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
-    fi_a: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    image_order: Mapped[list[uuid.UUID]] = mapped_column(ARRAY(UUID(as_uuid=True)), nullable=False)
+    repeat_order: Mapped[list[int] | None] = mapped_column(ARRAY(Integer()), nullable=True)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="active")
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     participant: Mapped["Participant"] = relationship(back_populates="sessions")
     form_responses: Mapped[list["FormResponse"]] = relationship(
-        back_populates="session", order_by="FormResponse.creat_a"
+        back_populates="session", order_by="FormResponse.created_at"
     )
-    respostes: Mapped[list["Resposta"]] = relationship(back_populates="session")
+    responses: Mapped[list["Response"]] = relationship(back_populates="session")

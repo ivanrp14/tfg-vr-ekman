@@ -1,3 +1,4 @@
+﻿import { useTranslation } from "react-i18next";
 import {
   Bar,
   BarChart,
@@ -21,10 +22,11 @@ function segmentData(rows: ParticipantSegmentRow[]) {
 }
 
 function SegmentChart({ rows }: { rows: ParticipantSegmentRow[] }) {
+  const { t } = useTranslation();
   if (rows.length === 0 || rows.some((row) => row.n < 5)) {
     return (
       <p className="rounded-lg border border-slate-800 bg-slate-950/40 px-4 py-5 text-sm text-slate-400">
-        Dades insuficients per aquesta mètrica.
+        {t("analytics.common.notEnoughData")}
       </p>
     );
   }
@@ -41,11 +43,11 @@ function SegmentChart({ rows }: { rows: ParticipantSegmentRow[] }) {
             labelStyle={tooltipLabelStyle}
             formatter={(value: number, name: string, props) => {
               const payload = props.payload as { n: number; rt: number };
-              if (name === "accuracy") return [`${value} %`, `Precisió (n=${payload.n})`];
-              return [formatMs(payload.rt), "RT mitjà"];
+              if (name === "accuracy") return [`${value} %`, t("analytics.chart.accuracyWithN", { n: payload.n })];
+              return [formatMs(payload.rt), t("analytics.chart.averageRt")];
             }}
           />
-          <Bar dataKey="accuracy" fill={chartTheme.positive} name="accuracy" radius={[0, 6, 6, 0]} />
+          <Bar dataKey="accuracy" fill={chartTheme.positive} name={t("analytics.chart.accuracy")} radius={[0, 6, 6, 0]} />
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -53,6 +55,7 @@ function SegmentChart({ rows }: { rows: ParticipantSegmentRow[] }) {
 }
 
 export function ParticipantSegments({ data }: { data: ParticipantSegmentsOut }) {
+  const { t } = useTranslation();
   const baseline = data.by_vr_experience.find((row) => !row.exp_vr);
   const experienced = data.by_vr_experience.find((row) => row.exp_vr);
   const diff =
@@ -65,13 +68,13 @@ export function ParticipantSegments({ data }: { data: ParticipantSegmentsOut }) 
       <div className="rounded-lg border border-slate-800 bg-slate-950/35 p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h3 className="text-sm font-semibold text-white">Per experiència VR</h3>
-            <p className="mt-1 text-sm text-slate-500">Precisió i RT segons ús previ de VR.</p>
+            <h3 className="text-sm font-semibold text-white">{t("analytics.segments.byVrExperience")}</h3>
+            <p className="mt-1 text-sm text-slate-500">{t("analytics.segments.byVrExperienceHint")}</p>
           </div>
           {diff != null && (
             <span className="rounded-full border border-cyan-300/20 bg-cyan-300/10 px-3 py-1 text-xs text-cyan-100">
               {diff >= 0 ? "+" : ""}
-              {formatPercent(diff)} vs sense experiència
+              {t("analytics.segments.vsNoExperience", { value: formatPercent(diff) })}
             </span>
           )}
         </div>
@@ -89,8 +92,8 @@ export function ParticipantSegments({ data }: { data: ParticipantSegmentsOut }) 
       </div>
 
       <div className="rounded-lg border border-slate-800 bg-slate-950/35 p-4">
-        <h3 className="text-sm font-semibold text-white">Per franja d'edat</h3>
-        <p className="mt-1 text-sm text-slate-500">Agrupació descriptiva per edat del participant.</p>
+        <h3 className="text-sm font-semibold text-white">{t("analytics.segments.byAge")}</h3>
+        <p className="mt-1 text-sm text-slate-500">{t("analytics.segments.byAgeHint")}</p>
         <div className="mt-4">
           <SegmentChart rows={data.by_age_group} />
         </div>
@@ -106,3 +109,4 @@ export function ParticipantSegments({ data }: { data: ParticipantSegmentsOut }) 
     </div>
   );
 }
+

@@ -34,7 +34,7 @@ class FormDefinition(Base):
     fields: Mapped[list["FormField"]] = relationship(
         back_populates="form",
         cascade="all, delete-orphan",
-        order_by="FormField.ordre",
+        order_by="FormField.order",
     )
 
 
@@ -42,7 +42,7 @@ class FormField(Base):
     __tablename__ = "form_fields"
     __table_args__ = (
         UniqueConstraint("form_id", "field", name="uq_form_field_key"),
-        UniqueConstraint("form_id", "ordre", name="uq_form_field_order"),
+        UniqueConstraint("form_id", "order", name="uq_form_field_order"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -54,7 +54,7 @@ class FormField(Base):
     field: Mapped[str] = mapped_column(String(100), nullable=False)
     label: Mapped[str] = mapped_column(Text, nullable=False)
     field_type: Mapped[str] = mapped_column(String(30), nullable=False)
-    ordre: Mapped[int] = mapped_column(Integer, nullable=False)
+    order: Mapped[int] = mapped_column(Integer, nullable=False)
     required: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     config: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
 
@@ -62,14 +62,14 @@ class FormField(Base):
     options: Mapped[list["FormOption"]] = relationship(
         back_populates="field_ref",
         cascade="all, delete-orphan",
-        order_by="FormOption.ordre",
+        order_by="FormOption.order",
     )
 
 
 class FormOption(Base):
     __tablename__ = "form_options"
     __table_args__ = (
-        UniqueConstraint("field_id", "ordre", name="uq_form_option_order"),
+        UniqueConstraint("field_id", "order", name="uq_form_option_order"),
         UniqueConstraint("field_id", "value", name="uq_form_option_value"),
     )
 
@@ -81,6 +81,6 @@ class FormOption(Base):
     )
     label: Mapped[str] = mapped_column(String(100), nullable=False)
     value: Mapped[str] = mapped_column(String(100), nullable=False)
-    ordre: Mapped[int] = mapped_column(Integer, nullable=False)
+    order: Mapped[int] = mapped_column(Integer, nullable=False)
 
     field_ref: Mapped["FormField"] = relationship(back_populates="options")

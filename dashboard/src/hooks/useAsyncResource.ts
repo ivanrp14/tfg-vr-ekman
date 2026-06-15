@@ -9,7 +9,7 @@ type State<T> = {
 
 /**
  * Recarrega quan canvia `resourceKey` o es crida `refetch`.
- * `load` sempre usa la darrera referència (ref), sense bucles de dependències.
+ * `load` always uses the latest reference without dependency loops.
  */
 export function useAsyncResource<T>(
   resourceKey: string,

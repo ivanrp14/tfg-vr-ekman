@@ -1,4 +1,4 @@
-import {
+﻿import {
   Bar,
   BarChart,
   CartesianGrid,
@@ -8,23 +8,25 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { useTranslation } from "react-i18next";
 import type { AnovaResult, ScenarioComparisonOut } from "../../types/api";
 import { emotionOrder, formatEmotionLabel } from "../../utils/emotions";
 import { formatMs, formatPercent, formatScenarioLabel } from "../../utils/format";
 import { axisTick, chartTheme, tooltipContentStyle, tooltipLabelStyle } from "./chartTheme";
 
 const scenarioColors: Record<string, string> = {
-  museu: "#0EA5E9",
-  tensio: "#F87171",
-  relaxat: "#10B981",
+  museum: "#0EA5E9",
+  tension: "#F87171",
+  relaxed: "#10B981",
   ui: "#8B5CF6",
 };
 
 function TestBadge({ label, result }: { label: string; result: AnovaResult | null }) {
+  const { t } = useTranslation();
   if (!result) {
     return (
       <span className="rounded-full border border-slate-700 bg-slate-950 px-3 py-1 text-xs text-slate-400">
-        {label}: dades insuficients
+        {label}: {t("analytics.common.notEnoughData")}
       </span>
     );
   }
@@ -37,15 +39,16 @@ function TestBadge({ label, result }: { label: string; result: AnovaResult | nul
           : "border-slate-700 bg-slate-950 text-slate-300"
       }`}
     >
-      {result.significant ? "Diferència significativa" : "Sense significació estadística"} (
+      {result.significant ? t("analytics.scenario.significantDifference") : t("analytics.scenario.noSignificance")} (
       {label}, p={result.p_value.toFixed(3)})
     </span>
   );
 }
 
 export function ScenarioComparison({ data }: { data: ScenarioComparisonOut }) {
+  const { t } = useTranslation();
   if (data.scenarios.length === 0) {
-    return <p className="text-center text-sm text-slate-500">Sense dades per escenari.</p>;
+    return <p className="text-center text-sm text-slate-500">{t("analytics.scenario.noData")}</p>;
   }
 
   const chartAllowed = data.scenarios.every((scenario) => scenario.n_sessions >= 5);
@@ -65,17 +68,17 @@ export function ScenarioComparison({ data }: { data: ScenarioComparisonOut }) {
             <p className="text-sm font-semibold text-white">{formatScenarioLabel(scenario.scenario)}</p>
             <dl className="mt-3 grid gap-2 text-sm">
               <div className="flex justify-between gap-3">
-                <dt className="text-slate-500">Precisió</dt>
+                <dt className="text-slate-500">{t("analytics.chart.accuracyPercent")}</dt>
                 <dd className="font-semibold text-emerald-200">
                   {scenario.avg_accuracy == null ? "-" : formatPercent(scenario.avg_accuracy)}
                 </dd>
               </div>
               <div className="flex justify-between gap-3">
-                <dt className="text-slate-500">RT mitjà</dt>
+                <dt className="text-slate-500">{t("analytics.chart.averageRt")}</dt>
                 <dd className="font-semibold text-amber-200">{formatMs(scenario.avg_rt_ms)}</dd>
               </div>
               <div className="flex justify-between gap-3">
-                <dt className="text-slate-500">Sessions</dt>
+                <dt className="text-slate-500">{t("sessions.page.title")}</dt>
                 <dd className="font-semibold text-slate-200">{scenario.n_sessions}</dd>
               </div>
             </dl>
@@ -84,13 +87,13 @@ export function ScenarioComparison({ data }: { data: ScenarioComparisonOut }) {
       </div>
 
       <div className="flex flex-wrap gap-2">
-        <TestBadge label="precisió" result={data.statistical_tests.anova_accuracy} />
-        <TestBadge label="RT" result={data.statistical_tests.anova_rt} />
+        <TestBadge label={t("analytics.chart.accuracy")} result={data.statistical_tests.anova_accuracy} />
+        <TestBadge label={t("analytics.cross.rt")} result={data.statistical_tests.anova_rt} />
       </div>
 
       {!chartAllowed ? (
         <p className="rounded-lg border border-slate-800 bg-slate-950/40 px-4 py-5 text-sm text-slate-400">
-          Dades insuficients per aquesta mètrica.
+          {t("analytics.common.notEnoughData")}
         </p>
       ) : (
         <div className="h-80 w-full">
@@ -120,8 +123,9 @@ export function ScenarioComparison({ data }: { data: ScenarioComparisonOut }) {
       )}
 
       <p className="text-xs leading-5 text-slate-500">
-        Test ANOVA d'un factor sobre precisió per sessió i temps mitjà per sessió.
+        {t("analytics.scenario.anovaNote")}
       </p>
     </div>
   );
 }
+

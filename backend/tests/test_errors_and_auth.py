@@ -19,7 +19,7 @@ def test_participants_list_requires_jwt(client):
 
 
 def test_unity_participant_requires_token(client):
-    r = client.post("/participants", json={"codi": "X1"})
+    r = client.post("/participants", json={"code": "X1"})
     assert r.status_code == 401
     assert r.json()["error"]["code"] == "UNITY_TOKEN_INVALID"
 

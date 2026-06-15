@@ -61,7 +61,7 @@ ANCHOR_DISCOMFORT_FREQ = {
     "min": 1,
     "max": 7,
     "min_label": t("Mai", "Nunca", "Never"),
-    "max_label": t("Molt sovint", "Muy a menudo", "Very often"),
+    "max_label": t("Molt often", "Muy a menudo", "Very often"),
 }
 ANCHOR_DIFFICULTY = {
     "min": 1,
@@ -72,10 +72,10 @@ ANCHOR_DIFFICULTY = {
 
 SCENARIO_OPTIONS = [
     {"value": "ui", "label": t("Interfície", "Interfaz", "Interface")},
-    {"value": "museu", "label": t("Museu", "Museo", "Museum")},
-    {"value": "relaxat", "label": t("Relaxat", "Relajado", "Relaxed")},
-    {"value": "tensio", "label": t("Tensió", "Tensión", "Tension")},
-    {"value": "cap", "label": t("Cap en concret", "Ninguno en concreto", "None in particular")},
+    {"value": "museum", "label": t("Museu", "Museo", "Museum")},
+    {"value": "relaxed", "label": t("Relaxat", "Relajado", "Relaxed")},
+    {"value": "tension", "label": t("Tensió", "Tensión", "Tension")},
+    {"value": "none", "label": t("Cap en concret", "Ninguno en concreto", "None in particular")},
 ]
 
 
@@ -110,11 +110,11 @@ PRE_EXPERIMENT = {
             "required": True,
             "label": t("Gènere", "Género", "Gender"),
             "options": [
-                {"value": "dona", "label": t("Dona", "Mujer", "Female")},
-                {"value": "home", "label": t("Home", "Hombre", "Male")},
-                {"value": "no_binari", "label": t("No binari", "No binario", "Non-binary")},
-                {"value": "prefereixo_no_dir", "label": t("Prefereixo no dir-ho", "Prefiero no decirlo", "Prefer not to say")},
-                {"value": "altre", "label": t("Altre", "Otro", "Other")},
+                {"value": "woman", "label": t("Dona", "Mujer", "Female")},
+                {"value": "man", "label": t("Home", "Hombre", "Male")},
+                {"value": "non_binary", "label": t("No binari", "No binario", "Non-binary")},
+                {"value": "prefer_not_to_say", "label": t("Prefereixo no dir-ho", "Prefiero no decirlo", "Prefer not to say")},
+                {"value": "other", "label": t("Altre", "Otro", "Other")},
             ],
         },
         {
@@ -123,8 +123,8 @@ PRE_EXPERIMENT = {
             "required": True,
             "label": t("Mà dominant", "Mano dominante", "Dominant hand"),
             "options": [
-                {"value": "dreta", "label": t("Dreta", "Derecha", "Right")},
-                {"value": "esquerra", "label": t("Esquerra", "Izquierda", "Left")},
+                {"value": "right", "label": t("Dreta", "Derecha", "Right")},
+                {"value": "left", "label": t("Esquerra", "Izquierda", "Left")},
                 {"value": "ambdues", "label": t("Ambdues", "Ambas", "Both")},
             ],
         },
@@ -135,10 +135,10 @@ PRE_EXPERIMENT = {
             "label": t("Fas servir correcció visual?", "¿Usas corrección visual?", "Do you use visual correction?"),
             "options": [
                 {"value": "no", "label": t("No", "No", "No")},
-                {"value": "ulleres", "label": t("Ulleres", "Gafas", "Glasses")},
+                {"value": "glasses", "label": t("Ulleres", "Gafas", "Glasses")},
                 {"value": "lentilles", "label": t("Lentilles", "Lentillas", "Contact lenses")},
                 {"value": "operacio", "label": t("Operació de vista", "Operación de vista", "Eye surgery")},
-                {"value": "altres", "label": t("Altres", "Otros", "Other")},
+                {"value": "other", "label": t("Altres", "Otros", "Other")},
             ],
         },
         {
@@ -248,7 +248,7 @@ PRE_EXPERIMENT = {
                 {"value": "cansat", "label": t("Cansat/da", "Cansado/a", "Tired")},
                 {"value": "concentrat", "label": t("Concentrat/da", "Concentrado/a", "Focused")},
                 {"value": "indiferent", "label": t("Indiferent", "Indiferente", "Indifferent")},
-                {"value": "altre", "label": t("Altre", "Otro", "Other")},
+                {"value": "other", "label": t("Altre", "Otro", "Other")},
             ],
         },
         {
@@ -422,13 +422,13 @@ POST_SCENARIO = {
             ),
             "options": [
                 {"value": "tranquilitat", "label": t("Tranquil·litat", "Tranquilidad", "Calm")},
-                {"value": "tensio", "label": t("Tensió", "Tensión", "Tension")},
-                {"value": "por", "label": t("Por", "Miedo", "Fear")},
+                {"value": "tension", "label": t("Tensió", "Tensión", "Tension")},
+                {"value": "fear", "label": t("Por", "Miedo", "Fear")},
                 {"value": "curiositat", "label": t("Curiositat", "Curiosidad", "Curiosity")},
                 {"value": "incomoditat", "label": t("Incomoditat", "Incomodidad", "Discomfort")},
-                {"value": "alegria", "label": t("Alegria", "Alegría", "Joy")},
+                {"value": "joy", "label": t("Alegria", "Alegría", "Joy")},
                 {"value": "neutralitat", "label": t("Neutralitat", "Neutralidad", "Neutrality")},
-                {"value": "altre", "label": t("Altre", "Otro", "Other")},
+                {"value": "other", "label": t("Altre", "Otro", "Other")},
             ],
         },
         {
@@ -593,21 +593,21 @@ def _build_definition(form: dict, lang: str) -> FormDefinition:
         moment=form.get("moment"),
         is_active=True,
     )
-    for ordre, field in enumerate(form["fields"], start=1):
+    for order, field in enumerate(form["fields"], start=1):
         options = [
             FormOption(
                 label=_resolve(option["label"], lang),
                 value=option["value"],
-                ordre=opt_ordre,
+                order=opt_order,
             )
-            for opt_ordre, option in enumerate(field.get("options", []), start=1)
+            for opt_order, option in enumerate(field.get("options", []), start=1)
         ]
         definition.fields.append(
             FormField(
                 field=field["field"],
                 label=_resolve(field["label"], lang),
                 field_type=field["type"],
-                ordre=ordre,
+                order=order,
                 required=field.get("required", True),
                 config=_resolve(field.get("config"), lang),
                 options=options,

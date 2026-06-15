@@ -7,21 +7,21 @@ from app.services.participant_service import _next_web_code_number, is_registrat
 
 def test_unity_provisional_code_format_is_accepted():
     body = ParticipantCreate(
-        codi="VR-20260517123045-001",
-        edat=18,
-        genere="na",
-        origen="unity",
-        exp_vr="cap",
-        exp_vr_hores=0,
+        code="VR-20260517123045-001",
+        age=18,
+        gender="na",
+        origin="unity",
+        exp_vr="none",
+        vr_hours=0,
     )
 
-    assert body.codi == "VR-20260517123045-001"
+    assert body.code == "VR-20260517123045-001"
 
 
 def test_unity_scenario_header_code_format_is_accepted():
-    body = ParticipantCreate(codi="123-erifnd-dfdfdf", edat=18)
+    body = ParticipantCreate(code="123-erifnd-dfdfdf", age=18)
 
-    assert body.codi == "123-erifnd-dfdfdf"
+    assert body.code == "123-erifnd-dfdfdf"
 
 
 def test_web_code_counter_uses_global_sequence():
@@ -30,53 +30,53 @@ def test_web_code_counter_uses_global_sequence():
 
 def test_pending_registration_depends_on_participant_profile_data():
     class Participant:
-        edat = None
-        genere = "pendent"
-        pais = None
-        ciutat = None
-        ambit = None
-        estudis = None
+        age = None
+        gender = "pending"
+        country = None
+        city = None
+        area = None
+        education = None
         exp_vr = "web_pending"
-        ma_dominant = None
-        correccio_visual = None
-        mareig_vr = None
+        dominant_hand = None
+        visual_correction = None
+        vr_sickness = None
 
     assert is_registration_pending(Participant())
 
 
 def test_participant_update_allows_real_data_payload():
     body = ParticipantUpdate(
-        codi="P001",
-        edat=25,
-        genere="dona",
-        pais="espanya",
-        ciutat="barcelona",
-        ambit="estudiant_grau",
-        estudis="grau",
-        exp_vr="una_mica",
-        ma_dominant="dreta",
-        correccio_visual="ulleres",
-        mareig_vr="mai",
+        code="P001",
+        age=25,
+        gender="woman",
+        country="spain",
+        city="barcelona",
+        area="bachelor_student",
+        education="degree",
+        exp_vr="some",
+        dominant_hand="right",
+        visual_correction="glasses",
+        vr_sickness="never",
     )
 
     assert body.model_dump(exclude_unset=True) == {
-        "codi": "P001",
-        "edat": 25,
-        "genere": "dona",
-        "pais": "espanya",
-        "ciutat": "barcelona",
-        "ambit": "estudiant_grau",
-        "estudis": "grau",
-        "exp_vr": "una_mica",
-        "ma_dominant": "dreta",
-        "correccio_visual": "ulleres",
-        "mareig_vr": "mai",
+        "code": "P001",
+        "age": 25,
+        "gender": "woman",
+        "country": "spain",
+        "city": "barcelona",
+        "area": "bachelor_student",
+        "education": "degree",
+        "exp_vr": "some",
+        "dominant_hand": "right",
+        "visual_correction": "glasses",
+        "vr_sickness": "never",
     }
 
 
 def test_participant_profile_rejects_free_text_choices():
     with pytest.raises(ValidationError):
-        ParticipantUpdate(codi="P001", genere="text lliure")
+        ParticipantUpdate(code="P001", gender="text lliure")
 
 
 def test_participants_lookup_and_patch_require_jwt(client):
@@ -86,7 +86,7 @@ def test_participants_lookup_and_patch_require_jwt(client):
 
     patch = client.patch(
         "/participants/00000000-0000-0000-0000-000000000000",
-        json={"codi": "P001"},
+        json={"code": "P001"},
     )
     assert patch.status_code == 401
     assert patch.json()["error"]["code"] == "BEARER_REQUIRED"

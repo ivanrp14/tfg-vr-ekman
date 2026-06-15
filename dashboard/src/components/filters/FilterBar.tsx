@@ -1,4 +1,4 @@
-import { useTranslation } from "react-i18next";
+﻿import { useTranslation } from "react-i18next";
 import { useResearchFilters } from "../../hooks/FilterContext";
 import { Button } from "../ui/Button";
 import { SelectField, TextInput } from "../ui/Field";
@@ -97,7 +97,7 @@ export function FilterBar({
 
       {activeFilters.length > 0 && (
         <p className="mt-3 truncate text-xs text-ink-muted">
-          {t("filter.activeFilters")} {activeFilters.join(" · ")}
+          {t("filter.activeFilters")} {activeFilters.join(" - ")}
         </p>
       )}
     </section>

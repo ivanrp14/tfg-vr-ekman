@@ -7,16 +7,6 @@ from app.repositories import form_response_repository, session_repository
 from app.schemas.session import FormResponseIn, FormResponseOut
 
 
-def _instrument_key(responses: dict) -> str:
-    """Stable identifier for the form inside a submission."""
-    form = responses.get("_form")
-    if isinstance(form, dict):
-        name = str(form.get("name") or "").strip()
-        if name:
-            return f"form:{name}"
-    return "default"
-
-
 async def save_form_response(
     db: AsyncSession,
     session_id: UUID,
@@ -28,19 +18,10 @@ async def save_form_response(
 
     responses = dict(body.responses)
 
-    incoming_key = _instrument_key(responses)
-    existing = await form_response_repository.list_by_session(db, session_id)
-    if any(_instrument_key(e.respostes_json) == incoming_key for e in existing):
-        raise AppError(
-            "FORM_RESPONSE_EXISTS",
-            "This form has already been submitted for this session",
-            status_code=409,
-        )
-
-    q = await form_response_repository.create(
+    q = await form_response_repository.replace_for_session(
         db,
         session_id=session_id,
-        respostes_json=responses,
+        answers_json=responses,
     )
     return FormResponseOut.from_orm(q)
 

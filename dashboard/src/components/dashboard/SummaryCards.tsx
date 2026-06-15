@@ -1,4 +1,4 @@
-import { formatMs, formatPercent } from "../../utils/format";
+﻿import { formatMs, formatPercent } from "../../utils/format";
 
 export function SummaryCards({
   participants,
@@ -17,27 +17,27 @@ export function SummaryCards({
     {
       label: "Participants",
       value: String(participants),
-      hint: "Participants disponibles a la base de dades",
+      hint: "Participants available in the database",
     },
     {
       label: "Sessions",
       value: String(sessions),
-      hint: "Coincideixen amb els filtres actius",
+      hint: "Matching the active filters",
     },
     {
-      label: "Proves",
+      label: "Trials",
       value: String(trials),
-      hint: "Respostes individuals registrades",
+      hint: "Individual responses recorded",
     },
     {
-      label: "Precisió mitjana",
+      label: "Average accuracy",
       value: formatPercent(meanAccuracy),
-      hint: "Encert agregat del conjunt actual",
+      hint: "Aggregate accuracy for the current dataset",
     },
     {
-      label: "Temps mitjà",
+      label: "Average time",
       value: formatMs(meanRtMs),
-      hint: "Resposta mitjana per prova",
+      hint: "Average response per trial",
     },
   ];
 

@@ -57,7 +57,7 @@ export function ImageThumb({
         <img alt={alt} className="h-full w-full object-cover" loading="lazy" src={thumbUrl} />
       ) : status === "error" ? (
         <span className="px-2 text-center text-[10px] uppercase tracking-wide text-slate-500">
-          Sense vista
+          No preview
         </span>
       ) : (
         <span className="text-xs text-slate-500">...</span>

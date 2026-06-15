@@ -27,14 +27,14 @@ def _field_tree_from_payload(field):
         field=field.field,
         label=field.label,
         field_type=field.type,
-        ordre=field.ordre,
+        order=field.order,
         required=field.required,
         config=field.config,
         options=[
             {
                 "label": option.label,
                 "value": option.value,
-                "ordre": option.ordre,
+                "order": option.order,
             }
             for option in field.options
         ],

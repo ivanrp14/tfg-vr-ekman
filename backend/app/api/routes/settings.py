@@ -41,14 +41,14 @@ async def list_scenario_settings(request: Request, db: DbSession, _: DashboardUs
     return await settings_service.list_scenario_settings(db)
 
 
-@router.put("/scenario-settings/{escenari}", response_model=ScenarioSettingsItemOut)
+@router.put("/scenario-settings/{scenario}", response_model=ScenarioSettingsItemOut)
 @limiter.limit("60/minute")
 async def put_scenario_setting(
     request: Request,
     db: DbSession,
     _: DashboardUser,
-    escenari: str,
+    scenario: str,
     body: ScenarioSettingsPatch,
 ):
     _ = request
-    return await settings_service.update_scenario_setting(db, escenari, body.max_imatges_repetides)
+    return await settings_service.update_scenario_setting(db, scenario, body.max_repeated_images)

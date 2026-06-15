@@ -76,7 +76,7 @@ async def patch_session_status_route(
 
     return {
         "id": str(s.id),
-        "status": status_to_api(s.estat),
-        "scenario": scenario_to_api_slug(s.escenari),
-        "fi_a": s.fi_a,
+        "status": status_to_api(s.status),
+        "scenario": scenario_to_api_slug(s.scenario),
+        "ended_at": s.ended_at,
     }

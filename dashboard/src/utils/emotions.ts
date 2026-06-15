@@ -1,22 +1,22 @@
 import i18n from "../i18n";
 
 export const emotionOrder = [
-  "alegria",
-  "tristesa",
-  "por",
-  "enfado",
-  "sorpresa",
-  "fastig",
+  "joy",
+  "sadness",
+  "fear",
+  "anger",
+  "surprise",
+  "disgust",
   "neutral",
 ];
 
 export const emotionColors: Record<string, string> = {
-  alegria: "#EF9F27",
-  tristesa: "#378ADD",
-  por: "#7F77DD",
-  enfado: "#E24B4A",
-  sorpresa: "#1D9E75",
-  fastig: "#D4537E",
+  joy: "#EF9F27",
+  sadness: "#378ADD",
+  fear: "#7F77DD",
+  anger: "#E24B4A",
+  surprise: "#1D9E75",
+  disgust: "#D4537E",
   neutral: "#888780",
 };
 
@@ -30,13 +30,13 @@ export type Valence = "positive" | "neutral" | "negative";
 export const valenceOrder: Valence[] = ["positive", "neutral", "negative"];
 
 const valenceByEmotion: Record<string, Valence> = {
-  alegria: "positive",
-  sorpresa: "positive",
+  joy: "positive",
+  surprise: "positive",
   neutral: "neutral",
-  tristesa: "negative",
-  por: "negative",
-  fastig: "negative",
-  enfado: "negative",
+  sadness: "negative",
+  fear: "negative",
+  disgust: "negative",
+  anger: "negative",
 };
 
 export function valenceOf(emotion: string): Valence | null {

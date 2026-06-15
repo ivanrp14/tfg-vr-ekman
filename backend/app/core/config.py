@@ -5,11 +5,11 @@ from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
-def _default_assets_imatges_dir() -> str:
-    docker_assets = Path("/app/assets/imatges")
+def _default_assets_images_dir() -> str:
+    docker_assets = Path("/app/assets/images")
     if docker_assets.exists():
         return str(docker_assets)
-    repo_assets = Path(__file__).resolve().parents[3] / "assets" / "imatges"
+    repo_assets = Path(__file__).resolve().parents[3] / "assets" / "images"
     return str(repo_assets)
 
 
@@ -28,7 +28,7 @@ class Settings(BaseSettings):
     @field_validator("dashboard_password_hash", mode="before")
     @classmethod
     def normalize_bcrypt_dollars(cls, v: object) -> str:
-        """Docker Compose duplica '$' com a '$$' al .env; la resta ha de ser un hash bcrypt vàlid."""
+        """Docker Compose escapes '
         if v is None or v == "":
             return ""
         s = str(v).strip()
@@ -37,7 +37,34 @@ class Settings(BaseSettings):
         return s
     public_base_url: str = "http://localhost:8000"
     cors_origins: str = "http://localhost:3000"
-    assets_imatges_dir: str = _default_assets_imatges_dir()
+    assets_images_dir: str = _default_assets_images_dir()
+    export_max_rows: int = 500_000
+    ollama_base_url: str = "http://localhost:11434"
+    ollama_model: str = "qwen2.5:1.5b"
+    ollama_timeout_seconds: float = 90.0
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+    @property
+    def sync_database_url(self) -> str:
+        return self.database_url.replace("+asyncpg", "")
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
+ as '$' in .env; the rest must be a valid bcrypt hash."""
+        if v is None or v == "":
+            return ""
+        s = str(v).strip()
+        if "$$" in s:
+            s = s.replace("$$", "$")
+        return s
+    public_base_url: str = "http://localhost:8000"
+    cors_origins: str = "http://localhost:3000"
+    assets_images_dir: str = _default_assets_images_dir()
     export_max_rows: int = 500_000
     ollama_base_url: str = "http://localhost:11434"
     ollama_model: str = "qwen2.5:1.5b"

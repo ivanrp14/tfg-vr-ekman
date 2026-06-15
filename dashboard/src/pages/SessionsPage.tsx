@@ -1,5 +1,6 @@
-import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
+﻿import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router-dom";
 import { sessionsApi } from "../api/client";
 import { FilterBar } from "../components/filters/FilterBar";
@@ -29,6 +30,7 @@ function statusToTone(
 }
 
 export default function SessionsPage() {
+  const { t } = useTranslation();
   const { filters, setFilters } = useResearchFilters();
   const [searchParams] = useSearchParams();
   const [skip, setSkip] = useState(0);
@@ -51,9 +53,9 @@ export default function SessionsPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Seguiment"
-        title="Sessions"
-        description="Execucions del protocol amb estat, escenari i accés al detall."
+        eyebrow={t("sessions.page.eyebrow")}
+        title={t("sessions.page.title")}
+        description={t("sessions.page.description")}
       />
 
       <div className="mt-4">
@@ -72,16 +74,16 @@ export default function SessionsPage() {
           <Card
             actions={
               <span className="inline-flex items-center rounded-full border border-line bg-surface-subtle px-3 py-1 text-xs font-medium text-ink-soft">
-                Pàgina {Math.floor(skip / limit) + 1}
+                {t("common.page", { page: Math.floor(skip / limit) + 1 })}
               </span>
             }
-            subtitle={`Mostrant fins a ${limit} sessions per pàgina.`}
-            title={`Sessions (${resource.data.total})`}
+            subtitle={t("sessions.list.subtitle", { limit })}
+            title={t("sessions.list.title", { count: resource.data.total })}
           >
             {resource.data.items.length === 0 ? (
               <EmptyState
-                hint="Amplia dates, neteja el participant o canvia l'escenari."
-                title="No hi ha sessions amb aquests filtres"
+                hint={t("sessions.empty.hint")}
+                title={t("sessions.empty.title")}
               />
             ) : (
               <>
@@ -89,19 +91,19 @@ export default function SessionsPage() {
                   <table className="w-full min-w-[760px] text-left text-sm">
                     <thead>
                       <tr className="border-b border-line text-[11px] uppercase tracking-[0.16em] text-ink-muted">
-                        <th className="py-3 pr-3 font-semibold">Inici</th>
-                        <th className="py-3 pr-3 font-semibold">Escenari</th>
-                        <th className="py-3 pr-3 font-semibold">Estat</th>
-                        <th className="py-3 pr-3 font-semibold">Respostes</th>
-                        <th className="py-3 pr-3 font-semibold">Participant</th>
-                        <th className="py-3 text-right font-semibold">Acció</th>
+                        <th className="py-3 pr-3 font-semibold">{t("sessions.table.started")}</th>
+                        <th className="py-3 pr-3 font-semibold">{t("filter.scenario")}</th>
+                        <th className="py-3 pr-3 font-semibold">{t("participants.table.status")}</th>
+                        <th className="py-3 pr-3 font-semibold">{t("sessions.table.responses")}</th>
+                        <th className="py-3 pr-3 font-semibold">{t("filter.participant")}</th>
+                        <th className="py-3 text-right font-semibold">{t("participants.table.action")}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-line/70">
                       {resource.data.items.map((session) => (
                         <tr className="transition hover:bg-surface-subtle" key={session.id}>
                           <td className="py-3 pr-3 text-ink-soft">
-                            {formatDateTime(session.inici_a)}
+                            {formatDateTime(session.started_at)}
                           </td>
                           <td className="py-3 pr-3 text-ink-soft">
                             {formatScenarioLabel(session.scenario)}
@@ -112,7 +114,7 @@ export default function SessionsPage() {
                             </StatusPill>
                           </td>
                           <td className="py-3 pr-3 tabular-nums text-ink-muted">
-                            {session.n_respostes}
+                            {session.n_responses}
                           </td>
                           <td className="max-w-[12rem] truncate py-3 pr-3 font-mono text-[11px] text-ink-muted">
                             {session.participant_id}
@@ -121,9 +123,7 @@ export default function SessionsPage() {
                             <Link
                               className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-ink-soft transition hover:border-ink-soft/30 hover:bg-surface-subtle"
                               to={`/sessions/${session.id}`}
-                            >
-                              Detall
-                              <ArrowRight className="h-3 w-3" strokeWidth={2.5} />
+                            >{t("sessions.table.detail")}<ArrowRight className="h-3 w-3" strokeWidth={2.5} />
                             </Link>
                           </td>
                         </tr>
@@ -139,15 +139,13 @@ export default function SessionsPage() {
                     onClick={() => setSkip((value) => Math.max(0, value - limit))}
                     type="button"
                     variant="secondary"
-                  >
-                    Anterior
-                  </Button>
+                  >{t("common.previous")}</Button>
 
                   <span className="text-sm text-ink-muted">
                     <span className="font-mono text-ink">
-                      {skip + 1}–{Math.min(skip + limit, resource.data.total)}
+                      {skip + 1}-{Math.min(skip + limit, resource.data.total)}
                     </span>{" "}
-                    de {resource.data.total}
+                    {t("common.of")} {resource.data.total}
                   </span>
 
                   <Button
@@ -156,9 +154,7 @@ export default function SessionsPage() {
                     onClick={() => setSkip((value) => value + limit)}
                     type="button"
                     variant="secondary"
-                  >
-                    Següent
-                  </Button>
+                  >{t("common.next")}</Button>
                 </div>
               </>
             )}
@@ -168,3 +164,4 @@ export default function SessionsPage() {
     </div>
   );
 }
+

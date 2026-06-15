@@ -10,9 +10,9 @@ from app.models import (  # noqa: F401
     FormField,
     FormOption,
     FormResponse,
-    Imatge,
+    Image,
     Participant,
-    Resposta,
+    Response,
     Session,
 )
 

@@ -36,7 +36,7 @@ services:
       dockerfile: Dockerfile
     container_name: tfg-vr-ekman-api
     volumes:
-      - ./assets/imatges:/app/assets/imatges
+      - ./assets/images:/app/assets/images
     # DASHBOARD_* amb '$' al hash: millor per env_file que no pasar ${...} al yaml (evita doble interpolació).
     env_file:
       - .env

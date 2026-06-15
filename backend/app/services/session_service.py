@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import get_settings
 from app.core.exceptions import AppError
 from app.models.enums import ScenarioEnum
-from app.repositories import imatge_repository, participant_repository, scenario_settings_repository, session_repository
+from app.repositories import image_repository, participant_repository, scenario_settings_repository, session_repository
 from app.schemas.session import (
     SessionCreate,
     SessionCreateResponse,
@@ -20,6 +20,7 @@ from app.schemas.session import (
 from app.utils.scenario import parse_scenario, scenario_to_api_slug
 from app.utils.session_status import parse_status_patch, status_to_api
 
+
 def _build_trial_list_with_repeats(
     base_ids: list[UUID],
     max_repeats: int,
@@ -28,7 +29,7 @@ def _build_trial_list_with_repeats(
 ) -> tuple[list[UUID], list[int], list[TrialImageOut]]:
     """
     Insert up to `max_repeats` repeated images into the trial list.
-    Returns (final_ordre_imatges, repeticions_ordre_1based, trial_list).
+    Returns (final_image_order, repeat_order_1based, trial_list).
 
     Each repeated image appears exactly twice; the 2nd occurrence is placed at
     a random non-adjacent position after the first occurrence.
@@ -36,10 +37,10 @@ def _build_trial_list_with_repeats(
     if max_repeats <= 0 or len(base_ids) < 2:
         trial_list = [
             TrialImageOut(
-                imatge_id=iid,
-                emocio=image_by_id[iid].emocio.value,
+                image_id=iid,
+                emotion=image_by_id[iid].emotion.value,
                 url=f"{base_url}/images/{iid}/file",
-                es_repeticio=False,
+                is_repeat=False,
             )
             for iid in base_ids
         ]
@@ -55,7 +56,7 @@ def _build_trial_list_with_repeats(
     for rep_id in repeated_ids:
         first_pos = final_ids.index(rep_id)
         n = len(final_ids)
-        # Candidate positions: anywhere after first_pos+1, not adjacent (≥2 away), not at the end adjacent
+        # Candidate positions: anywhere after first_pos+1 and not adjacent.
         candidates = [i for i in range(first_pos + 2, n + 1)]
         if not candidates:
             candidates = [first_pos + 1] if first_pos + 1 <= n else []
@@ -67,10 +68,10 @@ def _build_trial_list_with_repeats(
 
     trial_list = [
         TrialImageOut(
-            imatge_id=iid,
-            emocio=image_by_id[iid].emocio.value,
+            image_id=iid,
+            emotion=image_by_id[iid].emotion.value,
             url=f"{base_url}/images/{iid}/file",
-            es_repeticio=(iid in repeated_set and (idx + 1) in repeat_positions),
+            is_repeat=(iid in repeated_set and (idx + 1) in repeat_positions),
         )
         for idx, iid in enumerate(final_ids)
     ]
@@ -84,7 +85,7 @@ async def create_session(db: AsyncSession, body: SessionCreate) -> SessionCreate
         raise AppError("PARTICIPANT_NOT_FOUND", "Participant not found", status_code=404)
 
     scenario_enum = parse_scenario(body.scenario)
-    images = await imatge_repository.list_actives(db)
+    images = await image_repository.list_active(db)
     if not images:
         raise AppError(
             "NO_ACTIVE_IMAGES",
@@ -102,25 +103,27 @@ async def create_session(db: AsyncSession, body: SessionCreate) -> SessionCreate
     if scenario_enum != ScenarioEnum.ui:
         scenario_cfg = await scenario_settings_repository.get_by_scenario(db, scenario_enum)
         if scenario_cfg:
-            max_repeats = scenario_cfg.max_imatges_repetides
+            max_repeats = scenario_cfg.max_repeated_images
 
     final_ids, repeat_positions, trial_list = _build_trial_list_with_repeats(
         base_ids, max_repeats, base, image_by_id
     )
 
-    sess = await session_repository.create(
+    sess = await session_repository.upsert_for_participant(
         db,
+        participant_id=body.participant_id,
         data={
-            "participant_id": body.participant_id,
-            "escenari": scenario_enum,
-            "ordre_imatges": final_ids,
-            "repeticions_ordre": repeat_positions if repeat_positions else None,
-            "estat": "activa",
+            "scenario": scenario_enum,
+            "image_order": final_ids,
+            "repeat_order": repeat_positions if repeat_positions else None,
+            "status": "active",
+            "started_at": datetime.now(timezone.utc),
+            "ended_at": None,
             "notes": body.notes,
         },
     )
 
-    return SessionCreateResponse(session_id=sess.id, imatges=trial_list)
+    return SessionCreateResponse(session_id=sess.id, images=trial_list)
 
 
 async def patch_session_status(db: AsyncSession, session_id: UUID, body: SessionStatusPatch):
@@ -129,10 +132,10 @@ async def patch_session_status(db: AsyncSession, session_id: UUID, body: Session
     if not sess:
         raise AppError("SESSION_NOT_FOUND", "Session not found", status_code=404)
 
-    sess.estat = estat_db
+    sess.status = estat_db
     if body.notes is not None:
         sess.notes = body.notes
-    sess.fi_a = datetime.now(timezone.utc)
+    sess.ended_at = datetime.now(timezone.utc)
     return sess
 
 
@@ -143,12 +146,12 @@ async def get_session(db: AsyncSession, session_id: UUID) -> SessionDetailOut:
     return SessionDetailOut(
         id=s.id,
         participant_id=s.participant_id,
-        scenario=scenario_to_api_slug(s.escenari),
-        status=status_to_api(s.estat),
-        inici_a=s.inici_a,
-        fi_a=s.fi_a,
+        scenario=scenario_to_api_slug(s.scenario),
+        status=status_to_api(s.status),
+        started_at=s.started_at,
+        ended_at=s.ended_at,
         notes=s.notes,
-        ordre_imatges=list(s.ordre_imatges),
+        image_order=list(s.image_order),
     )
 
 
@@ -185,12 +188,12 @@ async def list_sessions(
         SessionOut(
             id=s.id,
             participant_id=s.participant_id,
-            scenario=scenario_to_api_slug(s.escenari),
-            status=status_to_api(s.estat),
-            inici_a=s.inici_a,
-            fi_a=s.fi_a,
+            scenario=scenario_to_api_slug(s.scenario),
+            status=status_to_api(s.status),
+            started_at=s.started_at,
+            ended_at=s.ended_at,
             notes=s.notes,
-            n_respostes=n,
+            n_responses=n,
         )
         for s, n in rows
     ]

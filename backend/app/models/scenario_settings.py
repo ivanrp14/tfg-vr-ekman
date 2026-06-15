@@ -8,9 +8,9 @@ from app.models.enums import ScenarioEnum
 class ScenarioSettings(Base):
     __tablename__ = "scenario_settings"
 
-    escenari: Mapped[ScenarioEnum] = mapped_column(
-        SAEnum(ScenarioEnum, name="escenari_enum", native_enum=True, create_constraint=False),
+    scenario: Mapped[ScenarioEnum] = mapped_column(
+        SAEnum(ScenarioEnum, name="scenario_enum", native_enum=True, create_constraint=False),
         primary_key=True,
         nullable=False,
     )
-    max_imatges_repetides: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    max_repeated_images: Mapped[int] = mapped_column(Integer, nullable=False, default=0)

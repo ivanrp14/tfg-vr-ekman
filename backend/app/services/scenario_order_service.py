@@ -54,13 +54,13 @@ async def get_scenario_order_header(db: AsyncSession) -> ScenarioOrderHeaderOut:
     )
 
 
-async def get_order_for_code(db: AsyncSession, codi: str) -> ScenarioOrderByCodeOut:
+async def get_order_for_code(db: AsyncSession, code: str) -> ScenarioOrderByCodeOut:
     """Return the participant UUID and scenario order for a web-created participant code."""
-    participant = await participant_repository.get_by_codi(db, codi.strip())
+    participant = await participant_repository.get_by_code(db, code.strip())
     if participant is None:
         raise AppError("PARTICIPANT_NOT_FOUND", "Participant code not found", status_code=404)
 
-    header = codi[:3]
+    header = code[:3]
     if header not in VALID_HEADERS:
         raise AppError(
             "INVALID_HEADER",
@@ -70,7 +70,7 @@ async def get_order_for_code(db: AsyncSession, codi: str) -> ScenarioOrderByCode
 
     return ScenarioOrderByCodeOut(
         participant_id=participant.id,
-        codi=participant.codi,
+        code=participant.code,
         header=header,
         order=order_for_header(header),
         mapping=SCENARIO_DIGIT_MAPPING,

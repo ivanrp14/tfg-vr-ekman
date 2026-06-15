@@ -67,7 +67,7 @@ export function AppLayout() {
                   strokeWidth={2}
                 />
                 <span className="truncate font-medium text-ink">
-                  {currentPage ? t(`nav.${currentPage.navKey}`, { defaultValue: currentPage.label }) : t("shell.home")}
+                  {currentPage ? t(`nav.${currentPage.navKey}`, { defaultValue: currentPage.label }) : t("shell.man")}
                 </span>
               </nav>
             </div>

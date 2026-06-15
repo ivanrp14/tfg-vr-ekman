@@ -3,23 +3,23 @@ import uuid
 from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.resposta import Resposta
+from app.models.response import Response
 
 
-async def list_by_session(db: AsyncSession, session_id: uuid.UUID) -> list[Resposta]:
+async def list_by_session(db: AsyncSession, session_id: uuid.UUID) -> list[Response]:
     r = await db.execute(
-        select(Resposta).where(Resposta.session_id == session_id).order_by(Resposta.ordre)
+        select(Response).where(Response.session_id == session_id).order_by(Response.trial_order)
     )
     return list(r.scalars().all())
 
 
 async def summary_for_session(db: AsyncSession, session_id: uuid.UUID) -> dict:
-    n_correct = func.sum(case((Resposta.encert.is_(True), 1), else_=0))
+    n_correct = func.sum(case((Response.is_correct.is_(True), 1), else_=0))
     stmt = select(
-        func.count(Resposta.id).label("n_trials"),
+        func.count(Response.id).label("n_trials"),
         n_correct.label("n_correct"),
-        func.avg(Resposta.temps_reaccio_ms).label("mean_rt"),
-    ).where(Resposta.session_id == session_id)
+        func.avg(Response.reaction_time_ms).label("mean_rt"),
+    ).where(Response.session_id == session_id)
     row = (await db.execute(stmt)).one_or_none()
     if not row or row.n_trials == 0:
         return {

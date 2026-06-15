@@ -1,5 +1,6 @@
-import { CheckCircle2, Info, RefreshCcw, ShieldAlert } from "lucide-react";
+﻿import { CheckCircle2, Info, RefreshCcw, ShieldAlert } from "lucide-react";
 import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { EmptyState } from "../ui/EmptyState";
 import type {
   CrossScenarioPair,
@@ -74,7 +75,8 @@ function TrialRow({
   ground_truth: string;
   order: number;
 }) {
-  const responseEmotion = trial.emocio_resposta;
+  const { t } = useTranslation();
+  const responseEmotion = trial.response_emotion;
   const matchesGroundTruth = responseEmotion === ground_truth;
   return (
     <tr className="border-b border-line/70 last:border-0">
@@ -100,23 +102,24 @@ function TrialRow({
         </span>
       </td>
       <td className="py-2 pr-3">
-        {trial.encert ? (
-          <span className="text-xs font-medium text-emerald-700">Encert</span>
+        {trial.is_correct ? (
+          <span className="text-xs font-medium text-emerald-700">{t("sessionDetail.face.correct")}</span>
         ) : (
-          <span className="text-xs font-medium text-rose-700">Error</span>
+          <span className="text-xs font-medium text-rose-700">{t("analytics.cross.error")}</span>
         )}
       </td>
       <td className="py-2 pr-3 text-xs tabular-nums text-ink-soft">
-        {formatMs(trial.temps_reaccio_ms)}
+        {formatMs(trial.reaction_time_ms)}
       </td>
       <td className="py-2 text-[10px] uppercase tracking-[0.12em] text-ink-muted">
-        {matchesGroundTruth ? "= real" : "↯ canvi"}
+        {matchesGroundTruth ? t("analytics.cross.real") : t("analytics.cross.changed")}
       </td>
     </tr>
   );
 }
 
 function PairCard({ pair }: { pair: CrossScenarioPair }) {
+  const { t } = useTranslation();
   return (
     <div className="rounded-xl border border-line bg-surface p-4 shadow-card">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -130,28 +133,28 @@ function PairCard({ pair }: { pair: CrossScenarioPair }) {
               }}
             />
             <p className="truncate text-sm font-semibold text-ink">
-              {pair.image_codi}
+              {pair.image_code}
             </p>
-            <span className="text-xs text-ink-muted">·</span>
+            <span className="text-xs text-ink-muted">-</span>
             <span className="text-xs text-ink-muted">
-              real: {formatEmotionLabel(pair.ground_truth)}
+              {t("analytics.cross.realEmotion", { emotion: formatEmotionLabel(pair.ground_truth) })}
             </span>
           </div>
           <p className="mt-1 font-mono text-[11px] text-ink-muted">
-            participant {pair.participant_codi}
+            {t("analytics.cross.participant", { participant: pair.participant_code })}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <ConsistencyBadge
             consistent={pair.same_response_emotion}
             label={
-              pair.same_response_emotion ? "Mateixa resposta" : "Resposta canvia"
+              pair.same_response_emotion ? t("analytics.cross.sameResponse") : t("analytics.cross.responseChanges")
             }
           />
           <ConsistencyBadge
             consistent={pair.same_correctness}
             label={
-              pair.same_correctness ? "Mateix encert" : "Encert canvia"
+              pair.same_correctness ? t("analytics.cross.sameCorrectness") : t("analytics.cross.correctnessChanges")
             }
           />
         </div>
@@ -162,17 +165,17 @@ function PairCard({ pair }: { pair: CrossScenarioPair }) {
           <thead>
             <tr className="border-b border-line text-[10px] uppercase tracking-[0.14em] text-ink-muted">
               <th className="py-1.5 pr-3 font-semibold">#</th>
-              <th className="py-1.5 pr-3 font-semibold">Escenari</th>
-              <th className="py-1.5 pr-3 font-semibold">Resposta</th>
-              <th className="py-1.5 pr-3 font-semibold">Encert</th>
-              <th className="py-1.5 pr-3 font-semibold">RT</th>
-              <th className="py-1.5 font-semibold">vs real</th>
+              <th className="py-1.5 pr-3 font-semibold">{t("filter.scenario")}</th>
+              <th className="py-1.5 pr-3 font-semibold">{t("analytics.cross.response")}</th>
+              <th className="py-1.5 pr-3 font-semibold">{t("sessionDetail.face.correct")}</th>
+              <th className="py-1.5 pr-3 font-semibold">{t("analytics.cross.rt")}</th>
+              <th className="py-1.5 font-semibold">{t("analytics.cross.vsReal")}</th>
             </tr>
           </thead>
           <tbody>
             {pair.trials.map((trial, index) => (
               <TrialRow
-                key={`${trial.session_id}-${trial.ordre}`}
+                key={`${trial.session_id}-${trial.trial_order}`}
                 ground_truth={pair.ground_truth}
                 order={index + 1}
                 trial={trial}
@@ -192,6 +195,7 @@ export function CrossScenarioRepeats({
 }: {
   data: CrossScenarioRepeatsOut;
 }) {
+  const { t } = useTranslation();
   const [showOnlyChanges, setShowOnlyChanges] = useState(true);
   const [visibleCount, setVisibleCount] = useState(VISIBLE_PAIRS_STEP);
 
@@ -221,7 +225,7 @@ export function CrossScenarioRepeats({
       <div className="rounded-xl border border-amber-200 bg-amber-900/70 px-4 py-3 text-sm text-amber-100">
         <p className="flex items-center gap-2 font-medium">
           <Info className="h-4 w-4" strokeWidth={2} />
-          Filtre incompatible
+          {t("analytics.cross.incompatibleFilter")}
         </p>
         <p className="mt-1 text-[13px] leading-5 text-amber-100/95">{note}</p>
       </div>
@@ -231,8 +235,8 @@ export function CrossScenarioRepeats({
   if (data.summary.pairs === 0) {
     return (
       <EmptyState
-        title="Encara no hi ha repeticions detectades"
-        hint="Quan un participant vegi la mateixa imatge en dos escenaris diferents, apareixerà aquí. És útil reservar 2–3 imatges per actuar com a controls entre entorns."
+        title={t("analytics.cross.noRepeatsTitle")}
+        hint={t("analytics.cross.noRepeatsHint")}
       />
     );
   }
@@ -249,26 +253,26 @@ export function CrossScenarioRepeats({
     <div className="space-y-5">
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatTile
-          label="Imatges repetides"
+          label={t("analytics.cross.repeatedImages")}
           value={String(data.summary.pairs)}
-          hint={`${data.summary.images} imatges úniques · ${data.summary.participants} participants`}
+          hint={t("analytics.cross.uniqueImagesHint", { images: data.summary.images, participants: data.summary.participants })}
         />
         <StatTile
-          label="Mateixa resposta"
+          label={t("analytics.cross.sameResponse")}
           tone="positive"
           value={formatPercent(data.summary.consistency_rate, 0)}
-          hint="Resposta idèntica en tots els escenaris"
+          hint={t("analytics.cross.sameResponseHint")}
         />
         <StatTile
-          label="Canvi d'encert"
+          label={t("analytics.cross.correctnessChange")}
           tone="warning"
           value={formatPercent(data.summary.accuracy_flip_rate, 0)}
-          hint="Encerta en un entorn i falla en un altre"
+          hint={t("analytics.cross.correctnessChangeHint")}
         />
         <StatTile
-          label="Mostra mínima"
-          value={data.summary.pairs < 10 ? "Baixa" : "Acceptable"}
-          hint="Necessites més repeticions per fer comparacions estadístiques"
+          label={t("analytics.cross.minimumSample")}
+          value={data.summary.pairs < 10 ? t("analytics.cross.low") : t("analytics.cross.acceptable")}
+          hint={t("analytics.cross.minimumSampleHint")}
         />
       </div>
 
@@ -276,11 +280,7 @@ export function CrossScenarioRepeats({
         <p className="flex items-start gap-2 text-xs leading-5 text-ink-muted">
           <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink-muted" strokeWidth={2} />
           <span>
-            <strong className="font-semibold text-ink">Interpretació:</strong>{" "}
-            les imatges que es repeteixen entre escenaris funcionen com a control
-            intra-subjecte. Si la resposta canvia segons l'entorn, és una pista
-            que el context VR modula la percepció emocional. Compte amb l'efecte
-            ordre: la segona vegada el participant pot recordar l'estímul.
+            <strong className="font-semibold text-ink">{t("analytics.cross.interpretationLabel")}</strong>{" "}{t("analytics.cross.interpretationBody")}
           </span>
         </p>
       </div>
@@ -289,16 +289,16 @@ export function CrossScenarioRepeats({
         <div className="grid gap-5 xl:grid-cols-2">
           <div>
             <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-muted">
-              Per emoció real
+              {t("analytics.cross.byGroundTruthEmotion")}
             </p>
             <div className="overflow-x-auto scrollbar-thin">
               <table className="w-full min-w-[360px] text-left text-sm">
                 <thead>
                   <tr className="border-b border-line text-[11px] uppercase tracking-[0.16em] text-ink-muted">
-                    <th className="py-2 pr-3 font-semibold">Emoció</th>
-                    <th className="py-2 pr-3 font-semibold">Parells</th>
-                    <th className="py-2 pr-3 font-semibold">Resposta estable</th>
-                    <th className="py-2 pr-3 font-semibold">Encert canvia</th>
+                    <th className="py-2 pr-3 font-semibold">{t("analytics.hesitation.emotion")}</th>
+                    <th className="py-2 pr-3 font-semibold">{t("analytics.cross.pairs")}</th>
+                    <th className="py-2 pr-3 font-semibold">{t("analytics.cross.stableResponse")}</th>
+                    <th className="py-2 pr-3 font-semibold">{t("analytics.cross.correctnessChanges")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line/70">
@@ -338,23 +338,23 @@ export function CrossScenarioRepeats({
           {data.by_scenario_pair.length > 0 && (
             <div>
               <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-muted">
-                Per parell d'escenaris
+                {t("analytics.cross.byScenarioPair")}
               </p>
               <div className="overflow-x-auto scrollbar-thin">
                 <table className="w-full min-w-[360px] text-left text-sm">
                   <thead>
                     <tr className="border-b border-line text-[11px] uppercase tracking-[0.16em] text-ink-muted">
-                      <th className="py-2 pr-3 font-semibold">Comparativa</th>
-                      <th className="py-2 pr-3 font-semibold">Parells</th>
-                      <th className="py-2 pr-3 font-semibold">Resposta estable</th>
-                      <th className="py-2 pr-3 font-semibold">Encert canvia</th>
+                      <th className="py-2 pr-3 font-semibold">{t("analytics.cross.comparison")}</th>
+                      <th className="py-2 pr-3 font-semibold">{t("analytics.cross.pairs")}</th>
+                      <th className="py-2 pr-3 font-semibold">{t("analytics.cross.stableResponse")}</th>
+                      <th className="py-2 pr-3 font-semibold">{t("analytics.cross.correctnessChanges")}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-line/70">
                     {data.by_scenario_pair.map((row) => (
                       <tr key={`${row.scenario_a}-${row.scenario_b}`}>
                         <td className="py-2 pr-3 text-sm font-medium text-ink-soft">
-                          {formatScenarioLabel(row.scenario_a)} ↔{" "}
+                          {formatScenarioLabel(row.scenario_a)} {"<->"}{" "}
                           {formatScenarioLabel(row.scenario_b)}
                         </td>
                         <td className="py-2 pr-3 tabular-nums text-ink-soft">
@@ -379,7 +379,7 @@ export function CrossScenarioRepeats({
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-muted">
-            Casos detectats
+            {t("analytics.cross.detectedCases")}
           </p>
           <label className="inline-flex items-center gap-2 rounded-xl border border-line bg-surface-subtle px-3 py-1.5 text-xs font-medium text-ink-soft">
             <input
@@ -391,14 +391,14 @@ export function CrossScenarioRepeats({
               }}
               type="checkbox"
             />
-            Només els que canvien
+            {t("analytics.cross.onlyChangedCases")}
           </label>
         </div>
 
         {visiblePairs.length === 0 ? (
           <EmptyState
-            title="Cap divergència en les imatges repetides"
-            hint="Els participants responen el mateix encara que canviï l'escenari. Bona consistència, però vigila la mostra."
+            title={t("analytics.cross.noDivergenceTitle")}
+            hint={t("analytics.cross.noDivergenceHint")}
           />
         ) : (
           <div className="grid gap-3 xl:grid-cols-2">
@@ -418,7 +418,7 @@ export function CrossScenarioRepeats({
               onClick={() => setVisibleCount((count) => count + VISIBLE_PAIRS_STEP)}
               type="button"
             >
-              Mostra més casos
+              {t("analytics.cross.showMoreCases")}
             </button>
           </div>
         )}
@@ -426,3 +426,4 @@ export function CrossScenarioRepeats({
     </div>
   );
 }
+

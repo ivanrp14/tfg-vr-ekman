@@ -1,4 +1,4 @@
-import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+﻿import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiError, imagesApi } from "../api/client";
 import { Button } from "../components/ui/Button";
@@ -17,28 +17,28 @@ import { Spinner } from "../components/ui/Spinner";
 import { useAsyncResource } from "../hooks/useAsyncResource";
 import { emotionOrder, formatEmotionLabel } from "../utils/emotions";
 
-const emotionValues = ["alegria", "tristesa", "por", "enfado", "sorpresa", "fastig", "neutral"] as const;
+const emotionValues = ["joy", "sadness", "fear", "anger", "surprise", "disgust", "neutral"] as const;
 type EmotionValue = (typeof emotionValues)[number];
 
 const tagClassName =
   "inline-flex items-center rounded-full border border-line bg-surface-subtle px-2.5 py-1 text-[11px] font-medium text-ink-soft";
 
 type UploadFormState = {
-  codi: string;
-  emocio: EmotionValue;
-  tipus: string;
-  identitat: string;
-  activa: boolean;
+  code: string;
+  emotion: EmotionValue;
+  kind: string;
+  identity: string;
+  active: boolean;
   file: File | null;
 };
 
 function makeEmptyUploadForm(): UploadFormState {
   return {
-    codi: "",
-    emocio: "alegria",
-    tipus: "real",
-    identitat: "",
-    activa: true,
+    code: "",
+    emotion: "joy",
+    kind: "real",
+    identity: "",
+    active: true,
     file: null,
   };
 }
@@ -53,7 +53,7 @@ function deriveCodeFromFilename(filename: string): string {
 }
 
 export default function ImagesPage() {
-  useTranslation(); // triggers re-render on language change for emotion labels
+  const { t } = useTranslation();
   const emotionOptions = emotionOrder.map((v) => ({ value: v, label: formatEmotionLabel(v) }));
   const [skip, setSkip] = useState(0);
   const [uploadForm, setUploadForm] = useState<UploadFormState>(() =>
@@ -89,9 +89,9 @@ export default function ImagesPage() {
     setUploadForm((current) => ({
       ...current,
       file: selected,
-      codi:
-        current.codi || !selected
-          ? current.codi
+      code:
+        current.code || !selected
+          ? current.code
           : deriveCodeFromFilename(selected.name),
     }));
   }
@@ -106,7 +106,7 @@ export default function ImagesPage() {
         new ApiError(
           0,
           "IMAGE_FILE_REQUIRED",
-          "Selecciona una imatge abans de pujar-la.",
+          t("images.uploadMessages.selectBeforeUpload"),
         ),
       );
       return;
@@ -116,16 +116,16 @@ export default function ImagesPage() {
     try {
       const formData = new FormData();
       formData.set("file", uploadForm.file);
-      formData.set("codi", uploadForm.codi.trim());
-      formData.set("emocio", uploadForm.emocio);
-      formData.set("tipus", uploadForm.tipus.trim());
-      formData.set("identitat", uploadForm.identitat.trim());
-      formData.set("activa", String(uploadForm.activa));
+      formData.set("code", uploadForm.code.trim());
+      formData.set("emotion", uploadForm.emotion);
+      formData.set("kind", uploadForm.kind.trim());
+      formData.set("identity", uploadForm.identity.trim());
+      formData.set("active", String(uploadForm.active));
 
       const created = await imagesApi.create(formData);
       setUploadForm(makeEmptyUploadForm());
       setFileInputKey((current) => current + 1);
-      setUploadSuccess(`Imatge ${created.codi} pujada correctament.`);
+      setUploadSuccess(t("images.uploadMessages.success", { code: created.code }));
       stats.refetch();
       if (skip === 0) {
         list.refetch();
@@ -160,20 +160,20 @@ export default function ImagesPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow="Catàleg"
-        title="Imatges d'estímul"
-        description="Puja imatges i etiqueta-les amb emoció, tipus i identitat abans d'usar-les a Unity."
+        eyebrow={t("images.catalogEyebrow")}
+        title={t("images.stimulusTitle")}
+        description={t("images.stimulusDescription")}
       />
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr),360px]">
-        <Card title="Nova imatge">
+        <Card title={t("images.newImage")}>
           <form
             className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr),260px]"
             onSubmit={onUpload}
           >
             <div className="space-y-4">
               <label className="block">
-                <FieldLabel>Fitxer</FieldLabel>
+                <FieldLabel>{t("images.file")}</FieldLabel>
                 <input
                   accept="image/*"
                   className={`${fieldClassName} cursor-pointer file:mr-3 file:rounded-lg file:border-0 file:bg-ink-soft file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-surface hover:file:bg-ink`}
@@ -185,26 +185,26 @@ export default function ImagesPage() {
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <TextInput
-                  label="Codi"
+                  label={t("images.code")}
                   maxLength={50}
                   onChange={(e) =>
                     setUploadForm((current) => ({
                       ...current,
-                      codi: e.target.value,
+                      code: e.target.value,
                     }))
                   }
                   required
-                  value={uploadForm.codi}
+                  value={uploadForm.code}
                 />
                 <SelectField
-                  label="Emoció"
+                  label={t("images.emotion")}
                   onChange={(e) =>
                     setUploadForm((current) => ({
                       ...current,
-                      emocio: e.target.value as EmotionValue,
+                      emotion: e.target.value as EmotionValue,
                     }))
                   }
-                  value={uploadForm.emocio}
+                  value={uploadForm.emotion}
                 >
                   {emotionOptions.map((option) => (
                     <option key={option.value} value={option.value}>
@@ -216,44 +216,44 @@ export default function ImagesPage() {
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <TextInput
-                  label="Tipus"
+                  label={t("images.kind")}
                   maxLength={20}
                   onChange={(e) =>
                     setUploadForm((current) => ({
                       ...current,
-                      tipus: e.target.value,
+                      kind: e.target.value,
                     }))
                   }
                   required
-                  value={uploadForm.tipus}
+                  value={uploadForm.kind}
                 />
                 <TextInput
-                  label="Identitat"
+                  label={t("images.identity")}
                   maxLength={50}
                   onChange={(e) =>
                     setUploadForm((current) => ({
                       ...current,
-                      identitat: e.target.value,
+                      identity: e.target.value,
                     }))
                   }
-                  placeholder="p. ex. actor_07"
-                  value={uploadForm.identitat}
+                  placeholder={t("images.identityPlaceholder")}
+                  value={uploadForm.identity}
                 />
               </div>
 
               <label className="flex items-center gap-3 rounded-xl border border-line bg-surface-subtle px-3 py-2.5 text-sm text-ink-soft">
                 <input
-                  checked={uploadForm.activa}
+                  checked={uploadForm.active}
                   className="h-4 w-4 rounded border-line-strong text-ink-soft focus:ring-ink/20"
                   onChange={(e) =>
                     setUploadForm((current) => ({
                       ...current,
-                      activa: e.target.checked,
+                      active: e.target.checked,
                     }))
                   }
                   type="checkbox"
                 />
-                Activa per a les proves següents
+                {t("images.activeUpcoming")}
               </label>
             </div>
 
@@ -261,18 +261,18 @@ export default function ImagesPage() {
               <div className="flex h-64 items-center justify-center overflow-hidden rounded-lg border border-line bg-surface">
                 {previewUrl ? (
                   <img
-                    alt={uploadForm.codi || uploadForm.file?.name || "Vista prèvia"}
+                    alt={uploadForm.code || uploadForm.file?.name || t("images.preview")}
                     className="h-full w-full object-contain"
                     src={previewUrl}
                   />
                 ) : (
                   <span className="px-4 text-center text-sm text-ink-muted">
-                    Selecciona una imatge per veure'n la vista prèvia.
+                    {t("images.previewEmpty")}
                   </span>
                 )}
               </div>
               <p className="mt-3 truncate text-xs text-ink-muted">
-                {uploadForm.file ? uploadForm.file.name : "Cap fitxer seleccionat."}
+                {uploadForm.file ? uploadForm.file.name : t("images.noFileSelected")}
               </p>
             </div>
 
@@ -284,13 +284,13 @@ export default function ImagesPage() {
                 </div>
               )}
               <Button disabled={uploading} type="submit">
-                {uploading ? "Pujant..." : "Pujar imatge"}
+                {uploading ? t("images.uploading") : t("images.uploadBtn")}
               </Button>
             </div>
           </form>
         </Card>
 
-        <Card title="Estadístiques">
+        <Card title={t("images.statistics")}>
           {stats.loading && (
             <div className="flex justify-center py-4">
               <Spinner className="h-6 w-6" />
@@ -301,17 +301,17 @@ export default function ImagesPage() {
             <div className="space-y-4">
               <dl className="space-y-2 text-sm">
                 <div className="flex justify-between">
-                  <dt className="text-ink-muted">Total</dt>
+                  <dt className="text-ink-muted">{t("images.total")}</dt>
                   <dd className="font-semibold text-ink">{stats.data.total}</dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-ink-muted">Actives</dt>
+                  <dt className="text-ink-muted">{t("images.active")}</dt>
                   <dd className="font-medium text-emerald-700">
                     {stats.data.active}
                   </dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-ink-muted">Inactives</dt>
+                  <dt className="text-ink-muted">{t("images.inactive")}</dt>
                   <dd className="text-ink-muted">{stats.data.inactive}</dd>
                 </div>
               </dl>
@@ -320,7 +320,7 @@ export default function ImagesPage() {
                   {stats.data.by_emotion.map((row, i) => (
                     <span className={tagClassName} key={i}>
                       {formatEmotionLabel(
-                        ((row.emocio ?? (row as { emotion?: string }).emotion) as string) ?? "?",
+                        ((row.emotion ?? (row as { emotion?: string }).emotion) as string) ?? "?",
                       )}{" "}
                       ({(row.count ?? row.n) as number})
                     </span>
@@ -342,11 +342,11 @@ export default function ImagesPage() {
       <ErrorAlert error={list.error} onRetry={list.refetch} />
 
       {list.data && !list.loading && (
-        <Card title={`Fitxers (${list.data.total})`}>
+        <Card title={t("images.filesTitle", { count: list.data.total })}>
           {list.data.items.length === 0 ? (
             <EmptyState
-              title="No hi ha imatges"
-              hint="Puja la primera des d'aquest mateix panell."
+              title={t("images.noImages")}
+              hint={t("images.noImagesHint")}
             />
           ) : (
             <>
@@ -354,60 +354,58 @@ export default function ImagesPage() {
                 <table className="w-full min-w-[860px] text-left text-sm">
                   <thead>
                     <tr className="border-b border-line text-[11px] uppercase tracking-[0.16em] text-ink-muted">
-                      <th className="py-2 pr-3 font-semibold">Vista</th>
-                      <th className="py-2 pr-3 font-semibold">Codi</th>
-                      <th className="py-2 pr-3 font-semibold">Etiquetes</th>
-                      <th className="py-2 pr-3 font-semibold">Fitxer</th>
-                      <th className="py-2 pr-3 font-semibold">Activa</th>
-                      <th className="py-2 pr-3 text-right font-semibold">Acció</th>
+                      <th className="py-2 pr-3 font-semibold">{t("images.preview")}</th>
+                      <th className="py-2 pr-3 font-semibold">{t("images.code")}</th>
+                      <th className="py-2 pr-3 font-semibold">{t("images.tags")}</th>
+                      <th className="py-2 pr-3 font-semibold">{t("images.file")}</th>
+                      <th className="py-2 pr-3 font-semibold">{t("images.active")}</th>
+                      <th className="py-2 pr-3 text-right font-semibold">{t("participants.table.action")}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-line/70">
                     {list.data.items.map((img) => (
                       <tr key={img.id} className="align-top">
                         <td className="py-2 pr-3">
-                          <ImageThumb alt={img.codi} imageId={img.id} />
+                          <ImageThumb alt={img.code} imageId={img.id} />
                         </td>
                         <td className="py-2 pr-3 font-medium text-ink">
-                          {img.codi}
+                          {img.code}
                         </td>
                         <td className="py-2 pr-3">
                           <div className="flex flex-wrap gap-2">
-                            <span className={tagClassName}>{formatEmotionLabel(img.emocio)}</span>
-                            <span className={tagClassName}>{img.tipus}</span>
+                            <span className={tagClassName}>{formatEmotionLabel(img.emotion)}</span>
+                            <span className={tagClassName}>{img.kind}</span>
                             <span className={tagClassName}>
-                              {img.identitat ? img.identitat : "sense identitat"}
+                              {img.identity ? img.identity : t("images.noIdentity")}
                             </span>
                           </div>
                         </td>
                         <td className="max-w-[18rem] truncate py-2 pr-3 font-mono text-xs text-ink-muted">
-                          {img.ruta_fitxer}
+                          {img.file_path}
                         </td>
                         <td className="py-2 pr-3">
                           <span
                             className={
-                              img.activa
+                              img.active
                                 ? "font-medium text-emerald-700"
                                 : "text-ink-muted line-through"
                             }
                           >
-                            {img.activa ? "Sí" : "No"}
+                            {img.active ? t("common.yes") : t("common.no")}
                           </span>
                         </td>
                         <td className="py-2 text-right">
                           <Button
                             className="text-xs"
                             disabled={busyId === img.id}
-                            onClick={() => void toggleActive(img.id, img.activa)}
+                            onClick={() => void toggleActive(img.id, img.active)}
                             size="sm"
                             type="button"
                             variant="secondary"
                           >
                             {busyId === img.id
                               ? "..."
-                              : img.activa
-                                ? "Desactivar"
-                                : "Activar"}
+                              : img.active ? t("images.deactivate") : t("images.activate")}
                           </Button>
                         </td>
                       </tr>
@@ -421,23 +419,19 @@ export default function ImagesPage() {
                   onClick={() => setSkip((s) => Math.max(0, s - limit))}
                   type="button"
                   variant="secondary"
-                >
-                  Anterior
-                </Button>
+                >{t("common.previous")}</Button>
                 <span className="text-xs text-ink-muted">
                   <span className="font-mono text-ink">
-                    {skip + 1}–{Math.min(skip + limit, list.data.total)}
+                    {skip + 1}-{Math.min(skip + limit, list.data.total)}
                   </span>{" "}
-                  de {list.data.total}
+                  {t("common.of")} {list.data.total}
                 </span>
                 <Button
                   disabled={skip + limit >= list.data.total}
                   onClick={() => setSkip((s) => s + limit)}
                   type="button"
                   variant="secondary"
-                >
-                  Següent
-                </Button>
+                >{t("common.next")}</Button>
               </div>
             </>
           )}
@@ -446,3 +440,5 @@ export default function ImagesPage() {
     </div>
   );
 }
+
+

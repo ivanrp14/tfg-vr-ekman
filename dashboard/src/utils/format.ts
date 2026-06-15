@@ -13,15 +13,12 @@ export function formatMs(x: number | null | undefined): string {
 export function formatScenarioLabel(apiSlug: string): string {
   const normalized: Record<string, string> = {
     museum: "museum",
-    museu: "museum",
     relaxed: "relaxed",
-    relaxat: "relaxed",
     forest: "relaxed",
-    bosc: "relaxed",
     tension: "tension",
-    tensio: "tension",
     ui: "ui",
-    sense_vr: "ui",
+    no_vr: "ui",
+    non_vr: "ui",
   };
   const key = normalized[apiSlug];
   if (key) {

@@ -13,11 +13,11 @@ from app.services import form_response_service
 @pytest.mark.asyncio
 async def test_save_form_response_preserves_form_metadata(monkeypatch):
     session_id = uuid4()
-    session = SimpleNamespace(id=session_id, escenari=ScenarioEnum.museu, participant_id=uuid4())
+    session = SimpleNamespace(id=session_id, scenario=ScenarioEnum.museum, participant_id=uuid4())
     saved = SimpleNamespace(
         id=uuid4(),
         session_id=session_id,
-        respostes_json={
+        answers_json={
             "_form": {
                 "definition_id": str(uuid4()),
                 "name": "pre_experiment_v1",
@@ -26,7 +26,7 @@ async def test_save_form_response_preserves_form_metadata(monkeypatch):
             },
             "answers": [],
         },
-        creat_a=datetime.now(timezone.utc),
+        created_at=datetime.now(timezone.utc),
     )
 
     monkeypatch.setattr(
@@ -48,7 +48,7 @@ async def test_save_form_response_preserves_form_metadata(monkeypatch):
     out = await form_response_service.save_form_response(
         AsyncMock(),
         session_id,
-        FormResponseIn.model_validate({"responses": saved.respostes_json}),
+        FormResponseIn.model_validate({"responses": saved.answers_json}),
     )
 
     assert out.responses["_form"]["name"] == "pre_experiment_v1"
@@ -57,12 +57,12 @@ async def test_save_form_response_preserves_form_metadata(monkeypatch):
 @pytest.mark.asyncio
 async def test_save_form_response_rejects_duplicate_instrument(monkeypatch):
     session_id = uuid4()
-    session = SimpleNamespace(id=session_id, escenari=ScenarioEnum.museu, participant_id=uuid4())
+    session = SimpleNamespace(id=session_id, scenario=ScenarioEnum.museum, participant_id=uuid4())
     existing_responses = {
         "_form": {"name": "pre_experiment_v1", "version": "1"},
         "answers": [],
     }
-    existing = SimpleNamespace(respostes_json=existing_responses)
+    existing = SimpleNamespace(answers_json=existing_responses)
 
     monkeypatch.setattr(
         form_response_service.session_repository,

@@ -10,6 +10,7 @@
   Waves,
 } from "lucide-react";
 import { useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { analyticsApi, formResponseApi, sessionsApi } from "../api/client";
 import { FilterBar } from "../components/filters/FilterBar";
@@ -33,15 +34,20 @@ import {
 
 function buildFilterLabels(
   filters: AnalyticsMetaFilter | null | undefined,
+  t: (key: string, options?: Record<string, unknown>) => string,
 ): string[] {
   if (!filters) return [];
   return [
-    filters.date_from ? `Des de ${filters.date_from}` : null,
-    filters.date_to ? `Fins a ${filters.date_to}` : null,
+    filters.date_from ? t("overview.filters.from", { date: filters.date_from }) : null,
+    filters.date_to ? t("overview.filters.until", { date: filters.date_to }) : null,
     filters.scenario
-      ? `Escenari ${formatScenarioLabel(filters.scenario)}`
+      ? t("overview.filters.scenario", {
+          scenario: formatScenarioLabel(filters.scenario),
+        })
       : null,
-    filters.participant_id ? `Participant ${filters.participant_id}` : null,
+    filters.participant_id
+      ? t("overview.filters.participant", { participant: filters.participant_id })
+      : null,
   ].filter(Boolean) as string[];
 }
 
@@ -58,7 +64,13 @@ function statusToTone(
   return "warning";
 }
 
-function ActivityRow({ session }: { session: SessionOut }) {
+function ActivityRow({
+  session,
+  t,
+}: {
+  session: SessionOut;
+  t: (key: string, options?: Record<string, unknown>) => string;
+}) {
   const scenarioLabel = formatScenarioLabel(session.scenario);
   const tone = statusToTone(session.status);
 
@@ -77,13 +89,13 @@ function ActivityRow({ session }: { session: SessionOut }) {
       <div className="min-w-0 flex-1">
         <p className="flex items-center gap-2 truncate text-sm font-medium text-ink">
           {scenarioLabel}
-          <span className="text-ink-muted/60">·</span>
+          <span className="text-ink-muted/60">-</span>
           <span className="font-normal text-ink-muted">
-            {session.n_respostes} respostes
+            {t("overview.activity.responses", { count: session.n_responses })}
           </span>
         </p>
         <p className="mt-0.5 truncate text-xs text-ink-muted">
-          {formatDateTime(session.inici_a)}
+          {formatDateTime(session.started_at)}
         </p>
       </div>
       <StatusPill tone={tone}>{session.status}</StatusPill>
@@ -97,6 +109,7 @@ function ActivityRow({ session }: { session: SessionOut }) {
 }
 
 export default function OverviewPage() {
+  const { t, i18n } = useTranslation();
   const { analyticsQuery } = useResearchFilters();
 
   const overview = useAsyncResource(`overview:${analyticsQuery}`, () =>
@@ -129,7 +142,10 @@ export default function OverviewPage() {
     return [...byEmotion.data.items].sort((a, b) => a.accuracy - b.accuracy)[0];
   }, [byEmotion.data]);
 
-  const filterLabels = buildFilterLabels(overview.data?.meta?.filters ?? null);
+  const filterLabels = buildFilterLabels(
+    overview.data?.meta?.filters ?? null,
+    t,
+  );
   const quickLinks = navigationItems
     .filter((item) =>
       ["/participants", "/sessions", "/analytics", "/exports"].includes(
@@ -173,36 +189,35 @@ export default function OverviewPage() {
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-surface/20 bg-surface/5 px-3 py-1 text-[11px] font-medium uppercase tracking-[0.18em] text-surface/80">
                 <Sparkles className="h-3 w-3" strokeWidth={2} />
-                Resum de l'estudi
+                {t("overview.hero.eyebrow")}
               </span>
               <StatusPill pulse tone="success">
-                Dades en directe
+                {t("overview.hero.liveData")}
               </StatusPill>
             </div>
 
             <h1 className="mt-5 font-display text-[44px] font-medium leading-[1.02] tracking-tight text-surface sm:text-[56px]">
-              On està l'estudi
+              {t("overview.hero.title")}
               <span className="block italic text-surface/70">
-                aquesta setmana?
+                {t("overview.hero.titleEmphasis")}
               </span>
             </h1>
 
             <p className="mt-5 max-w-xl text-[15px] leading-7 text-surface/75">
-              Una sola pantalla per veure el volum de dades, el rendiment
-              general i des d'on continuar la revisió experimental.
+              {t("overview.hero.description")}
             </p>
 
             <div className="mt-6 flex flex-wrap items-center gap-2 text-[11px] text-surface/70">
               <span className="font-mono">
                 {formatDateTime(lastUpdated.toISOString())}
               </span>
-              <span aria-hidden>·</span>
+              <span aria-hidden>-</span>
               <span>
                 {filterLabels.length === 0
-                  ? "Sense filtres aplicats"
-                  : `${filterLabels.length} ${
-                      filterLabels.length === 1 ? "filtre" : "filtres"
-                    } aplicats`}
+                  ? t("overview.filters.none")
+                  : t("overview.filters.applied", {
+                      count: filterLabels.length,
+                    })}
               </span>
             </div>
           </div>
@@ -212,10 +227,10 @@ export default function OverviewPage() {
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-surface/60">
-                    Proves registrades
+                    {t("overview.hero.recordedTrials")}
                   </p>
                   <p className="mt-2 font-display text-[68px] font-medium leading-none tracking-tight text-surface">
-                    {overview.data.trials.toLocaleString("ca-ES")}
+                    {overview.data.trials.toLocaleString(i18n.resolvedLanguage)}
                   </p>
                 </div>
                 <span className="inline-flex items-center gap-1 rounded-full bg-emerald-400/20 px-2 py-1 text-[11px] font-medium text-emerald-100">
@@ -236,8 +251,9 @@ export default function OverviewPage() {
               </div>
 
               <p className="text-xs text-surface/70">
-                Precisió mitjana per emoció · {byEmotion.data?.items.length ?? 0}{" "}
-                punts
+                {t("overview.hero.accuracyPoints", {
+                  count: byEmotion.data?.items.length ?? 0,
+                })}
               </p>
             </div>
           )}
@@ -255,35 +271,38 @@ export default function OverviewPage() {
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard
               icon={Users}
-              label="Participants"
+              label={t("overview.kpi.participants")}
               tone="primary"
               value={overview.data.participants}
-              hint="Participants a la base de dades"
+              hint={t("overview.kpi.participantsHint")}
             />
             <StatCard
               icon={Waves}
-              label="Sessions"
+              label={t("overview.kpi.sessions")}
               tone="info"
               value={overview.data.sessions}
-              hint="Coincideixen amb els filtres actius"
+              hint={t("overview.kpi.sessionsHint")}
             />
             <StatCard
               icon={Target}
-              label="Precisió mitjana"
+              label={t("overview.kpi.averageAccuracy")}
               tone="positive"
               value={formatPercent(overview.data.mean_accuracy)}
               hint={
                 bestEmotion
-                  ? `Millor: ${formatEmotionLabel(bestEmotion.ground_truth)} (${formatPercent(bestEmotion.accuracy, 0)})`
-                  : "Encert agregat del conjunt"
+                  ? t("overview.kpi.bestEmotion", {
+                      emotion: formatEmotionLabel(bestEmotion.ground_truth),
+                      value: formatPercent(bestEmotion.accuracy, 0),
+                    })
+                  : t("overview.kpi.aggregateAccuracy")
               }
             />
             <StatCard
               icon={Clock}
-              label="Temps de resposta"
+              label={t("overview.kpi.responseTime")}
               tone="warning"
               value={formatMs(overview.data.mean_rt_ms)}
-              hint="Mediana ponderada del conjunt"
+              hint={t("overview.kpi.responseTimeHint")}
             />
           </div>
 
@@ -292,14 +311,14 @@ export default function OverviewPage() {
             {/* ACTIVITY FEED */}
             <Card
               icon={Activity}
-              title="Activitat recent"
-              subtitle="Últimes sessions registrades al sistema."
+              title={t("overview.activity.title")}
+              subtitle={t("overview.activity.subtitle")}
               actions={
                 <Link
                   className="inline-flex items-center gap-1 text-xs font-semibold text-ink-soft transition hover:text-ink"
                   to="/sessions"
                 >
-                  Veure totes
+                  {t("overview.activity.viewAll")}
                   <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} />
                 </Link>
               }
@@ -318,13 +337,13 @@ export default function OverviewPage() {
                 <div className="flex flex-col">
                   {recentSessions.data.items.length === 0 ? (
                     <p className="px-3 py-6 text-center text-sm text-ink-muted">
-                      Encara no s'ha enregistrat cap sessió.
+                      {t("overview.activity.empty")}
                     </p>
                   ) : (
                     recentSessions.data.items
                       .slice(0, 5)
                       .map((session) => (
-                        <ActivityRow key={session.id} session={session} />
+                        <ActivityRow key={session.id} session={session} t={t} />
                       ))
                   )}
                 </div>
@@ -338,13 +357,13 @@ export default function OverviewPage() {
                 <Card
                   icon={BarChart3}
                   tone="primary"
-                  title="Llegim el resultat"
-                  subtitle="Una micro-història del conjunt filtrat."
+                  title={t("overview.insight.title")}
+                  subtitle={t("overview.insight.subtitle")}
                 >
                   <div className="space-y-4">
                     <div className="rounded-xl border border-line bg-surface-subtle p-4">
                       <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-muted">
-                        Millor reconeixement
+                        {t("overview.insight.bestRecognition")}
                       </p>
                       <div className="mt-2 flex items-baseline justify-between gap-3">
                         <p className="flex items-center gap-2 text-base font-semibold text-ink">
@@ -367,7 +386,7 @@ export default function OverviewPage() {
 
                     <div className="rounded-xl border border-line bg-surface-subtle p-4">
                       <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-muted">
-                        Cal millorar
+                        {t("overview.insight.needsImprovement")}
                       </p>
                       <div className="mt-2 flex items-baseline justify-between gap-3">
                         <p className="flex items-center gap-2 text-base font-semibold text-ink">
@@ -391,7 +410,10 @@ export default function OverviewPage() {
                 </Card>
               )}
 
-              <Card title="Formularis" subtitle="Resum operatiu de respostes enviades.">
+              <Card
+                title={t("overview.forms.title")}
+                subtitle={t("overview.forms.subtitle")}
+              >
                 {qAgg.loading && (
                   <div className="flex justify-center py-4">
                     <Spinner className="h-5 w-5" />
@@ -404,13 +426,15 @@ export default function OverviewPage() {
                       <p className="font-display text-[40px] font-medium leading-none tracking-tight text-ink">
                         {qAgg.data.total_form_responses}
                       </p>
-                      <p className="mt-1 text-xs text-ink-muted">Respostes enviades</p>
+                      <p className="mt-1 text-xs text-ink-muted">
+                        {t("overview.forms.submittedResponses")}
+                      </p>
                     </div>
                     <Link
                       className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-3 py-2 text-xs font-semibold text-ink-soft transition hover:border-ink-soft/30 hover:bg-surface-subtle"
                       to="/analytics/forms"
                     >
-                      Analitzar
+                      {t("overview.forms.analyze")}
                       <ArrowRight className="h-3 w-3" strokeWidth={2.5} />
                     </Link>
                   </div>
@@ -424,10 +448,10 @@ export default function OverviewPage() {
             <header className="flex items-end justify-between gap-3">
               <div>
                 <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-ink-muted">
-                  Continua amb...
+                  {t("overview.quick.eyebrow")}
                 </p>
                 <h2 className="mt-1 font-display text-2xl font-medium tracking-tight text-ink">
-                  Accessos ràpids
+                  {t("overview.quick.title")}
                 </h2>
               </div>
             </header>
@@ -462,10 +486,10 @@ export default function OverviewPage() {
                     </div>
                     <div className="relative">
                       <p className="text-sm font-semibold text-ink">
-                        {item.label}
+                        {t(`nav.${item.navKey}`)}
                       </p>
                       <p className="mt-1 text-xs leading-5 text-ink-muted">
-                        {item.description}
+                        {t(`nav_desc.${item.navKey}`)}
                       </p>
                     </div>
                   </Link>
@@ -479,9 +503,9 @@ export default function OverviewPage() {
             <section className="rounded-2xl border border-line bg-surface px-5 py-4 shadow-card">
               <div className="flex flex-wrap items-center gap-2">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-muted">
-                  Filtres actius
+                  {t("overview.filters.active")}
                 </p>
-                <span className="text-xs text-ink-muted">·</span>
+                <span className="text-xs text-ink-muted">-</span>
                 <div className="flex flex-wrap gap-1.5">
                   {filterLabels.map((label) => (
                     <span

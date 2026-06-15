@@ -165,8 +165,8 @@ export const participantsApi = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     }),
-  getByCode: (codi: string) =>
-    apiJson<ParticipantOut>(`/participants/by-code/${encodeURIComponent(codi)}`),
+  getByCode: (code: string) =>
+    apiJson<ParticipantOut>(`/participants/by-code/${encodeURIComponent(code)}`),
   sessions: (id: string) => apiJson<SessionOut[]>(`/participants/${id}/sessions`),
   update: (id: string, body: ParticipantUpdatePayload) =>
     apiJson<ParticipantOut>(`/participants/${id}`, {
@@ -271,8 +271,8 @@ export type ScenarioOrderSettings = {
 };
 
 export type ScenarioSettingsItem = {
-  escenari: string;
-  max_imatges_repetides: number;
+  scenario: string;
+  max_repeated_images: number;
 };
 
 export const settingsApi = {
@@ -283,10 +283,10 @@ export const settingsApi = {
       body: JSON.stringify(body),
     }),
   listScenarioSettings: () => apiJson<ScenarioSettingsItem[]>("/settings/scenario-settings"),
-  putScenarioSetting: (escenari: string, max_imatges_repetides: number) =>
-    apiJson<ScenarioSettingsItem>(`/settings/scenario-settings/${escenari}`, {
+  putScenarioSetting: (scenario: string, max_repeated_images: number) =>
+    apiJson<ScenarioSettingsItem>(`/settings/scenario-settings/${scenario}`, {
       method: "PUT",
-      body: JSON.stringify({ max_imatges_repetides }),
+      body: JSON.stringify({ max_repeated_images }),
     }),
 };
 

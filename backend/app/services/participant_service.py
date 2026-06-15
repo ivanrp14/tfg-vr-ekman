@@ -18,7 +18,7 @@ from app.services import scenario_order_service
 from app.utils.scenario import scenario_to_api_slug
 from app.utils.session_status import status_to_api
 
-PENDING_PROFILE_VALUES = {"", "na", "web_pending", "pendent"}
+PENDING_PROFILE_VALUES = {"", "na", "web_pending", "pending"}
 _WEB_CODE_RE = re.compile(r"^(?P<header>\d{3})-(?P<number>\d+)$")
 
 
@@ -28,16 +28,16 @@ def _is_pending_text(value: str | None) -> bool:
 
 def is_registration_pending(participant) -> bool:
     return (
-        participant.edat is None
-        or _is_pending_text(participant.genere)
-        or _is_pending_text(participant.pais)
-        or _is_pending_text(participant.ciutat)
-        or _is_pending_text(participant.ambit)
-        or _is_pending_text(participant.estudis)
+        participant.age is None
+        or _is_pending_text(participant.gender)
+        or _is_pending_text(participant.country)
+        or _is_pending_text(participant.city)
+        or _is_pending_text(participant.area)
+        or _is_pending_text(participant.education)
         or _is_pending_text(participant.exp_vr)
-        or _is_pending_text(participant.ma_dominant)
-        or _is_pending_text(participant.correccio_visual)
-        or _is_pending_text(participant.mareig_vr)
+        or _is_pending_text(participant.dominant_hand)
+        or _is_pending_text(participant.visual_correction)
+        or _is_pending_text(participant.vr_sickness)
     )
 
 
@@ -53,28 +53,28 @@ def _next_web_code_number(codes: list[str]) -> int:
 
 
 async def create_participant(db: AsyncSession, body: ParticipantCreate) -> ParticipantOut:
-    existing = await participant_repository.get_by_codi(db, body.codi.strip())
-    if existing:
-        raise AppError("PARTICIPANT_CODE_EXISTS", "Participant code already exists", status_code=409)
+    data = {
+        "code": body.code.strip(),
+        "age": body.age,
+        "gender": body.gender,
+        "origin": body.origin,
+        "country": body.country,
+        "city": body.city,
+        "area": body.area,
+        "education": body.education,
+        "exp_vr": body.exp_vr,
+        "vr_hours": body.vr_hours,
+        "dominant_hand": body.dominant_hand,
+        "visual_correction": body.visual_correction,
+        "vr_sickness": body.vr_sickness,
+    }
 
-    p = await participant_repository.create(
-        db,
-        data={
-            "codi": body.codi.strip(),
-            "edat": body.edat,
-            "genere": body.genere,
-            "origen": body.origen,
-            "pais": body.pais,
-            "ciutat": body.ciutat,
-            "ambit": body.ambit,
-            "estudis": body.estudis,
-            "exp_vr": body.exp_vr,
-            "exp_vr_hores": body.exp_vr_hores,
-            "ma_dominant": body.ma_dominant,
-            "correccio_visual": body.correccio_visual,
-            "mareig_vr": body.mareig_vr,
-        },
-    )
+    existing = await participant_repository.get_by_code(db, data["code"])
+    if existing:
+        p = await participant_repository.update(db, existing, data=data)
+        return ParticipantOut.model_validate(p)
+
+    p = await participant_repository.create(db, data=data)
     return ParticipantOut.model_validate(p)
 
 
@@ -99,23 +99,23 @@ async def create_web_participant(
     next_number = _next_web_code_number(codes)
 
     for offset in range(20):
-        codi = f"{header}-{next_number + offset}"
-        if await participant_repository.get_by_codi(db, codi):
+        code = f"{header}-{next_number + offset}"
+        if await participant_repository.get_by_code(db, code):
             continue
         participant = await create_participant(
             db,
             ParticipantCreate(
-                codi=codi,
-                genere="pendent",
-                origen="dashboard",
-                exp_vr="pendent",
-                exp_vr_hores=0,
+                code=code,
+                gender="pending",
+                origin="dashboard",
+                exp_vr="pending",
+                vr_hours=0,
             ),
         )
         return ParticipantWebCreateOut(
             participant=participant,
             participant_id=participant.id,
-            codi=participant.codi,
+            code=participant.code,
             header=header,
             order=scenario_order_service.order_for_header(header),
             mapping=scenario_order_service.SCENARIO_DIGIT_MAPPING,
@@ -135,11 +135,11 @@ async def get_participant(db: AsyncSession, participant_id: UUID) -> Participant
     return ParticipantOut.model_validate(p)
 
 
-async def get_participant_by_codi(db: AsyncSession, codi: str) -> ParticipantOut:
-    codi_clean = codi.strip()
-    if not codi_clean:
+async def get_participant_by_code(db: AsyncSession, code: str) -> ParticipantOut:
+    code_clean = code.strip()
+    if not code_clean:
         raise AppError("PARTICIPANT_CODE_REQUIRED", "Participant code is required", status_code=400)
-    p = await participant_repository.get_by_codi(db, codi_clean)
+    p = await participant_repository.get_by_code(db, code_clean)
     if not p:
         raise AppError("PARTICIPANT_NOT_FOUND", "Participant not found", status_code=404)
     return ParticipantOut.model_validate(p)
@@ -155,26 +155,26 @@ async def update_participant(
         raise AppError("PARTICIPANT_NOT_FOUND", "Participant not found", status_code=404)
 
     data = body.model_dump(exclude_unset=True)
-    if "codi" in data:
-        if data["codi"] is None:
+    if "code" in data:
+        if data["code"] is None:
             raise AppError("PARTICIPANT_CODE_REQUIRED", "Participant code is required", status_code=400)
-        codi_clean = data["codi"].strip()
-        existing = await participant_repository.get_by_codi(db, codi_clean)
+        code_clean = data["code"].strip()
+        existing = await participant_repository.get_by_code(db, code_clean)
         if existing and existing.id != participant_id:
             raise AppError("PARTICIPANT_CODE_EXISTS", "Participant code already exists", status_code=409)
-        data["codi"] = codi_clean
+        data["code"] = code_clean
 
     for field in (
-        "genere",
-        "origen",
-        "pais",
-        "ciutat",
-        "ambit",
-        "estudis",
+        "gender",
+        "origin",
+        "country",
+        "city",
+        "area",
+        "education",
         "exp_vr",
-        "ma_dominant",
-        "correccio_visual",
-        "mareig_vr",
+        "dominant_hand",
+        "visual_correction",
+        "vr_sickness",
     ):
         if field in data and isinstance(data[field], str):
             data[field] = data[field].strip() or None
@@ -192,14 +192,14 @@ async def list_participants(
     limit: int,
     date_from,
     date_to,
-    codi: str | None = None,
+    code: str | None = None,
 ) -> ParticipantListResponse:
-    codi_clean = codi.strip() if codi else None
+    code_clean = code.strip() if code else None
     total = await participant_repository.count_filtered(
-        db, date_from=date_from, date_to=date_to, codi=codi_clean
+        db, date_from=date_from, date_to=date_to, code=code_clean
     )
     rows = await participant_repository.list_filtered(
-        db, skip=skip, limit=limit, date_from=date_from, date_to=date_to, codi=codi_clean
+        db, skip=skip, limit=limit, date_from=date_from, date_to=date_to, code=code_clean
     )
     return ParticipantListResponse(
         total=total,
@@ -218,17 +218,17 @@ async def list_participant_sessions(db: AsyncSession, participant_id: UUID) -> l
 
     out: list[SessionOut] = []
     for s in sessions:
-        n = await session_repository.count_respostes(db, s.id)
+        n = await session_repository.count_responses(db, s.id)
         out.append(
             SessionOut(
                 id=s.id,
                 participant_id=s.participant_id,
-                scenario=scenario_to_api_slug(s.escenari),
-                status=status_to_api(s.estat),
-                inici_a=s.inici_a,
-                fi_a=s.fi_a,
+                scenario=scenario_to_api_slug(s.scenario),
+                status=status_to_api(s.status),
+                started_at=s.started_at,
+                ended_at=s.ended_at,
                 notes=s.notes,
-                n_respostes=n,
+                n_responses=n,
             )
         )
     return out

@@ -6,7 +6,7 @@ from fastapi.responses import JSONResponse
 
 
 class AppError(Exception):
-    """Error de domini amb resposta HTTP estable al client."""
+    """Error de domini amb response HTTP estable al client."""
 
     def __init__(
         self,

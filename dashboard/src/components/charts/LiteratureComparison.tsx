@@ -10,10 +10,10 @@ export function LiteratureComparison({ data }: { data: VsLiteratureOut }) {
   return (
     <div className="space-y-4">
       <div className="rounded-md border border-slate-700 bg-slate-950/50 p-4">
-        <p className="text-xs font-medium uppercase text-slate-500">Aquest estudi (VR)</p>
+        <p className="text-xs font-medium uppercase text-slate-500">This study (VR)</p>
         <p className="mt-1 text-2xl font-semibold text-indigo-300">{formatPercent(study)}</p>
         <p className="mt-2 text-xs text-slate-500">
-          Comparació qualitativa amb la literatura de reconeixement d’emocions bàsiques (fotos / vídeo,
+          Qualitative comparison with basic emotion recognition literature (photos / video,
           no VR).
         </p>
       </div>
@@ -37,7 +37,7 @@ export function LiteratureComparison({ data }: { data: VsLiteratureOut }) {
       </div>
       <p className="text-[11px] leading-relaxed text-amber-200/80">
         {(data.meta as { warning?: string }).warning ??
-          "La comparació directa amb VR requereix harmonització d’estímuls i protocol."}
+          "Direct comparison with VR requires harmonized stimuli and protocol."}
       </p>
     </div>
   );

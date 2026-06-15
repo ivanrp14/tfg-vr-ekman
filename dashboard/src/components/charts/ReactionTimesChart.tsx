@@ -1,4 +1,4 @@
-import {
+﻿import {
   Bar,
   BarChart,
   CartesianGrid,
@@ -14,14 +14,14 @@ import { axisTick, chartTheme, tooltipContentStyle, tooltipLabelStyle } from "./
 
 export function ReactionTimesChart({ rows }: { rows: ReactionTimeRow[] }) {
   const data = rows.map((r) => ({
-    emoció: r.ground_truth,
+    emotion: r.ground_truth,
     p50: r.p50_ms ?? 0,
     p90: r.p90_ms ?? 0,
     n: r.n,
   }));
 
   if (!data.length) {
-    return <p className="text-center text-sm text-ink-muted">Sense temps de reacció.</p>;
+    return <p className="text-center text-sm text-ink-muted">No reaction time data.</p>;
   }
 
   return (
@@ -29,7 +29,7 @@ export function ReactionTimesChart({ rows }: { rows: ReactionTimeRow[] }) {
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ top: 8, right: 8, left: 8, bottom: 8 }}>
           <CartesianGrid strokeDasharray="3 3" stroke={chartTheme.grid} />
-          <XAxis dataKey="emoció" tick={axisTick} stroke={chartTheme.grid} />
+          <XAxis dataKey="emotion" tick={axisTick} stroke={chartTheme.grid} />
           <YAxis
             tick={axisTick}
             stroke={chartTheme.grid}
@@ -44,7 +44,7 @@ export function ReactionTimesChart({ rows }: { rows: ReactionTimeRow[] }) {
             }}
           />
           <Legend wrapperStyle={{ paddingTop: 8, color: chartTheme.tooltipText }} />
-          <Bar dataKey="p50" fill={chartTheme.info} name="Mediana (p50)" radius={[6, 6, 0, 0]} />
+          <Bar dataKey="p50" fill={chartTheme.info} name="Median (p50)" radius={[6, 6, 0, 0]} />
           <Bar dataKey="p90" fill={chartTheme.accent} name="p90" radius={[6, 6, 0, 0]} />
         </BarChart>
       </ResponsiveContainer>

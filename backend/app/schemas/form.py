@@ -40,7 +40,7 @@ def _strip_lower(value: object) -> object:
 class FormOptionIn(BaseModel):
     label: str = Field(..., min_length=1, max_length=100)
     value: str = Field(..., min_length=1, max_length=100, pattern=r"^[A-Za-z0-9_-]+$")
-    ordre: int = Field(..., ge=1, le=50)
+    order: int = Field(..., ge=1, le=50)
 
     model_config = ConfigDict(extra="forbid")
 
@@ -54,7 +54,7 @@ class FormFieldIn(BaseModel):
     field: str = Field(..., min_length=1, max_length=100, pattern=r"^[A-Za-z0-9_-]+$")
     label: str = Field(..., min_length=1, max_length=500)
     type: FormFieldType
-    ordre: int = Field(..., ge=1, le=500)
+    order: int = Field(..., ge=1, le=500)
     required: bool = True
     options: list[FormOptionIn] = Field(default_factory=list, max_length=50)
     config: dict[str, Any] | None = None
@@ -73,9 +73,9 @@ class FormFieldIn(BaseModel):
 
     @model_validator(mode="after")
     def validate_options(self) -> "FormFieldIn":
-        orders = [option.ordre for option in self.options]
+        orders = [option.order for option in self.options]
         if len(orders) != len(set(orders)):
-            raise ValueError("Option ordre values must be unique per field")
+            raise ValueError("Option order values must be unique per field")
 
         values = [option.value for option in self.options]
         if len(values) != len(set(values)):
@@ -120,9 +120,9 @@ class FormDefinitionBase(BaseModel):
         if len(fields) != len(set(fields)):
             raise ValueError("Field values must be unique per form")
 
-        orders = [field.ordre for field in self.fields]
+        orders = [field.order for field in self.fields]
         if len(orders) != len(set(orders)):
-            raise ValueError("Field ordre values must be unique per form")
+            raise ValueError("Field order values must be unique per form")
         return self
 
 
@@ -162,14 +162,14 @@ class FormDefinitionTranslateIn(BaseModel):
 class FormOptionOut(BaseModel):
     label: str
     value: str
-    ordre: int
+    order: int
 
 
 class FormFieldOut(BaseModel):
     field: str
     label: str
     type: str
-    ordre: int
+    order: int
     required: bool
     options: list[FormOptionOut]
     config: dict[str, Any] | None = None
@@ -220,19 +220,19 @@ def form_definition_from_model(model: Any) -> FormDefinitionOut:
             field=field.field,
             label=field.label,
             type=field.field_type,
-            ordre=field.ordre,
+            order=field.order,
             required=field.required,
             config=field.config,
             options=[
                 FormOptionOut(
                     label=option.label,
                     value=option.value,
-                    ordre=option.ordre,
+                    order=option.order,
                 )
-                for option in sorted(field.options, key=lambda item: item.ordre)
+                for option in sorted(field.options, key=lambda item: item.order)
             ],
         )
-        for field in sorted(model.fields, key=lambda item: item.ordre)
+        for field in sorted(model.fields, key=lambda item: item.order)
     ]
     return FormDefinitionOut(
         id=model.id,

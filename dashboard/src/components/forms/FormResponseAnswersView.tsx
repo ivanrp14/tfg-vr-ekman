@@ -46,7 +46,7 @@ export function FormResponseAnswersView({
           <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-muted">
             {t("analytics.forms.detail.submitted")}
           </p>
-          <p className="mt-1 text-sm text-ink">{formatDateTime(formResponse.creat_a)}</p>
+          <p className="mt-1 text-sm text-ink">{formatDateTime(formResponse.created_at)}</p>
         </div>
         <div className="rounded-xl border border-line bg-surface-subtle p-3">
           <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-muted">
@@ -102,8 +102,8 @@ export function FormResponseAnswersView({
           </thead>
           <tbody className="divide-y divide-line/70">
             {rows.map((row, index) => (
-              <tr className="align-top" key={`${row.ordre}-${row.question}-${index}`}>
-                <td className="py-3 pr-3 tabular-nums text-ink-muted">{row.ordre}</td>
+              <tr className="align-top" key={`${row.order}-${row.question}-${index}`}>
+                <td className="py-3 pr-3 tabular-nums text-ink-muted">{row.order}</td>
                 <td className="py-3 pr-3 font-medium leading-6 text-ink">{row.question}</td>
                 <td className="py-3 pr-3 leading-6 text-ink-soft">{row.answer}</td>
                 <td className="py-3 pr-3 tabular-nums text-ink-muted">

@@ -30,15 +30,15 @@ def make_valid_form(**overrides):
                 "field": "estado_inicial",
                 "label": "Estado inicial",
                 "type": "word_list",
-                "ordre": 1,
+                "order": 1,
                 "required": True,
-                "options": [{"label": "Calmado", "value": "calmado", "ordre": 1}],
+                "options": [{"label": "Calmado", "value": "calmado", "order": 1}],
             },
             {
                 "field": "comentario",
                 "label": "Comentario",
                 "type": "text",
-                "ordre": 2,
+                "order": 2,
                 "required": False,
                 "options": [],
             },
@@ -46,11 +46,11 @@ def make_valid_form(**overrides):
                 "field": "rango",
                 "label": "Rango",
                 "type": "number_pair",
-                "ordre": 3,
+                "order": 3,
                 "required": True,
                 "options": [
-                    {"label": "Minimo", "value": "min", "ordre": 1},
-                    {"label": "Maximo", "value": "max", "ordre": 2},
+                    {"label": "Minimo", "value": "min", "order": 1},
+                    {"label": "Maximo", "value": "max", "order": 2},
                 ],
             },
         ],
@@ -75,8 +75,8 @@ def test_form_definition_rejects_invalid_field_shapes():
                         "field": "rango",
                         "label": "Rango",
                         "type": "number_pair",
-                        "ordre": 1,
-                        "options": [{"label": "Uno", "value": "uno", "ordre": 1}],
+                        "order": 1,
+                        "options": [{"label": "Uno", "value": "uno", "order": 1}],
                     }
                 ]
             )
@@ -90,7 +90,7 @@ def test_form_definition_rejects_invalid_field_shapes():
                         "field": "estado",
                         "label": "Estado",
                         "type": "word_list",
-                        "ordre": 1,
+                        "order": 1,
                         "options": [],
                     }
                 ]
@@ -105,8 +105,8 @@ def test_form_definition_rejects_invalid_field_shapes():
                         "field": "comentario",
                         "label": "Comentario",
                         "type": "text",
-                        "ordre": 1,
-                        "options": [{"label": "No", "value": "no", "ordre": 1}],
+                        "order": 1,
+                        "options": [{"label": "No", "value": "no", "order": 1}],
                     }
                 ]
             )
@@ -120,7 +120,7 @@ def test_form_definition_rejects_duplicate_fields_and_orders():
         FormDefinitionCreate.model_validate(duplicate_fields)
 
     duplicate_orders = make_valid_form()
-    duplicate_orders["fields"][1]["ordre"] = 1
+    duplicate_orders["fields"][1]["order"] = 1
     with pytest.raises(ValidationError):
         FormDefinitionCreate.model_validate(duplicate_orders)
 
@@ -150,18 +150,18 @@ def test_payload_from_translation_preserves_technical_keys():
                     "field": "initial_state",
                     "label": "Initial state",
                     "type": "select",
-                    "ordre": 1,
+                    "order": 1,
                     "required": True,
                     "options": [
-                        {"label": "Calm", "value": "calm", "ordre": 1},
-                        {"label": "Nervous", "value": "nervous", "ordre": 2},
+                        {"label": "Calm", "value": "calm", "order": 1},
+                        {"label": "Nervous", "value": "nervous", "order": 2},
                     ],
                 },
                 {
                     "field": "effort",
                     "label": "Effort",
                     "type": "likert_1_7",
-                    "ordre": 2,
+                    "order": 2,
                     "required": False,
                     "options": [],
                     "config": {"min_label": "Very little", "max_label": "A lot"},
@@ -219,18 +219,18 @@ def test_translation_map_preserves_source_structure():
                     "field": "initial_state",
                     "label": "Initial state",
                     "type": "select",
-                    "ordre": 1,
+                    "order": 1,
                     "required": True,
                     "options": [
-                        {"label": "Calm", "value": "calm", "ordre": 1},
-                        {"label": "Nervous", "value": "nervous", "ordre": 2},
+                        {"label": "Calm", "value": "calm", "order": 1},
+                        {"label": "Nervous", "value": "nervous", "order": 2},
                     ],
                 },
                 {
                     "field": "effort",
                     "label": "Effort",
                     "type": "likert_1_7",
-                    "ordre": 2,
+                    "order": 2,
                     "required": False,
                     "options": [],
                     "config": {"min_label": "Very little", "max_label": "A lot"},
@@ -287,9 +287,9 @@ def test_get_form_by_name_route_returns_active_form(client):
                 field="estado",
                 label="Estado",
                 type="word_list",
-                ordre=1,
+                order=1,
                 required=True,
-                options=[FormOptionOut(label="Calmado", value="calmado", ordre=1)],
+                options=[FormOptionOut(label="Calmado", value="calmado", order=1)],
             )
         ],
     )
@@ -349,9 +349,9 @@ def test_get_forms_by_moment_route_returns_active_forms(client):
                     field="estado",
                     label="Estado",
                     type="word_list",
-                    ordre=1,
+                    order=1,
                     required=True,
-                    options=[FormOptionOut(label="Calmado", value="calmado", ordre=1)],
+                    options=[FormOptionOut(label="Calmado", value="calmado", order=1)],
                 )
             ],
         )
@@ -399,9 +399,9 @@ def test_translate_form_route_returns_saved_translations(client):
                         field="estado",
                         label="Estado",
                         type="select",
-                        ordre=1,
+                        order=1,
                         required=True,
-                        options=[FormOptionOut(label="Calmado", value="calmado", ordre=1)],
+                        options=[FormOptionOut(label="Calmado", value="calmado", order=1)],
                     )
                 ],
                 created_at=datetime.now(timezone.utc),

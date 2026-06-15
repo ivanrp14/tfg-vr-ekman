@@ -12,20 +12,20 @@ const skippedTopLevelKeys = new Set([
   "lang",
 ]);
 
-const fieldLabelsCa: Record<string, string> = {
-  activacio: "Com d'activat/da et sents ara mateix?",
-  valencia: "Com et sents emocionalment ara mateix?",
-  mood_valence: "Com et sents emocionalment ara mateix?",
-  mood_arousal: "Quin es el teu nivell d'energia o activacio ara mateix?",
-  descans: "Com de descansat/da et sents avui?",
-  concentracio: "Com de concentrat/da et sents ara per fer la prova?",
-  comoditat_vr: "Com de comode/a et trobes ara mateix amb les ulleres VR?",
-  estat_anim: "Estat d'anim",
-  comentari: "Comentari",
+const fallbackFieldLabels: Record<string, string> = {
+  activacio: "How activated do you feel right now?",
+  valencia: "How do you feel emotionally right now?",
+  mood_valence: "How do you feel emotionally right now?",
+  mood_arousal: "What is your energy or activation level right now?",
+  descans: "How rested do you feel today?",
+  concentracio: "How focused do you feel for the test?",
+  comoditat_vr: "How comfortable are you with the VR headset right now?",
+  estat_anim: "Mood",
+  comentari: "Comment",
 };
 
 export interface ParsedFormAnswer {
-  ordre: number;
+  order: number;
   question: string;
   answer: string;
   responseTimeMs: number | null;
@@ -36,7 +36,7 @@ function humanizeKey(key: string): string {
 }
 
 function labelFromKey(key: string): string {
-  return fieldLabelsCa[key] ?? humanizeKey(key);
+  return fallbackFieldLabels[key] ?? humanizeKey(key);
 }
 
 function readNumber(value: unknown): number | null {
@@ -49,7 +49,7 @@ function readNumber(value: unknown): number | null {
 
 function extractResponseTime(entry: Record<string, unknown>): number | null {
   for (const key of [
-    "temps_reaccio_ms",
+    "reaction_time_ms",
     "response_time_ms",
     "rt_ms",
     "duration_ms",
@@ -68,7 +68,7 @@ function formatAnswerText(entry: Record<string, unknown>): string {
   const value = entry.value;
   if (typeof value === "string" && value.trim()) return value.trim();
   if (typeof value === "number" && Number.isFinite(value)) return String(value);
-  if (typeof value === "boolean") return value ? "Si" : "No";
+  if (typeof value === "boolean") return value ? "Yes" : "No";
 
   const numeric = readNumber(entry.numeric_value);
   if (numeric != null) return String(numeric);
@@ -87,12 +87,12 @@ function parseAnswerObject(entry: unknown, fallbackOrder: number): ParsedFormAns
 
   const question =
     (typeof obj.title === "string" && obj.title.trim()) ||
-    (field ? labelFromKey(field) : `Pregunta ${fallbackOrder}`);
+    (field ? labelFromKey(field) : `Question ${fallbackOrder}`);
 
-  const ordre = readNumber(obj.ordre) ?? fallbackOrder;
+  const order = readNumber(obj.order) ?? fallbackOrder;
 
   return {
-    ordre,
+    order,
     question,
     answer: formatAnswerText(obj),
     responseTimeMs: extractResponseTime(obj),
@@ -115,7 +115,7 @@ function parseFlatEntry(key: string, value: unknown, order: number): ParsedFormA
   else if (typeof value === "number" || typeof value === "boolean") answer = String(value);
 
   return {
-    ordre: order,
+    order: order,
     question: labelFromKey(key),
     answer,
     responseTimeMs: null,
@@ -131,7 +131,7 @@ export function parseFormResponses(responses: Record<string, unknown>): ParsedFo
       const parsed = parseAnswerObject(entry, index + 1);
       if (parsed) rows.push(parsed);
     });
-    return rows.sort((a, b) => a.ordre - b.ordre);
+    return rows.sort((a, b) => a.order - b.order);
   }
 
   let order = 1;
@@ -156,7 +156,7 @@ export function formatFormResponseTime(ms: number | null | undefined): string {
   if (ms == null || !Number.isFinite(ms)) return "-";
   if (ms >= 1000) {
     const seconds = ms / 1000;
-    return `${seconds.toLocaleString("ca-ES", { maximumFractionDigits: 1 })} s`;
+    return `${seconds.toLocaleString("en-GB", { maximumFractionDigits: 1 })} s`;
   }
   return formatMs(ms);
 }

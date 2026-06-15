@@ -15,7 +15,7 @@ import { axisTick, chartTheme, tooltipContentStyle, tooltipLabelStyle } from "./
 
 type RepeatRow = {
   scenario?: string;
-  emocio_real?: string;
+  real_emotion?: string;
   n_pairs: number;
   consistency_rate: number;
   accuracy_1st: number;
@@ -87,7 +87,7 @@ export function WithinScenarioRepeats({ data }: Props) {
   }));
 
   const chartDataEmotion = data.by_emotion.map((r) => ({
-    name: formatEmotionLabel(r.emocio_real ?? ""),
+    name: formatEmotionLabel(r.real_emotion ?? ""),
     [t("analytics.withinRepeats.firstPresentation")]: Math.round(r.accuracy_1st * 100),
     [t("analytics.withinRepeats.secondPresentation")]: Math.round(r.accuracy_2nd * 100),
     [t("analytics.withinRepeats.consistencyRate")]: Math.round(r.consistency_rate * 100),
@@ -180,7 +180,7 @@ export function WithinScenarioRepeats({ data }: Props) {
           </ResponsiveContainer>
           <RepeatTable
             rows={data.by_emotion}
-            labelFn={(r) => formatEmotionLabel(r.emocio_real ?? "")}
+            labelFn={(r) => formatEmotionLabel(r.real_emotion ?? "")}
           />
         </div>
       )}

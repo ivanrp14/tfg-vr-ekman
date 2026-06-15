@@ -2,21 +2,17 @@ from enum import Enum
 
 
 class ScenarioEnum(str, Enum):
-    museu = "museu"
-    tensio = "tensio"
-    relaxat = "relaxat"
+    museum = "museum"
+    tension = "tension"
+    relaxed = "relaxed"
     ui = "ui"
 
 
 class EmotionEnum(str, Enum):
-    alegria = "alegria"
-    tristesa = "tristesa"
-    por = "por"
-    enfado = "enfado"
-    sorpresa = "sorpresa"
-    fastig = "fastig"
+    joy = "joy"
+    sadness = "sadness"
+    fear = "fear"
+    anger = "anger"
+    surprise = "surprise"
+    disgust = "disgust"
     neutral = "neutral"
-
-
-EscenariEnum = ScenarioEnum
-EmocioEnum = EmotionEnum

@@ -4,28 +4,28 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_serializer
 
-from app.models.enums import EmocioEnum
+from app.models.enums import EmotionEnum
 
 
 class SessionCreate(BaseModel):
     participant_id: uuid.UUID
     scenario: str = Field(
-        default="museu",
-        description="museu|tensio|relaxat|ui or museum|tension|relaxed",
+        default="museum",
+        description="museum|tension|relaxed|ui or museum|tension|relaxed",
     )
     notes: str | None = None
 
 
 class TrialImageOut(BaseModel):
-    imatge_id: uuid.UUID
-    emocio: str
+    image_id: uuid.UUID
+    emotion: str
     url: str
-    es_repeticio: bool = False
+    is_repeat: bool = False
 
 
 class SessionCreateResponse(BaseModel):
     session_id: uuid.UUID
-    imatges: list[TrialImageOut]
+    images: list[TrialImageOut]
 
 
 class FormResponseIn(BaseModel):
@@ -38,7 +38,7 @@ class FormResponseOut(BaseModel):
     id: uuid.UUID
     session_id: uuid.UUID
     responses: dict
-    creat_a: datetime
+    created_at: datetime
     inherited_from_session_id: uuid.UUID | None = None
 
     model_config = ConfigDict(from_attributes=True)
@@ -53,8 +53,8 @@ class FormResponseOut(BaseModel):
         return cls(
             id=q.id,
             session_id=q.session_id,
-            responses=q.respostes_json,
-            creat_a=q.creat_a,
+            responses=q.answers_json,
+            created_at=q.created_at,
             inherited_from_session_id=inherited_from_session_id,
         )
 
@@ -71,10 +71,10 @@ class SessionOut(BaseModel):
     participant_id: uuid.UUID
     scenario: str
     status: str
-    inici_a: datetime
-    fi_a: datetime | None
+    started_at: datetime
+    ended_at: datetime | None
     notes: str | None
-    n_respostes: int = 0
+    n_responses: int = 0
 
 
 class SessionDetailOut(BaseModel):
@@ -84,10 +84,10 @@ class SessionDetailOut(BaseModel):
     participant_id: uuid.UUID
     scenario: str
     status: str
-    inici_a: datetime
-    fi_a: datetime | None
+    started_at: datetime
+    ended_at: datetime | None
     notes: str | None
-    ordre_imatges: list[uuid.UUID]
+    image_order: list[uuid.UUID]
 
 
 class SessionListResponse(BaseModel):
@@ -98,36 +98,36 @@ class SessionListResponse(BaseModel):
 
 
 class ResultTrialIn(BaseModel):
-    imatge_id: uuid.UUID
-    ordre: int = Field(..., ge=1)
-    emocio_resposta: str = Field(..., max_length=20)
-    temps_reaccio_ms: int = Field(..., ge=0)
-    trajectoria_ma: list[dict] | None = None
+    image_id: uuid.UUID
+    trial_order: int = Field(..., ge=1)
+    response_emotion: str = Field(..., max_length=20)
+    reaction_time_ms: int = Field(..., ge=0)
+    hand_trajectory: list[dict] | None = None
     face_tracking: dict | None = None
 
 
 class ResultsBulkIn(BaseModel):
-    respostes: list[ResultTrialIn]
+    responses: list[ResultTrialIn]
 
 
-class RespostaOut(BaseModel):
+class ResponseOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID
     session_id: uuid.UUID
-    imatge_id: uuid.UUID
-    ordre: int
-    emocio_resposta: str | EmocioEnum
-    encert: bool
-    es_repeticio: bool = False
-    temps_reaccio_ms: int
-    trajectoria_ma_json: list[dict] | None = None
+    image_id: uuid.UUID
+    trial_order: int
+    response_emotion: str | EmotionEnum
+    is_correct: bool
+    is_repeat: bool = False
+    reaction_time_ms: int
+    hand_trajectory_json: list[dict] | None = None
     face_tracking_json: dict | None = None
-    creat_a: datetime
+    created_at: datetime
 
-    @field_serializer("emocio_resposta")
-    def _ser_emocio(self, v: str | EmocioEnum) -> str:
-        return v.value if isinstance(v, EmocioEnum) else v
+    @field_serializer("response_emotion")
+    def _ser_emotion(self, v: str | EmotionEnum) -> str:
+        return v.value if isinstance(v, EmotionEnum) else v
 
 
 class ResultsSummaryOut(BaseModel):

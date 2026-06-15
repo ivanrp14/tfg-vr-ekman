@@ -13,8 +13,8 @@ async def get_by_id(db: AsyncSession, participant_id: uuid.UUID) -> Participant 
     return r.scalar_one_or_none()
 
 
-async def get_by_codi(db: AsyncSession, codi: str) -> Participant | None:
-    r = await db.execute(select(Participant).where(Participant.codi == codi))
+async def get_by_code(db: AsyncSession, code: str) -> Participant | None:
+    r = await db.execute(select(Participant).where(Participant.code == code))
     return r.scalar_one_or_none()
 
 
@@ -37,15 +37,15 @@ async def count_filtered(
     *,
     date_from: datetime | None,
     date_to: datetime | None,
-    codi: str | None = None,
+    code: str | None = None,
 ) -> int:
     q = select(func.count()).select_from(Participant)
     if date_from is not None:
-        q = q.where(Participant.creat_a >= date_from)
+        q = q.where(Participant.created_at >= date_from)
     if date_to is not None:
-        q = q.where(Participant.creat_a <= date_to)
-    if codi is not None:
-        q = q.where(Participant.codi == codi)
+        q = q.where(Participant.created_at <= date_to)
+    if code is not None:
+        q = q.where(Participant.code == code)
     r = await db.execute(q)
     return int(r.scalar_one())
 
@@ -57,15 +57,15 @@ async def list_filtered(
     limit: int,
     date_from: datetime | None,
     date_to: datetime | None,
-    codi: str | None = None,
+    code: str | None = None,
 ) -> list[Participant]:
-    q = select(Participant).order_by(Participant.creat_a.desc())
+    q = select(Participant).order_by(Participant.created_at.desc())
     if date_from is not None:
-        q = q.where(Participant.creat_a >= date_from)
+        q = q.where(Participant.created_at >= date_from)
     if date_to is not None:
-        q = q.where(Participant.creat_a <= date_to)
-    if codi is not None:
-        q = q.where(Participant.codi == codi)
+        q = q.where(Participant.created_at <= date_to)
+    if code is not None:
+        q = q.where(Participant.code == code)
     q = q.offset(skip).limit(limit)
     r = await db.execute(q)
     return list(r.scalars().all())
@@ -75,7 +75,7 @@ async def list_sessions_for_participant(
     db: AsyncSession, participant_id: uuid.UUID
 ) -> list[Session]:
     r = await db.execute(
-        select(Session).where(Session.participant_id == participant_id).order_by(Session.inici_a.desc())
+        select(Session).where(Session.participant_id == participant_id).order_by(Session.started_at.desc())
     )
     return list(r.scalars().all())
 
@@ -84,17 +84,17 @@ async def list_codes_by_headers(db: AsyncSession, headers: list[str]) -> list[st
     if not headers:
         return []
 
-    filters = [Participant.codi.like(f"{header}-%") for header in headers]
-    result = await db.execute(select(Participant.codi).where(or_(*filters)))
-    return [str(codi) for codi in result.scalars().all()]
+    filters = [Participant.code.like(f"{header}-%") for header in headers]
+    result = await db.execute(select(Participant.code).where(or_(*filters)))
+    return [str(code) for code in result.scalars().all()]
 
 
 async def count_by_code_headers(db: AsyncSession, headers: list[str]) -> dict[str, int]:
     if not headers:
         return {}
 
-    header_expr = func.substring(Participant.codi, 1, 3).label("header")
-    filters = [Participant.codi.like(f"{header}-%") for header in headers]
+    header_expr = func.substring(Participant.code, 1, 3).label("header")
+    filters = [Participant.code.like(f"{header}-%") for header in headers]
     result = await db.execute(
         select(header_expr, func.count(Participant.id).label("count"))
         .where(or_(*filters))

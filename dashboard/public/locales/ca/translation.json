@@ -79,6 +79,12 @@
     "ui": "UI (sense VR)"
   },
   "emotion": {
+    "joy": "Alegria",
+    "sadness": "Tristesa",
+    "fear": "Por",
+    "anger": "Ira",
+    "surprise": "Sorpresa",
+    "disgust": "Fàstic",
     "alegria": "Alegria",
     "tristesa": "Tristesa",
     "por": "Por",
@@ -91,6 +97,203 @@
     "positive": "Positiva",
     "neutral": "Neutra",
     "negative": "Negativa"
+  },
+  "overview": {
+    "hero": {
+      "eyebrow": "Resum de l'estudi",
+      "liveData": "Dades en directe",
+      "title": "Estat de l'estudi",
+      "titleEmphasis": "aquesta setmana",
+      "description": "Una vista per revisar volum de dades, rendiment i propers passos de l'experiment.",
+      "recordedTrials": "Proves registrades",
+      "accuracyPoints": "Precisió mitjana per emoció - {{count}} punts"
+    },
+    "filters": {
+      "none": "Sense filtres aplicats",
+      "applied_one": "{{count}} filtre aplicat",
+      "applied_other": "{{count}} filtres aplicats",
+      "from": "Des de {{date}}",
+      "until": "Fins a {{date}}",
+      "scenario": "Escenari {{scenario}}",
+      "participant": "Participant {{participant}}",
+      "active": "Filtres actius"
+    },
+    "kpi": {
+      "participants": "Participants",
+      "participantsHint": "Participants a la base de dades",
+      "sessions": "Sessions",
+      "sessionsHint": "Coincideixen amb els filtres actius",
+      "averageAccuracy": "Precisió mitjana",
+      "bestEmotion": "Millor: {{emotion}} ({{value}})",
+      "aggregateAccuracy": "Precisió agregada del conjunt de dades",
+      "responseTime": "Temps de resposta",
+      "responseTimeHint": "Mediana ponderada del conjunt de dades"
+    },
+    "activity": {
+      "title": "Activitat recent",
+      "subtitle": "Últimes sessions registrades al sistema.",
+      "viewAll": "Veure-ho tot",
+      "empty": "Encara no s'ha registrat cap sessió.",
+      "responses_one": "{{count}} resposta",
+      "responses_other": "{{count}} respostes"
+    },
+    "insight": {
+      "title": "Lectura del resultat",
+      "subtitle": "Resum breu del conjunt de dades filtrat.",
+      "bestRecognition": "Millor reconeixement",
+      "needsImprovement": "Necessita millora"
+    },
+    "forms": {
+      "title": "Formularis",
+      "subtitle": "Resum operatiu de respostes enviades.",
+      "submittedResponses": "Respostes enviades",
+      "analyze": "Analitzar"
+    },
+    "quick": {
+      "eyebrow": "Continuar amb...",
+      "title": "Accés ràpid"
+    }
+  },
+  "participants": {
+    "page": {
+      "eyebrow": "Mostra",
+      "title": "Participants",
+      "description": "Llistat de participants i accés ràpid a les seves sessions.",
+      "newParticipant": "Nou participant"
+    },
+    "list": {
+      "visible": "{{count}} visibles",
+      "subtitle": "Mostrant fins a {{limit}} participants per pàgina.",
+      "title": "Participants ({{count}})"
+    },
+    "empty": {
+      "title": "No hi ha participants en aquest rang",
+      "hint": "Amplia el rang de dates o revisa les sessions creades."
+    },
+    "table": {
+      "code": "Codi",
+      "status": "Estat",
+      "id": "Id",
+      "age": "Edat",
+      "created": "Creat",
+      "action": "Acció",
+      "sessions": "Sessions"
+    },
+    "status": {
+      "pending": "Pendent",
+      "registered": "Registrat"
+    }
+  },
+  "participantCreation": {
+    "page": {
+      "eyebrow": "Registre",
+      "title": "Nou participant",
+      "description": "Crea un codi curt de participant i prepara l'ordre d'escenaris."
+    },
+    "create": {
+      "title": "Crear registre",
+      "subtitle": "Si deixes l'ordre en automàtic, el backend aplica la configuració actual.",
+      "vrOrder": "Ordre VR",
+      "automatic": "Automàtic",
+      "auto": "Auto",
+      "currentConfiguration": "Configuració actual",
+      "creating": "Creant...",
+      "submit": "Crear participant"
+    },
+    "created": {
+      "title": "Participant creat",
+      "empty": "Encara no s'ha creat cap participant en aquesta pantalla.",
+      "header": "Capçalera",
+      "participantId": "Id del participant",
+      "order": "Ordre"
+    }
+  },
+  "sessions": {
+    "page": {
+      "eyebrow": "Seguiment",
+      "title": "Sessions",
+      "description": "Execucions del protocol amb estat, escenari i accés al detall."
+    },
+    "list": {
+      "subtitle": "Mostrant fins a {{limit}} sessions per pàgina.",
+      "title": "Sessions ({{count}})"
+    },
+    "empty": {
+      "title": "Cap sessió coincideix amb aquests filtres",
+      "hint": "Amplia el rang de dates, neteja el participant o canvia l'escenari."
+    },
+    "table": {
+      "started": "Inici",
+      "responses": "Respostes",
+      "detail": "Detall"
+    }
+  },
+  "sessionDetail": {
+    "missingId": "Falta l'identificador de sessió",
+    "page": {
+      "eyebrow": "Sessió",
+      "title": "Detall de sessió",
+      "description": "Metadades, formularis enviats i mètriques per prova."
+    },
+    "metadata": {
+      "title": "Metadades",
+      "subtitle": "Informació general de la sessió.",
+      "ended": "Finalitzada",
+      "inProgress": "En curs",
+      "presentedStimuli": "Estímuls presentats",
+      "notes": "Notes"
+    },
+    "participant": {
+      "title": "Dades del participant",
+      "subtitle": "Perfil compartit per totes les sessions d'aquest participant."
+    },
+    "face": {
+      "title": "Face tracking per prova",
+      "subtitle": "Precisió i temps de reacció prova a prova.",
+      "hideJson": "Amagar JSON",
+      "sampleJson": "JSON de mostra",
+      "order": "Ordre",
+      "correct": "Correcte",
+      "rtMs": "TR (ms)",
+      "noTrials": "No hi ha proves registrades."
+    }
+  },
+  "exports": {
+    "page": {
+      "eyebrow": "Descàrregues",
+      "title": "Exportacions",
+      "description": "Prepara fitxers per a anàlisi externa. Els CSV fan servir els mateixos filtres aplicats al panell."
+    },
+    "center": {
+      "title": "Centre de descàrregues",
+      "subtitle": "Tria una exportació ràpida per a l'anàlisi diària o el conjunt complet per treballar fora del panell.",
+      "filteredCsvs": "CSV filtrats",
+      "filteredCsvsHint": "Útil per revisar una cohort concreta sense soroll extra.",
+      "filtersApplied": "{{count}} aplicats a sessions, analítiques i exportacions.",
+      "noFilters": "No hi ha filtres aplicats.",
+      "noActiveFilters": "Sense filtres actius"
+    },
+    "filtered": {
+      "title": "Exportacions filtrades",
+      "subtitle": "Aquests fitxers coincideixen exactament amb la selecció actual del panell."
+    },
+    "files": {
+      "responses": "Totes les respostes individuals que coincideixen amb la selecció actual.",
+      "sessions": "Sessions amb estat, dates i metadades del flux VR.",
+      "forms": "Respostes de formularis vinculades a les sessions filtrades.",
+      "face": "Dades de face tracking exportables per a anàlisi posterior."
+    },
+    "full": {
+      "badge": "Exportació completa",
+      "badgeHint": "Útil per a lliuraments finals, còpies de seguretat o anàlisis globals.",
+      "title": "Conjunt complet",
+      "subtitle": "Aquest endpoint ignora filtres i retorna tot el conjunt de dades.",
+      "warning": "Pot trigar més i generar un fitxer gran. Fes-lo servir quan necessitis el conjunt complet per analitzar fora del panell.",
+      "download": "Descarregar export-full.json",
+      "hint": "Si només necessites revisar una cohort concreta, usa primer els CSV filtrats per treballar amb menys soroll."
+    },
+    "download": "Descarregar",
+    "preparing": "Preparant..."
   },
   "errors": {
     "BEARER_REQUIRED": "Cal iniciar sessió per continuar.",
@@ -127,6 +330,28 @@
   "images": {
     "title": "Imatges",
     "description": "Gestió del catàleg d'estímuls visuals per als experiments VR.",
+    "catalogEyebrow": "Catàleg",
+    "stimulusTitle": "Imatges d'estímul",
+    "stimulusDescription": "Puja imatges i etiqueta-les amb emoció, tipus i identitat abans d'usar-les a Unity.",
+    "newImage": "Nova imatge",
+    "file": "Fitxer",
+    "kind": "Tipus",
+    "identity": "Identitat",
+    "identityPlaceholder": "p. ex. actor_07",
+    "activeUpcoming": "Activa per a properes proves",
+    "preview": "Vista prèvia",
+    "previewEmpty": "Selecciona una imatge per veure-la.",
+    "noFileSelected": "Cap fitxer seleccionat.",
+    "uploading": "Pujant...",
+    "statistics": "Estadístiques",
+    "total": "Total",
+    "filesTitle": "Fitxers ({{count}})",
+    "noImages": "Sense imatges",
+    "noImagesHint": "Puja la primera des d'aquest panell.",
+    "tags": "Etiquetes",
+    "noIdentity": "sense identitat",
+    "activate": "Activar",
+    "deactivate": "Desactivar",
     "upload": "Pujar imatge",
     "uploadTitle": "Puja una imatge nova",
     "code": "Codi",
@@ -137,7 +362,82 @@
     "realFace": "Cara real",
     "avatar": "Avatar",
     "uploadBtn": "Pujar",
-    "cancel": "Cancel·la"
+    "cancel": "Cancel·la",
+    "uploadMessages": {
+      "selectBeforeUpload": "Selecciona una imatge abans de pujar-la.",
+      "success": "Imatge {{code}} pujada correctament."
+    }
+  },
+  "participantProfile": {
+    "fields": {
+      "gender": "Gènere",
+      "country": "País",
+      "city": "Ciutat",
+      "area": "Àmbit",
+      "education": "Estudis",
+      "expVr": "Experiència VR",
+      "dominantHand": "Mà dominant",
+      "visualCorrection": "Correcció visual",
+      "vrSickness": "Mareig VR"
+    },
+    "choices": {
+      "other": "Altre",
+      "preferNotToSay": "Prefereixo no dir-ho",
+      "gender": {
+        "man": "Home",
+        "woman": "Dona",
+        "nonBinary": "No binari"
+      },
+      "country": {
+        "spain": "Espanya",
+        "france": "França",
+        "italy": "Itàlia",
+        "germany": "Alemanya",
+        "portugal": "Portugal",
+        "unitedKingdom": "Regne Unit",
+        "netherlands": "Països Baixos"
+      },
+      "area": {
+        "bachelorStudent": "Estudiant de grau",
+        "masterStudent": "Estudiant de màster",
+        "phdStudent": "Doctorand/a",
+        "faculty": "Professorat",
+        "research": "Personal investigador",
+        "technicalProfessional": "Professional tècnic",
+        "nonTechnicalProfessional": "Professional no tècnic"
+      },
+      "education": {
+        "secondary": "Secundària",
+        "fp": "Formació professional",
+        "degree": "Grau universitari",
+        "master": "Màster",
+        "doctorate": "Doctorat"
+      },
+      "expVr": {
+        "none": "Cap",
+        "some": "Una mica",
+        "comfortable": "Còmode/a",
+        "lots": "Molta",
+        "expert": "Expert/a"
+      },
+      "dominantHand": {
+        "right": "Dreta",
+        "left": "Esquerra",
+        "ambidextrous": "Ambidextre/a"
+      },
+      "visualCorrection": {
+        "none": "Cap",
+        "glasses": "Ulleres",
+        "contactLenses": "Lents de contacte",
+        "surgery": "Cirurgia refractiva"
+      },
+      "vrSickness": {
+        "never": "Mai",
+        "sometimes": "De vegades",
+        "often": "Sovint",
+        "veryOften": "Molt sovint"
+      }
+    }
   },
   "settings": {
     "title": "Configuració",
@@ -160,6 +460,115 @@
     "validHeaders": "Capçaleres vàlides"
   },
   "analytics": {
+    "common": {
+      "notEnoughData": "No hi ha dades suficients per a aquesta mètrica."
+    },
+    "chart": {
+      "accuracy": "precisió",
+      "accuracyPercent": "Precisió (%)",
+      "accuracyWithN": "Precisió (n={{n}})",
+      "timeWithN": "Temps (n={{n}})",
+      "trial": "Prova {{trial}}",
+      "reactionTime": "Temps de reacció",
+      "averageRt": "TR mitjà"
+    },
+    "confusion": {
+      "includedTrials": "{{count}} proves incloses",
+      "showCounts": "Mostrar recomptes",
+      "showPercentages": "Mostrar percentatges",
+      "realVsResponse": "Real / resposta",
+      "times": "vegades",
+      "real": "Real",
+      "response": "Resposta",
+      "cellTitle": "Real: {{real}} -> Resposta: {{response}} - {{count}} vegades ({{percent}})",
+      "countTimes": "{{count}} vegades ({{percent}})",
+      "accuracyPerEmotion": "Precisió per emoció"
+    },
+    "scenario": {
+      "significantDifference": "Diferència significativa",
+      "noSignificance": "Sense significació estadística",
+      "noData": "Sense dades per escenari.",
+      "anovaNote": "Prova ANOVA d'un factor sobre precisió per sessió i temps mitjà per sessió.",
+      "noSessionsByScenario": "Sense sessions per escenari.",
+      "trials": "Proves"
+    },
+    "learning": {
+      "improvement": "Millora de {{value}} entre la primera i la segona meitat de la sessió.",
+      "drop": "Caiguda de {{value}} entre la primera i la segona meitat de la sessió.",
+      "accuracyDeviation": "+/- 1 desviació de precisió",
+      "rtDeviation": "+/- 1 desviació de TR"
+    },
+    "hesitation": {
+      "insight": "Dubtar en {{emotion}} redueix l'encert en {{value}}.",
+      "observedRate": "Taxa observada",
+      "hesitantTrials": "Proves amb dubte: {{hesitant}} de {{total}}",
+      "detailByEmotion": "Detall per emoció",
+      "noEmotionDetail": "Sense detall per emoció.",
+      "emotion": "Emoció",
+      "hesitation": "Dubte",
+      "hesitantRt": "TR amb dubte",
+      "confidentRt": "TR amb confiança",
+      "hesitantAccuracy": "Precisió amb dubte",
+      "confidentAccuracy": "Precisió amb confiança"
+    },
+    "segments": {
+      "byVrExperience": "Per experiència VR",
+      "byVrExperienceHint": "Precisió i TR segons ús previ de VR.",
+      "vsNoExperience": "{{value}} respecte a sense experiència",
+      "byAge": "Per franja d'edat",
+      "byAgeHint": "Agrupació descriptiva per edat del participant."
+    },
+    "valence": {
+      "chosenMore": "Triada més sovint del que apareix als estímuls.",
+      "chosenLess": "Triada menys sovint del que apareix als estímuls.",
+      "aligned": "Resposta alineada amb la composició d'estímuls.",
+      "responseVsStimuli": "Resposta {{response}} - Estímuls {{stimuli}}",
+      "emptyTitle": "Encara no hi ha respostes",
+      "emptyHint": "Quan els participants enviïn respostes amb els filtres actuals, la distribució per valència apareixerà aquí.",
+      "preview": "Vista",
+      "global": "Global",
+      "participantResponse": "Resposta del participant",
+      "presentedStimuli": "Estímuls presentats",
+      "biasExplanation": "Biaix = proporció de resposta - proporció de l'estímul presentat. Sorpresa i alegria s'agrupen com a positives, neutral com a neutra, i tristesa/por/fàstic/ira com a negatives. Respostes visibles totals: {{total}}."
+    },
+    "cross": {
+      "error": "Error",
+      "real": "= real",
+      "changed": "canviada",
+      "realEmotion": "real: {{emotion}}",
+      "participant": "participant {{participant}}",
+      "sameResponse": "Mateixa resposta",
+      "responseChanges": "Canvia la resposta",
+      "sameCorrectness": "Mateix encert",
+      "correctnessChanges": "Canvia l'encert",
+      "response": "Resposta",
+      "rt": "TR",
+      "vsReal": "vs real",
+      "incompatibleFilter": "Filtre incompatible",
+      "noRepeatsTitle": "Encara no s'han detectat repeticions",
+      "noRepeatsHint": "Quan un participant vegi la mateixa imatge en dos escenaris diferents, apareixerà aquí. Reservar 2-3 imatges com a controls entre entorns és útil.",
+      "repeatedImages": "Imatges repetides",
+      "uniqueImagesHint": "{{images}} imatges úniques - {{participants}} participants",
+      "sameResponseHint": "Resposta idèntica en tots els escenaris",
+      "correctnessChange": "Canvi d'encert",
+      "correctnessChangeHint": "Correcte en un entorn i incorrecte en un altre",
+      "minimumSample": "Mostra mínima",
+      "low": "Baixa",
+      "acceptable": "Acceptable",
+      "minimumSampleHint": "Calen més repeticions per a comparacions estadístiques",
+      "interpretationLabel": "Interpretació:",
+      "interpretationBody": "Les imatges repetides entre escenaris funcionen com a control intra-subjecte. Si la resposta canvia segons l'entorn, suggereix que el context VR modula la percepció emocional. Vigila efectes d'ordre: el participant pot recordar l'estímul la segona vegada.",
+      "byGroundTruthEmotion": "Per emoció real",
+      "pairs": "Parells",
+      "stableResponse": "Resposta estable",
+      "byScenarioPair": "Per parell d'escenaris",
+      "comparison": "Comparació",
+      "detectedCases": "Casos detectats",
+      "onlyChangedCases": "Només casos amb canvis",
+      "noDivergenceTitle": "Sense divergència en imatges repetides",
+      "noDivergenceHint": "Els participants responen igual encara que canviï l'escenari. Bona consistència, però vigila la mida mostral.",
+      "showMoreCases": "Mostrar més casos"
+    },
     "page": {
       "eyebrow": "Anàlisi",
       "title": "Analítiques experimentals",
@@ -345,6 +754,11 @@
     "confirm": "Confirma",
     "close": "Tanca",
     "yes": "Sí",
-    "no": "No"
+    "no": "No",
+    "previous": "Anterior",
+    "next": "Següent",
+    "of": "de",
+    "page": "Pàgina {{page}}",
+    "backToList": "Tornar al llistat"
   }
 }

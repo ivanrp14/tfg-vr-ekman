@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { participantsApi } from "../api/client";
 import { FilterBar } from "../components/filters/FilterBar";
@@ -15,6 +16,7 @@ import { isParticipantRegistrationPending } from "../utils/participantLabels";
 import { buildParticipantListQuery } from "../utils/queryParams";
 
 export default function ParticipantsPage() {
+  const { t } = useTranslation();
   const { filters } = useResearchFilters();
   const [skip, setSkip] = useState(0);
   const limit = 40;
@@ -29,16 +31,14 @@ export default function ParticipantsPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Mostra"
-        title="Participants"
-        description="Llistat de participants i acces rapid a les seves sessions."
+        eyebrow={t("participants.page.eyebrow")}
+        title={t("participants.page.title")}
+        description={t("participants.page.description")}
         actions={
           <Link
             className="inline-flex items-center gap-1.5 rounded-xl border border-ink-soft bg-ink-soft px-3 py-2 text-sm font-semibold text-surface shadow-card transition hover:border-ink hover:bg-ink"
             to="/participants/new"
-          >
-            Nou participant
-          </Link>
+          >{t("participants.page.newParticipant")}</Link>
         }
       />
 
@@ -58,16 +58,16 @@ export default function ParticipantsPage() {
           <Card
             actions={
               <span className="inline-flex items-center rounded-full border border-line bg-surface-subtle px-3 py-1 text-xs font-medium text-ink-soft">
-                {resource.data.items.length} visibles
+                {t("participants.list.visible", { count: resource.data.items.length })}
               </span>
             }
-            subtitle={`Mostrant fins a ${limit} participants per pagina.`}
-            title={`Participants (${resource.data.total})`}
+            subtitle={t("participants.list.subtitle", { limit })}
+            title={t("participants.list.title", { count: resource.data.total })}
           >
             {resource.data.items.length === 0 ? (
               <EmptyState
-                hint="Amplia el rang de dates o revisa les sessions creades."
-                title="No hi ha participants en aquest rang"
+                hint={t("participants.empty.hint")}
+                title={t("participants.empty.title")}
               />
             ) : (
               <>
@@ -75,12 +75,12 @@ export default function ParticipantsPage() {
                   <table className="w-full min-w-[680px] text-left text-sm">
                     <thead>
                       <tr className="border-b border-line text-[11px] uppercase tracking-[0.16em] text-ink-muted">
-                        <th className="py-3 pr-3 font-semibold">Codi</th>
-                        <th className="py-3 pr-3 font-semibold">Estat</th>
-                        <th className="py-3 pr-3 font-semibold">Id</th>
-                        <th className="py-3 pr-3 font-semibold">Edat</th>
-                        <th className="py-3 pr-3 font-semibold">Creat</th>
-                        <th className="py-3 text-right font-semibold">Accio</th>
+                        <th className="py-3 pr-3 font-semibold">{t("participants.table.code")}</th>
+                        <th className="py-3 pr-3 font-semibold">{t("participants.table.status")}</th>
+                        <th className="py-3 pr-3 font-semibold">{t("participants.table.id")}</th>
+                        <th className="py-3 pr-3 font-semibold">{t("participants.table.age")}</th>
+                        <th className="py-3 pr-3 font-semibold">{t("participants.table.created")}</th>
+                        <th className="py-3 text-right font-semibold">{t("participants.table.action")}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-line/70">
@@ -92,35 +92,29 @@ export default function ParticipantsPage() {
                             key={participant.id}
                           >
                             <td className="py-3 pr-3 font-semibold text-ink">
-                              {participant.codi}
+                              {participant.code}
                             </td>
                             <td className="py-3 pr-3">
                               {pending ? (
-                                <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-900/70 px-2 py-1 text-[11px] font-medium text-amber-100">
-                                  Pendent
-                                </span>
+                                <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-900/70 px-2 py-1 text-[11px] font-medium text-amber-100">{t("participants.status.pending")}</span>
                               ) : (
-                                <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-900/70 px-2 py-1 text-[11px] font-medium text-emerald-100">
-                                  Registrat
-                                </span>
+                                <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-900/70 px-2 py-1 text-[11px] font-medium text-emerald-100">{t("participants.status.registered")}</span>
                               )}
                             </td>
                             <td className="max-w-[16rem] truncate py-3 pr-3 font-mono text-[11px] text-ink-muted">
                               {participant.id}
                             </td>
                             <td className="py-3 pr-3 tabular-nums text-ink-soft">
-                              {participant.edat ?? "-"}
+                              {participant.age ?? "-"}
                             </td>
                             <td className="py-3 pr-3 text-ink-soft">
-                              {formatDateTime(participant.creat_a)}
+                              {formatDateTime(participant.created_at)}
                             </td>
                             <td className="py-3 text-right">
                               <Link
                                 className="inline-flex rounded-lg border border-line-strong bg-surface px-3 py-1 text-xs font-semibold text-ink-soft transition hover:border-ink-soft/40 hover:bg-surface-subtle"
                                 to={`/sessions?participant=${encodeURIComponent(participant.id)}`}
-                              >
-                                Sessions
-                              </Link>
+                              >{t("participants.table.sessions")}</Link>
                             </td>
                           </tr>
                         );
@@ -135,15 +129,13 @@ export default function ParticipantsPage() {
                     onClick={() => setSkip((value) => Math.max(0, value - limit))}
                     type="button"
                     variant="secondary"
-                  >
-                    Anterior
-                  </Button>
+                  >{t("common.previous")}</Button>
 
                   <span className="text-sm text-ink-muted">
                     <span className="font-mono text-ink">
                       {skip + 1}-{Math.min(skip + limit, resource.data.total)}
                     </span>{" "}
-                    de {resource.data.total}
+                    {t("common.of")} {resource.data.total}
                   </span>
 
                   <Button
@@ -151,9 +143,7 @@ export default function ParticipantsPage() {
                     onClick={() => setSkip((value) => value + limit)}
                     type="button"
                     variant="secondary"
-                  >
-                    Seguent
-                  </Button>
+                  >{t("common.next")}</Button>
                 </div>
               </>
             )}
@@ -163,3 +153,5 @@ export default function ParticipantsPage() {
     </div>
   );
 }
+
+

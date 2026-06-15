@@ -150,7 +150,7 @@ def make_field_tree(
     field: str,
     label: str,
     field_type: str,
-    ordre: int,
+    order: int,
     required: bool,
     options: list[dict],
     config: dict | None = None,
@@ -159,14 +159,14 @@ def make_field_tree(
         field=field,
         label=label,
         field_type=field_type,
-        ordre=ordre,
+        order=order,
         required=required,
         config=config,
         options=[
             FormOption(
                 label=option["label"],
                 value=option["value"],
-                ordre=option["ordre"],
+                order=option["order"],
             )
             for option in options
         ],

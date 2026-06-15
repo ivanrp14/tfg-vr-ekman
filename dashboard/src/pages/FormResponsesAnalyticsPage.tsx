@@ -1,4 +1,4 @@
-import { analyticsApi } from "../api/client";
+﻿import { analyticsApi } from "../api/client";
 import { FilterBar } from "../components/filters/FilterBar";
 import { Card } from "../components/ui/Card";
 import { EmptyState } from "../components/ui/EmptyState";
@@ -24,7 +24,7 @@ function withLanguage(query: string, language: string): string {
 }
 
 function formatRawValue(value: string, t: (key: string) => string): string {
-  if (value === "Sense valor") return t("common.noData");
+  if (value === "No value") return t("common.noData");
   if (value === "true") return t("common.yes");
   if (value === "false") return t("common.no");
   return value;
@@ -164,7 +164,7 @@ function QuickInsights({ groups }: { groups: FormComparisonGroup[] }) {
         <QuickInsight
           hint={
             largestForm
-              ? `${largestForm.sessions} ${t("analytics.forms.summary.sessions").toLowerCase()} · ${largestForm.participants} ${t("analytics.forms.summary.participants").toLowerCase()}`
+              ? `${largestForm.sessions} ${t("analytics.forms.summary.sessions").toLowerCase()} - ${largestForm.participants} ${t("analytics.forms.summary.participants").toLowerCase()}`
               : t("analytics.forms.quickRead.noForms")
           }
           label={t("analytics.forms.quickRead.mostSample")}

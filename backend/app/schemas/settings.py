@@ -26,16 +26,16 @@ class ScenarioOrderSettingsPatch(BaseModel):
 
 
 class ScenarioSettingsItemOut(BaseModel):
-    escenari: str
-    max_imatges_repetides: int
+    scenario: str
+    max_repeated_images: int
 
 
 class ScenarioSettingsPatch(BaseModel):
-    max_imatges_repetides: int
+    max_repeated_images: int
 
-    @field_validator("max_imatges_repetides")
+    @field_validator("max_repeated_images")
     @classmethod
     def non_negative(cls, v: int) -> int:
         if v < 0:
-            raise ValueError("max_imatges_repetides must be >= 0")
+            raise ValueError("max_repeated_images must be >= 0")
         return v

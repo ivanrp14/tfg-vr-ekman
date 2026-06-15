@@ -11,7 +11,7 @@ class ScenarioOrderHeaderOut(BaseModel):
 
 class ScenarioOrderByCodeOut(BaseModel):
     participant_id: uuid.UUID
-    codi: str
+    code: str
     header: str
     order: list[str]
     mapping: dict[str, str]

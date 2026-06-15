@@ -1,4 +1,4 @@
-import {
+﻿import {
   BarChart3,
   Download,
   FileText,
@@ -28,8 +28,8 @@ export const navigationItems: SidebarItem[] = [
   {
     to: "/",
     navKey: "dashboard",
-    label: "Resum",
-    description: "Visió general de l'estudi i mètriques clau.",
+    label: "Overview",
+    description: "Study overview and key metrics.",
     end: true,
     icon: LayoutDashboard,
     section: "data",
@@ -38,15 +38,15 @@ export const navigationItems: SidebarItem[] = [
     to: "/participants",
     navKey: "participants",
     label: "Participants",
-    description: "Llistat i accés a sessions.",
+    description: "Session list and access.",
     icon: Users,
     section: "data",
   },
   {
     to: "/participants/new",
     navKey: "participantsNew",
-    label: "Nou participant",
-    description: "Crea codi i ordre d'escenaris.",
+    label: "New participant",
+    description: "Create the code and scenario order.",
     end: true,
     icon: UserPlus,
     section: "data",
@@ -55,31 +55,31 @@ export const navigationItems: SidebarItem[] = [
     to: "/sessions",
     navKey: "sessions",
     label: "Sessions",
-    description: "Revisió d'execucions i estats.",
+    description: "Run and status review.",
     icon: Waves,
     section: "data",
   },
   {
     to: "/images",
     navKey: "images",
-    label: "Imatges",
-    description: "Catàleg d'estímuls.",
+    label: "Images",
+    description: "Stimulus catalog.",
     icon: ImageIcon,
     section: "data",
   },
   {
     to: "/forms",
     navKey: "forms",
-    label: "Formularis",
-    description: "Formularis previs per a Unity.",
+    label: "Forms",
+    description: "Pre-session forms for Unity.",
     icon: ListChecks,
     section: "data",
   },
   {
     to: "/analytics",
     navKey: "analytics",
-    label: "Analítiques",
-    description: "Rendiment experimental.",
+    label: "Analytics",
+    description: "Experimental performance.",
     end: true,
     icon: BarChart3,
     section: "analysis",
@@ -87,24 +87,24 @@ export const navigationItems: SidebarItem[] = [
   {
     to: "/analytics/forms",
     navKey: "formsAnalysis",
-    label: "Analisi de formularis",
-    description: "Respostes enviades per Unity.",
+    label: "Form analytics",
+    description: "Responses submitted from Unity.",
     icon: FileText,
     section: "analysis",
   },
   {
     to: "/exports",
     navKey: "exports",
-    label: "Exportacions",
-    description: "Descàrrega de dades.",
+    label: "Exports",
+    description: "Data download.",
     icon: Download,
     section: "tools",
   },
   {
     to: "/settings",
     navKey: "settings",
-    label: "Configuració",
-    description: "Ordre d'escenaris i repeticions.",
+    label: "Settings",
+    description: "Scenario order and repeats.",
     icon: Settings,
     section: "tools",
   },
@@ -160,7 +160,7 @@ export function Sidebar({
               VR Ekman
             </p>
             <p className="mt-1 text-[11px] font-medium uppercase tracking-[0.18em] text-ink-muted">
-              Recerca · TFG
+              Research - TFG
             </p>
           </div>
         </header>

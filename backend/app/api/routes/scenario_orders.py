@@ -19,13 +19,13 @@ async def get_scenario_order_header_route(
     return await scenario_order_service.get_scenario_order_header(db)
 
 
-@router.get("/by-code/{codi}", response_model=ScenarioOrderByCodeOut)
+@router.get("/by-code/{code}", response_model=ScenarioOrderByCodeOut)
 @limiter.limit("120/minute")
 async def get_order_by_code_route(
     request: Request,
     db: DbSession,
     _: UnityAuth,
-    codi: str,
+    code: str,
 ):
     _ = request
-    return await scenario_order_service.get_order_for_code(db, codi)
+    return await scenario_order_service.get_order_for_code(db, code)

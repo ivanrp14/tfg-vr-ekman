@@ -46,22 +46,22 @@ async def list_participants(
     _user: DashboardUser,
     skip: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=500),
-    codi: str | None = Query(None, max_length=50),
+    code: str | None = Query(None, max_length=50),
     date_from: datetime | None = Query(None),
     date_to: datetime | None = Query(None),
 ):
     return await participant_service.list_participants(
-        db, skip=skip, limit=limit, codi=codi, date_from=date_from, date_to=date_to
+        db, skip=skip, limit=limit, code=code, date_from=date_from, date_to=date_to
     )
 
 
-@router.get("/by-code/{codi}", response_model=ParticipantOut)
-async def get_participant_by_codi(
+@router.get("/by-code/{code}", response_model=ParticipantOut)
+async def get_participant_by_code(
     db: DbSession,
     _user: DashboardUser,
-    codi: str,
+    code: str,
 ):
-    return await participant_service.get_participant_by_codi(db, codi)
+    return await participant_service.get_participant_by_code(db, code)
 
 
 @router.get("/{participant_id}", response_model=ParticipantOut)

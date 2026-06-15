@@ -1,26 +1,27 @@
 import type { ParticipantOut } from "../types/api";
+import i18n from "../i18n";
 
-const pendingValues = new Set(["", "na", "web_pending", "pendent"]);
+const pendingValues = new Set(["", "na", "web_pending", "pending"]);
 
-const labels: Record<string, Record<string, string>> = {
-  genere: {
-    home: "Home",
-    dona: "Dona",
-    no_binari: "No-binari",
-    altre: "Altre",
-    prefereixo_no_dir: "Prefereixo no dir-ho",
+const labelKeys: Record<string, Record<string, string>> = {
+  gender: {
+    man: "participantProfile.choices.gender.man",
+    woman: "participantProfile.choices.gender.woman",
+    non_binary: "participantProfile.choices.gender.nonBinary",
+    other: "participantProfile.choices.other",
+    prefer_not_to_say: "participantProfile.choices.preferNotToSay",
   },
-  pais: {
-    espanya: "Espanya",
-    franca: "França",
-    italia: "Itàlia",
-    alemanya: "Alemanya",
-    portugal: "Portugal",
-    regne_unit: "Regne Unit",
-    paisos_baixos: "Països Baixos",
-    altres: "Altres",
+  country: {
+    spain: "participantProfile.choices.country.spain",
+    france: "participantProfile.choices.country.france",
+    italy: "participantProfile.choices.country.italy",
+    germany: "participantProfile.choices.country.germany",
+    portugal: "participantProfile.choices.country.portugal",
+    united_kingdom: "participantProfile.choices.country.unitedKingdom",
+    netherlands: "participantProfile.choices.country.netherlands",
+    other: "participantProfile.choices.other",
   },
-  ciutat: {
+  city: {
     barcelona: "Barcelona",
     lhospitalet: "L'Hospitalet",
     badalona: "Badalona",
@@ -31,92 +32,93 @@ const labels: Record<string, Record<string, string>> = {
     lleida: "Lleida",
     tarragona: "Tarragona",
     madrid: "Madrid",
-    valencia: "València",
-    altres: "Altres",
+    valencia: "Valencia",
+    other: "participantProfile.choices.other",
   },
-  ambit: {
-    estudiant_grau: "Estudiant de grau",
-    estudiant_master: "Estudiant de màster",
-    estudiant_doctorat: "Estudiant de doctorat",
-    professorat: "Professorat",
-    recerca: "Personal de recerca",
-    professional_tecnic: "Professional tècnic",
-    professional_no_tecnic: "Professional no tècnic",
-    altres: "Altres",
+  area: {
+    bachelor_student: "participantProfile.choices.area.bachelorStudent",
+    master_student: "participantProfile.choices.area.masterStudent",
+    phd_student: "participantProfile.choices.area.phdStudent",
+    faculty: "participantProfile.choices.area.faculty",
+    research: "participantProfile.choices.area.research",
+    technical_professional: "participantProfile.choices.area.technicalProfessional",
+    non_technical_professional: "participantProfile.choices.area.nonTechnicalProfessional",
+    other: "participantProfile.choices.other",
   },
-  estudis: {
-    secundaria: "Secundària o batxillerat",
-    fp: "Formació professional",
-    grau: "Grau universitari",
-    master: "Màster",
-    doctorat: "Doctorat",
-    altres: "Altres",
+  education: {
+    secondary: "participantProfile.choices.education.secondary",
+    fp: "participantProfile.choices.education.fp",
+    degree: "participantProfile.choices.education.degree",
+    master: "participantProfile.choices.education.master",
+    doctorate: "participantProfile.choices.education.doctorate",
+    other: "participantProfile.choices.other",
   },
   exp_vr: {
-    cap: "Cap",
-    una_mica: "Una mica",
-    em_defenso: "Em defenso",
-    molta: "Molta",
-    expert: "Soc experimentat/da",
+    none: "participantProfile.choices.expVr.none",
+    some: "participantProfile.choices.expVr.some",
+    comfortable: "participantProfile.choices.expVr.comfortable",
+    lots: "participantProfile.choices.expVr.lots",
+    expert: "participantProfile.choices.expVr.expert",
   },
-  ma_dominant: {
-    dreta: "Dreta",
-    esquerra: "Esquerra",
-    ambidextre: "Ambidextre",
+  dominant_hand: {
+    right: "participantProfile.choices.dominantHand.right",
+    left: "participantProfile.choices.dominantHand.left",
+    ambidextrous: "participantProfile.choices.dominantHand.ambidextrous",
   },
-  correccio_visual: {
-    cap: "Cap",
-    ulleres: "Ulleres",
-    lents_contacte: "Lents de contacte",
-    cirurgia: "Cirurgia refractiva",
-    altres: "Altres",
+  visual_correction: {
+    none: "participantProfile.choices.visualCorrection.none",
+    glasses: "participantProfile.choices.visualCorrection.glasses",
+    contact_lenses: "participantProfile.choices.visualCorrection.contactLenses",
+    surgery: "participantProfile.choices.visualCorrection.surgery",
+    other: "participantProfile.choices.other",
   },
-  mareig_vr: {
-    mai: "Mai",
-    alguna_vegada: "Alguna vegada",
-    sovint: "Sovint",
-    molt_sovint: "Molt sovint",
+  vr_sickness: {
+    never: "participantProfile.choices.vrSickness.never",
+    sometimes: "participantProfile.choices.vrSickness.sometimes",
+    often: "participantProfile.choices.vrSickness.often",
+    very_often: "participantProfile.choices.vrSickness.veryOften",
   },
 };
 
-function formatChoice(field: keyof typeof labels, value: string | null | undefined): string {
+function formatChoice(field: keyof typeof labelKeys, value: string | null | undefined): string {
   const clean = value?.trim().toLowerCase();
   if (!clean || pendingValues.has(clean) || (clean.startsWith("web_") && clean.endsWith("pending"))) {
     return "-";
   }
-  return labels[field]?.[clean] ?? value ?? "-";
+  const key = labelKeys[field]?.[clean];
+  return key ? i18n.t(key) : value ?? "-";
 }
 
 export function isParticipantRegistrationPending(participant: ParticipantOut): boolean {
   return (
-    participant.edat == null ||
-    pendingValues.has(participant.genere ?? "") ||
-    pendingValues.has(participant.pais ?? "") ||
-    pendingValues.has(participant.ciutat ?? "") ||
-    pendingValues.has(participant.ambit ?? "") ||
-    pendingValues.has(participant.estudis ?? "") ||
+    participant.age == null ||
+    pendingValues.has(participant.gender ?? "") ||
+    pendingValues.has(participant.country ?? "") ||
+    pendingValues.has(participant.city ?? "") ||
+    pendingValues.has(participant.area ?? "") ||
+    pendingValues.has(participant.education ?? "") ||
     pendingValues.has(participant.exp_vr ?? "") ||
-    pendingValues.has(participant.ma_dominant ?? "") ||
-    pendingValues.has(participant.correccio_visual ?? "") ||
-    pendingValues.has(participant.mareig_vr ?? "")
+    pendingValues.has(participant.dominant_hand ?? "") ||
+    pendingValues.has(participant.visual_correction ?? "") ||
+    pendingValues.has(participant.vr_sickness ?? "")
   );
 }
 
 export function participantProfileRows(participant: ParticipantOut) {
   return [
-    { label: "Codi", value: participant.codi },
-    { label: "Edat", value: participant.edat == null ? "-" : String(participant.edat) },
-    { label: "Gènere", value: formatChoice("genere", participant.genere) },
-    { label: "País", value: formatChoice("pais", participant.pais) },
-    { label: "Ciutat", value: formatChoice("ciutat", participant.ciutat) },
-    { label: "Àmbit", value: formatChoice("ambit", participant.ambit) },
-    { label: "Estudis", value: formatChoice("estudis", participant.estudis) },
-    { label: "Experiència VR", value: formatChoice("exp_vr", participant.exp_vr) },
-    { label: "Mà dominant", value: formatChoice("ma_dominant", participant.ma_dominant) },
+    { label: i18n.t("participants.table.code"), value: participant.code },
+    { label: i18n.t("participants.table.age"), value: participant.age == null ? "-" : String(participant.age) },
+    { label: i18n.t("participantProfile.fields.gender"), value: formatChoice("gender", participant.gender) },
+    { label: i18n.t("participantProfile.fields.country"), value: formatChoice("country", participant.country) },
+    { label: i18n.t("participantProfile.fields.city"), value: formatChoice("city", participant.city) },
+    { label: i18n.t("participantProfile.fields.area"), value: formatChoice("area", participant.area) },
+    { label: i18n.t("participantProfile.fields.education"), value: formatChoice("education", participant.education) },
+    { label: i18n.t("participantProfile.fields.expVr"), value: formatChoice("exp_vr", participant.exp_vr) },
+    { label: i18n.t("participantProfile.fields.dominantHand"), value: formatChoice("dominant_hand", participant.dominant_hand) },
     {
-      label: "Correcció visual",
-      value: formatChoice("correccio_visual", participant.correccio_visual),
+      label: i18n.t("participantProfile.fields.visualCorrection"),
+      value: formatChoice("visual_correction", participant.visual_correction),
     },
-    { label: "Mareig en VR", value: formatChoice("mareig_vr", participant.mareig_vr) },
+    { label: i18n.t("participantProfile.fields.vrSickness"), value: formatChoice("vr_sickness", participant.vr_sickness) },
   ];
 }

@@ -79,6 +79,12 @@
     "ui": "UI (sin VR)"
   },
   "emotion": {
+    "joy": "Alegría",
+    "sadness": "Tristeza",
+    "fear": "Miedo",
+    "anger": "Ira",
+    "surprise": "Sorpresa",
+    "disgust": "Asco",
     "alegria": "Alegría",
     "tristesa": "Tristeza",
     "por": "Miedo",
@@ -91,6 +97,203 @@
     "positive": "Positiva",
     "neutral": "Neutra",
     "negative": "Negativa"
+  },
+  "overview": {
+    "hero": {
+      "eyebrow": "Resumen del estudio",
+      "liveData": "Datos en directo",
+      "title": "Estado del estudio",
+      "titleEmphasis": "esta semana",
+      "description": "Una vista para revisar volumen de datos, rendimiento y próximos pasos del experimento.",
+      "recordedTrials": "Pruebas registradas",
+      "accuracyPoints": "Precisión media por emoción - {{count}} puntos"
+    },
+    "filters": {
+      "none": "Sin filtros aplicados",
+      "applied_one": "{{count}} filtro aplicado",
+      "applied_other": "{{count}} filtros aplicados",
+      "from": "Desde {{date}}",
+      "until": "Hasta {{date}}",
+      "scenario": "Escenario {{scenario}}",
+      "participant": "Participante {{participant}}",
+      "active": "Filtros activos"
+    },
+    "kpi": {
+      "participants": "Participantes",
+      "participantsHint": "Participantes en la base de datos",
+      "sessions": "Sesiones",
+      "sessionsHint": "Coinciden con los filtros activos",
+      "averageAccuracy": "Precisión media",
+      "bestEmotion": "Mejor: {{emotion}} ({{value}})",
+      "aggregateAccuracy": "Precisión agregada del conjunto de datos",
+      "responseTime": "Tiempo de respuesta",
+      "responseTimeHint": "Mediana ponderada del conjunto de datos"
+    },
+    "activity": {
+      "title": "Actividad reciente",
+      "subtitle": "Últimas sesiones registradas en el sistema.",
+      "viewAll": "Ver todo",
+      "empty": "Todavía no se ha registrado ninguna sesión.",
+      "responses_one": "{{count}} respuesta",
+      "responses_other": "{{count}} respuestas"
+    },
+    "insight": {
+      "title": "Lectura del resultado",
+      "subtitle": "Resumen breve del conjunto de datos filtrado.",
+      "bestRecognition": "Mejor reconocimiento",
+      "needsImprovement": "Necesita mejora"
+    },
+    "forms": {
+      "title": "Formularios",
+      "subtitle": "Resumen operativo de respuestas enviadas.",
+      "submittedResponses": "Respuestas enviadas",
+      "analyze": "Analizar"
+    },
+    "quick": {
+      "eyebrow": "Continuar con...",
+      "title": "Acceso rápido"
+    }
+  },
+  "participants": {
+    "page": {
+      "eyebrow": "Muestra",
+      "title": "Participantes",
+      "description": "Listado de participantes y acceso rápido a sus sesiones.",
+      "newParticipant": "Nuevo participante"
+    },
+    "list": {
+      "visible": "{{count}} visibles",
+      "subtitle": "Mostrando hasta {{limit}} participantes por página.",
+      "title": "Participantes ({{count}})"
+    },
+    "empty": {
+      "title": "No hay participantes en este rango",
+      "hint": "Amplía el rango de fechas o revisa las sesiones creadas."
+    },
+    "table": {
+      "code": "Código",
+      "status": "Estado",
+      "id": "Id",
+      "age": "Edad",
+      "created": "Creado",
+      "action": "Acción",
+      "sessions": "Sesiones"
+    },
+    "status": {
+      "pending": "Pendiente",
+      "registered": "Registrado"
+    }
+  },
+  "participantCreation": {
+    "page": {
+      "eyebrow": "Registro",
+      "title": "Nuevo participante",
+      "description": "Crea un código corto de participante y prepara el orden de escenarios."
+    },
+    "create": {
+      "title": "Crear registro",
+      "subtitle": "Si dejas el orden en automático, el backend aplica la configuración actual.",
+      "vrOrder": "Orden VR",
+      "automatic": "Automático",
+      "auto": "Auto",
+      "currentConfiguration": "Configuración actual",
+      "creating": "Creando...",
+      "submit": "Crear participante"
+    },
+    "created": {
+      "title": "Participante creado",
+      "empty": "Todavía no se ha creado ningún participante en esta pantalla.",
+      "header": "Cabecera",
+      "participantId": "Id del participante",
+      "order": "Orden"
+    }
+  },
+  "sessions": {
+    "page": {
+      "eyebrow": "Seguimiento",
+      "title": "Sesiones",
+      "description": "Ejecuciones del protocolo con estado, escenario y acceso al detalle."
+    },
+    "list": {
+      "subtitle": "Mostrando hasta {{limit}} sesiones por página.",
+      "title": "Sesiones ({{count}})"
+    },
+    "empty": {
+      "title": "Ninguna sesión coincide con estos filtros",
+      "hint": "Amplía el rango de fechas, limpia el participante o cambia el escenario."
+    },
+    "table": {
+      "started": "Inicio",
+      "responses": "Respuestas",
+      "detail": "Detalle"
+    }
+  },
+  "sessionDetail": {
+    "missingId": "Falta el identificador de sesión",
+    "page": {
+      "eyebrow": "Sesión",
+      "title": "Detalle de sesión",
+      "description": "Metadatos, formularios enviados y métricas por prueba."
+    },
+    "metadata": {
+      "title": "Metadatos",
+      "subtitle": "Información general de la sesión.",
+      "ended": "Finalizada",
+      "inProgress": "En curso",
+      "presentedStimuli": "Estímulos presentados",
+      "notes": "Notas"
+    },
+    "participant": {
+      "title": "Datos del participante",
+      "subtitle": "Perfil compartido por todas las sesiones de este participante."
+    },
+    "face": {
+      "title": "Face tracking por prueba",
+      "subtitle": "Precisión y tiempo de reacción prueba a prueba.",
+      "hideJson": "Ocultar JSON",
+      "sampleJson": "JSON de muestra",
+      "order": "Orden",
+      "correct": "Correcto",
+      "rtMs": "TR (ms)",
+      "noTrials": "No hay pruebas registradas."
+    }
+  },
+  "exports": {
+    "page": {
+      "eyebrow": "Descargas",
+      "title": "Exportaciones",
+      "description": "Prepara archivos para análisis externo. Los CSV usan los mismos filtros aplicados al panel."
+    },
+    "center": {
+      "title": "Centro de descargas",
+      "subtitle": "Elige una exportación rápida para análisis diario o el conjunto completo para trabajar fuera del panel.",
+      "filteredCsvs": "CSV filtrados",
+      "filteredCsvsHint": "Útil para revisar una cohorte concreta sin ruido extra.",
+      "filtersApplied": "{{count}} aplicados a sesiones, analíticas y exportaciones.",
+      "noFilters": "No hay filtros aplicados.",
+      "noActiveFilters": "Sin filtros activos"
+    },
+    "filtered": {
+      "title": "Exportaciones filtradas",
+      "subtitle": "Estos archivos coinciden exactamente con la selección actual del panel."
+    },
+    "files": {
+      "responses": "Todas las respuestas individuales que coinciden con la selección actual.",
+      "sessions": "Sesiones con estado, fechas y metadatos del flujo VR.",
+      "forms": "Respuestas de formularios vinculadas a las sesiones filtradas.",
+      "face": "Datos de face tracking exportables para análisis posterior."
+    },
+    "full": {
+      "badge": "Exportación completa",
+      "badgeHint": "Útil para entregas finales, copias de seguridad o análisis globales.",
+      "title": "Conjunto completo",
+      "subtitle": "Este endpoint ignora filtros y devuelve todo el conjunto de datos.",
+      "warning": "Puede tardar más y generar un archivo grande. Úsalo cuando necesites el conjunto completo para analizar fuera del panel.",
+      "download": "Descargar export-full.json",
+      "hint": "Si solo necesitas revisar una cohorte concreta, usa primero los CSV filtrados para trabajar con menos ruido."
+    },
+    "download": "Descargar",
+    "preparing": "Preparando..."
   },
   "errors": {
     "BEARER_REQUIRED": "Debes iniciar sesión para continuar.",
@@ -127,6 +330,28 @@
   "images": {
     "title": "Imágenes",
     "description": "Gestión del catálogo de estímulos visuales para los experimentos VR.",
+    "catalogEyebrow": "Catálogo",
+    "stimulusTitle": "Imágenes de estímulo",
+    "stimulusDescription": "Sube imágenes y etiquétalas con emoción, tipo e identidad antes de usarlas en Unity.",
+    "newImage": "Nueva imagen",
+    "file": "Archivo",
+    "kind": "Tipo",
+    "identity": "Identidad",
+    "identityPlaceholder": "p. ej. actor_07",
+    "activeUpcoming": "Activa para próximas pruebas",
+    "preview": "Vista previa",
+    "previewEmpty": "Selecciona una imagen para verla.",
+    "noFileSelected": "Ningún archivo seleccionado.",
+    "uploading": "Subiendo...",
+    "statistics": "Estadísticas",
+    "total": "Total",
+    "filesTitle": "Archivos ({{count}})",
+    "noImages": "Sin imágenes",
+    "noImagesHint": "Sube la primera desde este panel.",
+    "tags": "Etiquetas",
+    "noIdentity": "sin identidad",
+    "activate": "Activar",
+    "deactivate": "Desactivar",
     "upload": "Subir imagen",
     "uploadTitle": "Sube una imagen nueva",
     "code": "Código",
@@ -137,7 +362,82 @@
     "realFace": "Cara real",
     "avatar": "Avatar",
     "uploadBtn": "Subir",
-    "cancel": "Cancelar"
+    "cancel": "Cancelar",
+    "uploadMessages": {
+      "selectBeforeUpload": "Selecciona una imagen antes de subirla.",
+      "success": "Imagen {{code}} subida correctamente."
+    }
+  },
+  "participantProfile": {
+    "fields": {
+      "gender": "Género",
+      "country": "País",
+      "city": "Ciudad",
+      "area": "Ámbito",
+      "education": "Estudios",
+      "expVr": "Experiencia VR",
+      "dominantHand": "Mano dominante",
+      "visualCorrection": "Corrección visual",
+      "vrSickness": "Mareo VR"
+    },
+    "choices": {
+      "other": "Otro",
+      "preferNotToSay": "Prefiero no decirlo",
+      "gender": {
+        "man": "Hombre",
+        "woman": "Mujer",
+        "nonBinary": "No binario"
+      },
+      "country": {
+        "spain": "España",
+        "france": "Francia",
+        "italy": "Italia",
+        "germany": "Alemania",
+        "portugal": "Portugal",
+        "unitedKingdom": "Reino Unido",
+        "netherlands": "Países Bajos"
+      },
+      "area": {
+        "bachelorStudent": "Estudiante de grado",
+        "masterStudent": "Estudiante de máster",
+        "phdStudent": "Doctorando/a",
+        "faculty": "Profesorado",
+        "research": "Personal investigador",
+        "technicalProfessional": "Profesional técnico",
+        "nonTechnicalProfessional": "Profesional no técnico"
+      },
+      "education": {
+        "secondary": "Secundaria",
+        "fp": "Formación profesional",
+        "degree": "Grado universitario",
+        "master": "Máster",
+        "doctorate": "Doctorado"
+      },
+      "expVr": {
+        "none": "Ninguna",
+        "some": "Algo",
+        "comfortable": "Cómodo/a",
+        "lots": "Mucha",
+        "expert": "Experto/a"
+      },
+      "dominantHand": {
+        "right": "Derecha",
+        "left": "Izquierda",
+        "ambidextrous": "Ambidiestro/a"
+      },
+      "visualCorrection": {
+        "none": "Ninguna",
+        "glasses": "Gafas",
+        "contactLenses": "Lentillas",
+        "surgery": "Cirugía refractiva"
+      },
+      "vrSickness": {
+        "never": "Nunca",
+        "sometimes": "A veces",
+        "often": "A menudo",
+        "veryOften": "Muy a menudo"
+      }
+    }
   },
   "settings": {
     "title": "Configuración",
@@ -160,6 +460,115 @@
     "validHeaders": "Cabeceras válidas"
   },
   "analytics": {
+    "common": {
+      "notEnoughData": "No hay datos suficientes para esta métrica."
+    },
+    "chart": {
+      "accuracy": "precisión",
+      "accuracyPercent": "Precisión (%)",
+      "accuracyWithN": "Precisión (n={{n}})",
+      "timeWithN": "Tiempo (n={{n}})",
+      "trial": "Prueba {{trial}}",
+      "reactionTime": "Tiempo de reacción",
+      "averageRt": "TR medio"
+    },
+    "confusion": {
+      "includedTrials": "{{count}} pruebas incluidas",
+      "showCounts": "Mostrar recuentos",
+      "showPercentages": "Mostrar porcentajes",
+      "realVsResponse": "Real / respuesta",
+      "times": "veces",
+      "real": "Real",
+      "response": "Respuesta",
+      "cellTitle": "Real: {{real}} -> Respuesta: {{response}} - {{count}} veces ({{percent}})",
+      "countTimes": "{{count}} veces ({{percent}})",
+      "accuracyPerEmotion": "Precisión por emoción"
+    },
+    "scenario": {
+      "significantDifference": "Diferencia significativa",
+      "noSignificance": "Sin significación estadística",
+      "noData": "Sin datos por escenario.",
+      "anovaNote": "Prueba ANOVA de un factor sobre precisión por sesión y tiempo medio por sesión.",
+      "noSessionsByScenario": "Sin sesiones por escenario.",
+      "trials": "Pruebas"
+    },
+    "learning": {
+      "improvement": "Mejora de {{value}} entre la primera y la segunda mitad de la sesión.",
+      "drop": "Caída de {{value}} entre la primera y la segunda mitad de la sesión.",
+      "accuracyDeviation": "+/- 1 desviación de precisión",
+      "rtDeviation": "+/- 1 desviación de TR"
+    },
+    "hesitation": {
+      "insight": "Dudar en {{emotion}} reduce el acierto en {{value}}.",
+      "observedRate": "Tasa observada",
+      "hesitantTrials": "Pruebas con duda: {{hesitant}} de {{total}}",
+      "detailByEmotion": "Detalle por emoción",
+      "noEmotionDetail": "Sin detalle por emoción.",
+      "emotion": "Emoción",
+      "hesitation": "Duda",
+      "hesitantRt": "TR con duda",
+      "confidentRt": "TR con confianza",
+      "hesitantAccuracy": "Precisión con duda",
+      "confidentAccuracy": "Precisión con confianza"
+    },
+    "segments": {
+      "byVrExperience": "Por experiencia VR",
+      "byVrExperienceHint": "Precisión y TR según uso previo de VR.",
+      "vsNoExperience": "{{value}} frente a sin experiencia",
+      "byAge": "Por franja de edad",
+      "byAgeHint": "Agrupación descriptiva por edad del participante."
+    },
+    "valence": {
+      "chosenMore": "Elegida más a menudo de lo que aparece en los estímulos.",
+      "chosenLess": "Elegida menos a menudo de lo que aparece en los estímulos.",
+      "aligned": "Respuesta alineada con la composición de estímulos.",
+      "responseVsStimuli": "Respuesta {{response}} - Estímulos {{stimuli}}",
+      "emptyTitle": "Aún no hay respuestas",
+      "emptyHint": "Cuando los participantes envíen respuestas con los filtros actuales, la distribución por valencia aparecerá aquí.",
+      "preview": "Vista",
+      "global": "Global",
+      "participantResponse": "Respuesta del participante",
+      "presentedStimuli": "Estímulos presentados",
+      "biasExplanation": "Sesgo = proporción de respuesta - proporción del estímulo presentado. Sorpresa y alegría se agrupan como positivas, neutral como neutra, y tristeza/miedo/asco/ira como negativas. Respuestas visibles totales: {{total}}."
+    },
+    "cross": {
+      "error": "Error",
+      "real": "= real",
+      "changed": "cambiada",
+      "realEmotion": "real: {{emotion}}",
+      "participant": "participante {{participant}}",
+      "sameResponse": "Misma respuesta",
+      "responseChanges": "Cambia la respuesta",
+      "sameCorrectness": "Mismo acierto",
+      "correctnessChanges": "Cambia el acierto",
+      "response": "Respuesta",
+      "rt": "TR",
+      "vsReal": "vs real",
+      "incompatibleFilter": "Filtro incompatible",
+      "noRepeatsTitle": "Aún no se han detectado repeticiones",
+      "noRepeatsHint": "Cuando un participante vea la misma imagen en dos escenarios distintos, aparecerá aquí. Reservar 2-3 imágenes como controles entre entornos es útil.",
+      "repeatedImages": "Imágenes repetidas",
+      "uniqueImagesHint": "{{images}} imágenes únicas - {{participants}} participantes",
+      "sameResponseHint": "Respuesta idéntica en todos los escenarios",
+      "correctnessChange": "Cambio de acierto",
+      "correctnessChangeHint": "Correcto en un entorno e incorrecto en otro",
+      "minimumSample": "Muestra mínima",
+      "low": "Baja",
+      "acceptable": "Aceptable",
+      "minimumSampleHint": "Se necesitan más repeticiones para comparaciones estadísticas",
+      "interpretationLabel": "Interpretación:",
+      "interpretationBody": "Las imágenes repetidas entre escenarios funcionan como control intra-sujeto. Si la respuesta cambia según el entorno, sugiere que el contexto VR modula la percepción emocional. Vigila efectos de orden: el participante puede recordar el estímulo la segunda vez.",
+      "byGroundTruthEmotion": "Por emoción real",
+      "pairs": "Pares",
+      "stableResponse": "Respuesta estable",
+      "byScenarioPair": "Por par de escenarios",
+      "comparison": "Comparación",
+      "detectedCases": "Casos detectados",
+      "onlyChangedCases": "Solo casos con cambios",
+      "noDivergenceTitle": "Sin divergencia en imágenes repetidas",
+      "noDivergenceHint": "Los participantes responden igual aunque cambie el escenario. Buena consistencia, pero vigila el tamaño muestral.",
+      "showMoreCases": "Mostrar más casos"
+    },
     "page": {
       "eyebrow": "Análisis",
       "title": "Analíticas experimentales",
@@ -345,6 +754,11 @@
     "confirm": "Confirmar",
     "close": "Cerrar",
     "yes": "Sí",
-    "no": "No"
+    "no": "No",
+    "previous": "Anterior",
+    "next": "Siguiente",
+    "of": "de",
+    "page": "Página {{page}}",
+    "backToList": "Volver al listado"
   }
 }

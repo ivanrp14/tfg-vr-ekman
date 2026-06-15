@@ -4,7 +4,7 @@ from fastapi import APIRouter, Request
 
 from app.api.deps import DashboardUser, DbSession, UnityAuth
 from app.core.limiter import limiter
-from app.schemas.session import ResultsBulkIn, ResultsSummaryOut, RespostaOut
+from app.schemas.session import ResultsBulkIn, ResultsSummaryOut, ResponseOut
 from app.services import results_service
 
 router = APIRouter(tags=["results"])
@@ -23,7 +23,7 @@ async def post_results(
     return await results_service.bulk_insert_results(db, session_id, body)
 
 
-@router.get("/sessions/{session_id}/results", response_model=list[RespostaOut])
+@router.get("/sessions/{session_id}/results", response_model=list[ResponseOut])
 async def get_results(
     db: DbSession,
     _user: DashboardUser,

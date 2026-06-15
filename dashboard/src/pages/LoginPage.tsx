@@ -1,4 +1,4 @@
-import { ArrowRight, Eye, Lock, Sparkles, User } from "lucide-react";
+﻿import { ArrowRight, Eye, Lock, Sparkles, User } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate, useNavigate } from "react-router-dom";
@@ -17,12 +17,12 @@ const labelTextClassName =
   "block text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-muted";
 
 const emotionKeys = [
-  { code: "AL", key: "alegria" },
-  { code: "TR", key: "tristesa" },
-  { code: "EN", key: "enfado" },
-  { code: "SO", key: "sorpresa" },
-  { code: "PO", key: "por" },
-  { code: "FA", key: "fastig" },
+  { code: "AL", key: "joy" },
+  { code: "TR", key: "sadness" },
+  { code: "EN", key: "anger" },
+  { code: "SO", key: "surprise" },
+  { code: "PO", key: "fear" },
+  { code: "FA", key: "disgust" },
 ];
 
 export default function LoginPage() {
@@ -129,7 +129,7 @@ export default function LoginPage() {
 
           {/* Footer */}
           <div className="relative flex items-center justify-between gap-3 text-[11px] text-surface/60">
-            <span className="font-mono">v0.2 · maig 2026</span>
+            <span className="font-mono">v0.2 - May 2026</span>
             <StatusPill pulse tone="success">
               {t("shell.apiConnected")}
             </StatusPill>

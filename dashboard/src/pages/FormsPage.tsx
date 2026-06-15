@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+﻿import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { ArrowDown, ArrowUp, Languages, Plus, Trash2 } from "lucide-react";
 import { ApiError, formsApi } from "../api/client";
 import { Button } from "../components/ui/Button";
@@ -145,7 +145,7 @@ const formsCopy: Record<PageLanguage, FormsCopy> = {
     nameLabel: "Nom",
     versionLabel: "Versió",
     fieldsTitle: "Camps",
-    fieldsHint: "Escriu la pregunta i tria el tipus. Les claus internes es creen soles.",
+    fieldsHint: "Escriu la pregunta i tria el kind. Les claus internes es creen soles.",
     addField: "Afegir camp",
     labelLabel: "Pregunta",
     keyLabel: "Clau",
@@ -427,7 +427,7 @@ function makeOption(
   return {
     label,
     value: slugify(label, `${copy.optionFallback}_${order}`),
-    ordre: order,
+    order: order,
   };
 }
 
@@ -447,14 +447,14 @@ function defaultOptionsForType(
   if (NO_OPTION_TYPES.has(type)) return [];
   if (type === "number_pair") {
     return [
-      { label: copy.defaultNumberOne, value: "number_1", ordre: 1 },
-      { label: copy.defaultNumberTwo, value: "number_2", ordre: 2 },
+      { label: copy.defaultNumberOne, value: "number_1", order: 1 },
+      { label: copy.defaultNumberTwo, value: "number_2", order: 2 },
     ];
   }
   if (type === "numeric_scale") {
     return [
-      { label: "1", value: "1", ordre: 1 },
-      { label: "5", value: "5", ordre: 2 },
+      { label: "1", value: "1", order: 1 },
+      { label: "5", value: "5", order: 2 },
     ];
   }
   return [makeOption(1, copy, copy.defaultWordOption)];
@@ -468,8 +468,8 @@ function defaultConfigForType(type: FormFieldType): Record<string, unknown> | nu
 
 function scaleOptionsFromRange(min: number, max: number): FormOptionDefinition[] {
   return [
-    { label: String(min), value: String(min), ordre: 1 },
-    { label: String(max), value: String(max), ordre: 2 },
+    { label: String(min), value: String(min), order: 1 },
+    { label: String(max), value: String(max), order: 2 },
   ];
 }
 
@@ -478,7 +478,7 @@ function makeField(order: number, copy: FormsCopy): FormFieldDefinition {
     field: `${copy.fieldFallback}_${order}`,
     label: "",
     type: "text",
-    ordre: order,
+    order: order,
     required: true,
     options: [],
     config: null,
@@ -524,7 +524,7 @@ function normalizeOptions(
   if (NO_OPTION_TYPES.has(type)) return [];
   if (type === "numeric_scale") {
     const src = [...options, ...defaultOptionsForType("numeric_scale", copy)].slice(0, 2);
-    return src.map((o, i) => ({ label: o.label.trim(), value: o.value.trim() || String(i + 1), ordre: i + 1 }));
+    return src.map((o, i) => ({ label: o.label.trim(), value: o.value.trim() || String(i + 1), order: i + 1 }));
   }
   const source =
     type === "number_pair"
@@ -546,7 +546,7 @@ function normalizeOptions(
     return {
       label: option.label.trim(),
       value,
-      ordre: index + 1,
+      order: index + 1,
     };
   });
 }
@@ -573,7 +573,7 @@ function normalizeFields(
       field: key,
       label: field.label.trim(),
       type: field.type,
-      ordre: order,
+      order: order,
       required: field.required,
       options: normalizeOptions(field.options, field.type, copy),
       config: field.config ?? null,
@@ -949,7 +949,7 @@ export default function FormsPage() {
 
                         <p className="mt-2 text-xs text-ink-muted">
                           {copy.fieldsCount(preferred.fields.length)}
-                          {" · "}
+                          {" - "}
                           {formatDateTime(preferred.updated_at)}
                         </p>
 
@@ -1241,7 +1241,7 @@ export default function FormsPage() {
                                               options: words.map((word, wi) => ({
                                                 label: word,
                                                 value: slugify(word, `${copy.optionFallback}_${wi + 1}`),
-                                                ordre: wi + 1,
+                                                order: wi + 1,
                                               })),
                                             },
                                       ),

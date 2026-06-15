@@ -1,4 +1,4 @@
-import { ArrowLeft, ChevronDown, ChevronUp } from "lucide-react";
+﻿import { ArrowLeft, ChevronDown, ChevronUp } from "lucide-react";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -81,7 +81,7 @@ export default function SessionDetailPage() {
   );
 
   if (!id) {
-    return <EmptyState title="Falta l'identificador de sessió" />;
+    return <EmptyState title={t("sessionDetail.missingId")} />;
   }
 
   return (
@@ -92,13 +92,11 @@ export default function SessionDetailPage() {
             className="inline-flex items-center gap-1.5 rounded-xl border border-line-strong bg-surface px-3 py-2 text-sm font-medium text-ink-soft transition hover:border-ink-soft/40 hover:bg-surface-subtle"
             to="/sessions"
           >
-            <ArrowLeft className="h-4 w-4" strokeWidth={2} />
-            Tornar al llistat
-          </Link>
+            <ArrowLeft className="h-4 w-4" strokeWidth={2} />{t("common.backToList")}</Link>
         }
-        eyebrow="Sessió"
-        title="Detall de sessió"
-        description="Metadades, formularis enviats i mètriques individuals per prova."
+        eyebrow={t("sessionDetail.page.eyebrow")}
+        title={t("sessionDetail.page.title")}
+        description={t("sessionDetail.page.description")}
       />
 
       {session.loading && (
@@ -110,11 +108,11 @@ export default function SessionDetailPage() {
 
       {session.data && !session.loading && (
         <>
-          <Card title="Metadades" subtitle="Informació general de la sessió.">
+          <Card title={t("sessionDetail.metadata.title")} subtitle={t("sessionDetail.metadata.subtitle")}>
             <dl className="grid gap-4 text-sm sm:grid-cols-2 xl:grid-cols-3">
-              <MetaItem label="Id" value={session.data.id} mono />
+              <MetaItem label={t("participants.table.id")} value={session.data.id} mono />
               <MetaItem
-                label="Participant"
+                label={t("filter.participant")}
                 value={
                   <Link
                     className="font-mono text-xs text-ink-soft underline-offset-2 hover:underline"
@@ -125,11 +123,11 @@ export default function SessionDetailPage() {
                 }
               />
               <MetaItem
-                label="Escenari"
+                label={t("filter.scenario")}
                 value={formatScenarioLabel(session.data.scenario)}
               />
               <MetaItem
-                label="Estat"
+                label={t("participants.table.status")}
                 value={
                   <StatusPill tone={statusToTone(session.data.status)}>
                     {session.data.status}
@@ -137,34 +135,34 @@ export default function SessionDetailPage() {
                 }
               />
               <MetaItem
-                label="Inici"
-                value={formatDateTime(session.data.inici_a)}
+                label={t("sessions.table.started")}
+                value={formatDateTime(session.data.started_at)}
               />
               <MetaItem
-                label="Fi"
+                label={t("sessionDetail.metadata.ended")}
                 value={
-                  session.data.fi_a
-                    ? formatDateTime(session.data.fi_a)
-                    : "En curs"
+                  session.data.ended_at
+                    ? formatDateTime(session.data.ended_at)
+                    : t("sessionDetail.metadata.inProgress")
                 }
               />
               <MetaItem
-                label="Estímuls presentats"
+                label={t("sessionDetail.metadata.presentedStimuli")}
                 value={
                   <span className="tabular-nums">
-                    {session.data.ordre_imatges.length}
+                    {session.data.image_order.length}
                   </span>
                 }
               />
               {session.data.notes && (
-                <MetaItem label="Notes" value={session.data.notes} span />
+                <MetaItem label={t("sessionDetail.metadata.notes")} value={session.data.notes} span />
               )}
             </dl>
           </Card>
 
           <Card
-            title="Dades del participant"
-            subtitle="Perfil compartit entre totes les sessions d'aquest participant."
+            title={t("sessionDetail.participant.title")}
+            subtitle={t("sessionDetail.participant.subtitle")}
           >
             {participant.loading && (
               <div className="flex justify-center py-6">
@@ -229,8 +227,8 @@ export default function SessionDetailPage() {
           </Card>
 
           <Card
-            title="Face tracking per prova"
-            subtitle="Encert i temps de reacció prova a prova."
+            title={t("sessionDetail.face.title")}
+            subtitle={t("sessionDetail.face.subtitle")}
             actions={
               face.data?.trials.length ? (
                 <button
@@ -240,12 +238,12 @@ export default function SessionDetailPage() {
                 >
                   {showFaceJson ? (
                     <>
-                      Amaga JSON
+                      {t("sessionDetail.face.hideJson")}
                       <ChevronUp className="h-3 w-3" strokeWidth={2.5} />
                     </>
                   ) : (
                     <>
-                      Mostra JSON
+                      {t("sessionDetail.face.sampleJson")}
                       <ChevronDown className="h-3 w-3" strokeWidth={2.5} />
                     </>
                   )}
@@ -264,20 +262,19 @@ export default function SessionDetailPage() {
                 <table className="w-full min-w-[480px] text-left text-sm">
                   <thead>
                     <tr className="border-b border-line text-[11px] uppercase tracking-[0.16em] text-ink-muted">
-                      <th className="py-2 pr-3 font-semibold">Ordre</th>
-                      <th className="py-2 pr-3 font-semibold">Encert</th>
-                      <th className="py-2 pr-3 font-semibold">TR (ms)</th>
+                      <th className="py-2 pr-3 font-semibold">{t("sessionDetail.face.order")}</th>
+                      <th className="py-2 pr-3 font-semibold">{t("sessionDetail.face.correct")}</th>
+                      <th className="py-2 pr-3 font-semibold">{t("sessionDetail.face.rtMs")}</th>
                       {showFaceJson && (
-                        <th className="py-2 pr-3 font-semibold">Face tracking</th>
+                        <th className="py-2 pr-3 font-semibold">{t("analytics.page.cards.faceTracking.title")}</th>
                       )}
                     </tr>
                   </thead>
                   <tbody>
                     {face.data.trials.map((trial) => {
-                      const trialOrder = trial.ordre ?? trial.trial_order;
-                      const reactionTime =
-                        trial.temps_reaccio_ms ?? trial.reaction_time_ms;
-                      const isCorrect = trial.encert ?? trial.is_correct;
+                      const trialOrder = trial.trial_order;
+                      const reactionTime = trial.reaction_time_ms;
+                      const isCorrect = trial.is_correct;
                       return (
                         <tr
                           className="border-b border-line/70 last:border-0"
@@ -288,13 +285,9 @@ export default function SessionDetailPage() {
                           </td>
                           <td className="py-2 pr-3">
                             {isCorrect ? (
-                              <span className="inline-flex rounded-full border border-emerald-200 bg-emerald-900/70 px-2 py-0.5 text-[11px] font-medium text-emerald-100">
-                                Sí
-                              </span>
+                              <span className="inline-flex rounded-full border border-emerald-200 bg-emerald-900/70 px-2 py-0.5 text-[11px] font-medium text-emerald-100">{t("common.yes")}</span>
                             ) : (
-                              <span className="inline-flex rounded-full border border-rose-700 bg-rose-950 px-2 py-0.5 text-[11px] font-medium text-rose-100">
-                                No
-                              </span>
+                              <span className="inline-flex rounded-full border border-rose-700 bg-rose-950 px-2 py-0.5 text-[11px] font-medium text-rose-100">{t("common.no")}</span>
                             )}
                           </td>
                           <td className="py-2 pr-3 tabular-nums text-ink-muted">
@@ -314,7 +307,7 @@ export default function SessionDetailPage() {
                 </table>
                 {face.data.trials.length === 0 && (
                   <p className="py-4 text-center text-sm text-ink-muted">
-                    Sense proves registrades.
+                    {t("sessionDetail.face.noTrials")}
                   </p>
                 )}
               </div>
@@ -325,3 +318,4 @@ export default function SessionDetailPage() {
     </div>
   );
 }
+

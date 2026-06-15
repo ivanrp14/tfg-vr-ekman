@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+﻿import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import type { ConfusionMatrixOut } from "../../types/api";
 import { formatEmotionLabel } from "../../utils/emotions";
 import { formatPercent } from "../../utils/format";
@@ -25,6 +26,7 @@ function cellColor(value: number, rowMax: number, diagonal: boolean): string {
 }
 
 export function ConfusionMatrix({ data }: { data: ConfusionMatrixOut }) {
+  const { t } = useTranslation();
   const [asPercent, setAsPercent] = useState(false);
   const [hovered, setHovered] = useState<CellRef>(null);
   const [selected, setSelected] = useState<CellRef>(null);
@@ -46,7 +48,7 @@ export function ConfusionMatrix({ data }: { data: ConfusionMatrixOut }) {
   if (data.total_trials < 5) {
     return (
       <p className="rounded-lg border border-slate-800 bg-slate-950/40 px-4 py-5 text-sm text-slate-400">
-        Dades insuficients per aquesta mètrica.
+        {t("analytics.common.notEnoughData")}
       </p>
     );
   }
@@ -59,13 +61,13 @@ export function ConfusionMatrix({ data }: { data: ConfusionMatrixOut }) {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-slate-400">{data.total_trials} proves incloses</p>
+        <p className="text-sm text-slate-400">{t("analytics.confusion.includedTrials", { count: data.total_trials })}</p>
         <button
           className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs font-medium text-slate-200 transition hover:border-cyan-300/40 hover:text-white"
           onClick={() => setAsPercent((value) => !value)}
           type="button"
         >
-          {asPercent ? "Mostrar com a recomptes" : "Mostrar com a %"}
+          {asPercent ? t("analytics.confusion.showCounts") : t("analytics.confusion.showPercentages")}
         </button>
       </div>
 
@@ -74,7 +76,7 @@ export function ConfusionMatrix({ data }: { data: ConfusionMatrixOut }) {
           <thead>
             <tr>
               <th className="border border-slate-700 bg-slate-900 p-2 text-left text-slate-400">
-                Real / resposta
+                {t("analytics.confusion.realVsResponse")}
               </th>
               {data.emotions.map((emotion) => (
                 <th
@@ -119,12 +121,15 @@ export function ConfusionMatrix({ data }: { data: ConfusionMatrixOut }) {
                       onMouseEnter={() => setHovered({ row: rowIndex, col: colIndex })}
                       onMouseLeave={() => setHovered(null)}
                       style={{ backgroundColor: cellColor(value, rowMaxes[rowIndex], diagonal) }}
-                      title={`Real: ${formatEmotionLabel(real)} → Resposta: ${formatEmotionLabel(
-                        predicted,
-                      )} — ${value} vegades (${formatPercent(pct)})`}
+                      title={t("analytics.confusion.cellTitle", {
+                        real: formatEmotionLabel(real),
+                        response: formatEmotionLabel(predicted),
+                        count: value,
+                        percent: formatPercent(pct),
+                      })}
                     >
                       <span className="inline-block min-w-[3rem] px-2 py-2 font-semibold text-ink-soft">
-                        {asPercent ? formatPercent(pct, 0) : value || "·"}
+                        {asPercent ? formatPercent(pct, 0) : value || "-"}
                       </span>
                     </td>
                   );
@@ -137,15 +142,18 @@ export function ConfusionMatrix({ data }: { data: ConfusionMatrixOut }) {
 
       {hovered && (
         <div className="rounded-lg border border-slate-800 bg-slate-950/70 px-4 py-3 text-sm text-slate-300">
-          Real: <span className="font-semibold text-white">{formatEmotionLabel(data.emotions[hovered.row])}</span>{" "}
-          → Resposta:{" "}
+          {t("analytics.confusion.real")}: <span className="font-semibold text-white">{formatEmotionLabel(data.emotions[hovered.row])}</span>{" "}
+          {"->"} {t("analytics.confusion.response")}:{" "}
           <span className="font-semibold text-white">{formatEmotionLabel(data.emotions[hovered.col])}</span>{" "}
-          — {hoveredValue} vegades ({formatPercent(hoveredPct)})
+          - {t("analytics.confusion.countTimes", {
+            count: hoveredValue,
+            percent: formatPercent(hoveredPct),
+          })}
         </div>
       )}
 
       <div className="space-y-3">
-        <p className="text-sm font-semibold text-white">Precisió per emoció</p>
+        <p className="text-sm font-semibold text-white">{t("analytics.confusion.accuracyPerEmotion")}</p>
         {accuracyRows.map((row) => (
           <div className="grid gap-2 sm:grid-cols-[7rem_minmax(0,1fr)_4rem]" key={row.emotion}>
             <span className="text-sm text-slate-300">{formatEmotionLabel(row.emotion)}</span>
@@ -164,3 +172,4 @@ export function ConfusionMatrix({ data }: { data: ConfusionMatrixOut }) {
     </div>
   );
 }
+

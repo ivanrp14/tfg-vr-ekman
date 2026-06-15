@@ -8,7 +8,7 @@ import { SelectField, TextInput } from "../components/ui/Field";
 import { PageHeader } from "../components/ui/PageHeader";
 import { Spinner } from "../components/ui/Spinner";
 
-const VR_SCENARIOS = ["museu", "tensio", "relaxat"] as const;
+const VR_SCENARIOS = ["museum", "tension", "relaxed"] as const;
 
 export default function SettingsPage() {
   const { t } = useTranslation();
@@ -47,7 +47,7 @@ export default function SettingsPage() {
       .listScenarioSettings()
       .then((data) => {
         setRepeatSettings(data);
-        setRepeatValues(Object.fromEntries(data.map((s) => [s.escenari, s.max_imatges_repetides])));
+        setRepeatValues(Object.fromEntries(data.map((s) => [s.scenario, s.max_repeated_images])));
       })
       .catch((e) => setRepeatError(e instanceof Error ? e : new Error(String(e))))
       .finally(() => setRepeatLoading(false));
@@ -72,14 +72,14 @@ export default function SettingsPage() {
     }
   }
 
-  async function saveRepeatSetting(escenari: string) {
-    setRepeatSaving(escenari);
+  async function saveRepeatSetting(scenario: string) {
+    setRepeatSaving(scenario);
     setRepeatError(null);
     setRepeatSuccess(null);
     try {
-      const updated = await settingsApi.putScenarioSetting(escenari, repeatValues[escenari] ?? 0);
-      setRepeatSettings((prev) => prev.map((s) => (s.escenari === escenari ? updated : s)));
-      setRepeatSuccess(escenari);
+      const updated = await settingsApi.putScenarioSetting(scenario, repeatValues[scenario] ?? 0);
+      setRepeatSettings((prev) => prev.map((s) => (s.scenario === scenario ? updated : s)));
+      setRepeatSuccess(scenario);
       setTimeout(() => setRepeatSuccess(null), 3000);
     } catch (e) {
       setRepeatError(e instanceof Error ? e : new Error(String(e)));
@@ -89,9 +89,9 @@ export default function SettingsPage() {
   }
 
   const scenarioDisplayName: Record<string, string> = {
-    museu: t("scenario.museum"),
-    tensio: t("scenario.tension"),
-    relaxat: t("scenario.relaxed"),
+    museum: t("scenario.museum"),
+    tension: t("scenario.tension"),
+    relaxed: t("scenario.relaxed"),
   };
 
   return (
@@ -168,13 +168,13 @@ export default function SettingsPage() {
         <ErrorAlert error={repeatError} />
         {!repeatLoading && (
           <div className="space-y-4">
-            {VR_SCENARIOS.map((escenari) => {
-              const label = scenarioDisplayName[escenari] ?? escenari;
-              const val = repeatValues[escenari] ?? 0;
-              const isSaving = repeatSaving === escenari;
-              const isSuccess = repeatSuccess === escenari;
+            {VR_SCENARIOS.map((scenario) => {
+              const label = scenarioDisplayName[scenario] ?? scenario;
+              const val = repeatValues[scenario] ?? 0;
+              const isSaving = repeatSaving === scenario;
+              const isSuccess = repeatSuccess === scenario;
               return (
-                <div key={escenari} className="flex items-end gap-3">
+                <div key={scenario} className="flex items-end gap-3">
                   <div className="flex-1">
                     <TextInput
                       label={`${t("settings.scenario")}: ${label}`}
@@ -182,7 +182,7 @@ export default function SettingsPage() {
                       onChange={(e) =>
                         setRepeatValues((prev) => ({
                           ...prev,
-                          [escenari]: Math.max(0, parseInt(e.target.value, 10) || 0),
+                          [scenario]: Math.max(0, parseInt(e.target.value, 10) || 0),
                         }))
                       }
                       type="number"
@@ -191,7 +191,7 @@ export default function SettingsPage() {
                   </div>
                   <Button
                     disabled={isSaving}
-                    onClick={() => void saveRepeatSetting(escenari)}
+                    onClick={() => void saveRepeatSetting(scenario)}
                     size="sm"
                     type="button"
                     variant="secondary"

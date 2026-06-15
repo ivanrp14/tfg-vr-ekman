@@ -5,10 +5,10 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 PARTICIPANT_CODE_MAX_LENGTH = 50
 
-PENDING_PROFILE_VALUES = frozenset({"na", "web_pending", "pendent"})
-GENERE_VALUES = frozenset({"home", "dona", "no_binari", "altre", "prefereixo_no_dir"})
+PENDING_PROFILE_VALUES = frozenset({"na", "web_pending", "pending"})
+GENERE_VALUES = frozenset({"man", "woman", "non_binary", "other", "prefer_not_to_say"})
 PAIS_VALUES = frozenset(
-    {"espanya", "franca", "italia", "alemanya", "portugal", "regne_unit", "paisos_baixos", "altres"}
+    {"spain", "france", "italy", "germany", "portugal", "united_kingdom", "netherlands", "other"}
 )
 CIUTAT_VALUES = frozenset(
     {
@@ -23,26 +23,26 @@ CIUTAT_VALUES = frozenset(
         "tarragona",
         "madrid",
         "valencia",
-        "altres",
+        "other",
     }
 )
 AMBIT_VALUES = frozenset(
     {
-        "estudiant_grau",
-        "estudiant_master",
-        "estudiant_doctorat",
-        "professorat",
-        "recerca",
-        "professional_tecnic",
-        "professional_no_tecnic",
-        "altres",
+        "bachelor_student",
+        "master_student",
+        "phd_student",
+        "faculty",
+        "research",
+        "technical_professional",
+        "non_technical_professional",
+        "other",
     }
 )
-ESTUDIS_VALUES = frozenset({"secundaria", "fp", "grau", "master", "doctorat", "altres"})
-EXP_VR_VALUES = frozenset({"cap", "una_mica", "em_defenso", "molta", "expert"})
-MA_DOMINANT_VALUES = frozenset({"dreta", "esquerra", "ambidextre"})
-CORRECCIO_VISUAL_VALUES = frozenset({"cap", "ulleres", "lents_contacte", "cirurgia", "altres"})
-MAREIG_VR_VALUES = frozenset({"mai", "alguna_vegada", "sovint", "molt_sovint"})
+ESTUDIS_VALUES = frozenset({"secondary", "fp", "degree", "master", "doctorate", "other"})
+EXP_VR_VALUES = frozenset({"none", "some", "comfortable", "lots", "expert"})
+MA_DOMINANT_VALUES = frozenset({"right", "left", "ambidextrous"})
+CORRECCIO_VISUAL_VALUES = frozenset({"none", "glasses", "contact_lenses", "surgery", "other"})
+MAREIG_VR_VALUES = frozenset({"never", "sometimes", "often", "very_often"})
 
 
 def _clean_optional_choice(value: object) -> object:
@@ -62,139 +62,139 @@ def _validate_choice(value: object, allowed: frozenset[str], field_name: str) ->
 
 
 class ParticipantCreate(BaseModel):
-    codi: str = Field(..., max_length=PARTICIPANT_CODE_MAX_LENGTH)
-    edat: int | None = Field(None, ge=0, le=120)
-    genere: str | None = Field(None, max_length=20)
-    origen: str | None = Field(None, max_length=100)
-    pais: str | None = Field(None, max_length=50)
-    ciutat: str | None = Field(None, max_length=80)
-    ambit: str | None = Field(None, max_length=50)
-    estudis: str | None = Field(None, max_length=50)
+    code: str = Field(..., max_length=PARTICIPANT_CODE_MAX_LENGTH)
+    age: int | None = Field(None, ge=0, le=120)
+    gender: str | None = Field(None, max_length=20)
+    origin: str | None = Field(None, max_length=100)
+    country: str | None = Field(None, max_length=50)
+    city: str | None = Field(None, max_length=80)
+    area: str | None = Field(None, max_length=50)
+    education: str | None = Field(None, max_length=50)
     exp_vr: str | None = Field(None, max_length=20)
-    exp_vr_hores: int | None = Field(None, ge=0)
-    ma_dominant: str | None = Field(None, max_length=20)
-    correccio_visual: str | None = Field(None, max_length=30)
-    mareig_vr: str | None = Field(None, max_length=30)
+    vr_hours: int | None = Field(None, ge=0)
+    dominant_hand: str | None = Field(None, max_length=20)
+    visual_correction: str | None = Field(None, max_length=30)
+    vr_sickness: str | None = Field(None, max_length=30)
 
-    @field_validator("codi", mode="before")
+    @field_validator("code", mode="before")
     @classmethod
-    def validate_codi(cls, value: object) -> object:
+    def validate_code(cls, value: object) -> object:
         if isinstance(value, str) and not value.strip():
-            raise ValueError("codi cannot be empty")
+            raise ValueError("code cannot be empty")
         return value
 
-    @field_validator("genere", mode="before")
+    @field_validator("gender", mode="before")
     @classmethod
-    def validate_genere(cls, value: object) -> object:
-        return _validate_choice(value, GENERE_VALUES | PENDING_PROFILE_VALUES, "genere")
+    def validate_gender(cls, value: object) -> object:
+        return _validate_choice(value, GENERE_VALUES | PENDING_PROFILE_VALUES, "gender")
 
-    @field_validator("pais", mode="before")
+    @field_validator("country", mode="before")
     @classmethod
-    def validate_pais(cls, value: object) -> object:
-        return _validate_choice(value, PAIS_VALUES, "pais")
+    def validate_country(cls, value: object) -> object:
+        return _validate_choice(value, PAIS_VALUES, "country")
 
-    @field_validator("ciutat", mode="before")
+    @field_validator("city", mode="before")
     @classmethod
-    def validate_ciutat(cls, value: object) -> object:
-        return _validate_choice(value, CIUTAT_VALUES, "ciutat")
+    def validate_city(cls, value: object) -> object:
+        return _validate_choice(value, CIUTAT_VALUES, "city")
 
-    @field_validator("ambit", mode="before")
+    @field_validator("area", mode="before")
     @classmethod
-    def validate_ambit(cls, value: object) -> object:
-        return _validate_choice(value, AMBIT_VALUES, "ambit")
+    def validate_area(cls, value: object) -> object:
+        return _validate_choice(value, AMBIT_VALUES, "area")
 
-    @field_validator("estudis", mode="before")
+    @field_validator("education", mode="before")
     @classmethod
-    def validate_estudis(cls, value: object) -> object:
-        return _validate_choice(value, ESTUDIS_VALUES, "estudis")
+    def validate_education(cls, value: object) -> object:
+        return _validate_choice(value, ESTUDIS_VALUES, "education")
 
     @field_validator("exp_vr", mode="before")
     @classmethod
     def validate_exp_vr(cls, value: object) -> object:
         return _validate_choice(value, EXP_VR_VALUES | PENDING_PROFILE_VALUES, "exp_vr")
 
-    @field_validator("ma_dominant", mode="before")
+    @field_validator("dominant_hand", mode="before")
     @classmethod
-    def validate_ma_dominant(cls, value: object) -> object:
-        return _validate_choice(value, MA_DOMINANT_VALUES, "ma_dominant")
+    def validate_dominant_hand(cls, value: object) -> object:
+        return _validate_choice(value, MA_DOMINANT_VALUES, "dominant_hand")
 
-    @field_validator("correccio_visual", mode="before")
+    @field_validator("visual_correction", mode="before")
     @classmethod
-    def validate_correccio_visual(cls, value: object) -> object:
-        return _validate_choice(value, CORRECCIO_VISUAL_VALUES, "correccio_visual")
+    def validate_visual_correction(cls, value: object) -> object:
+        return _validate_choice(value, CORRECCIO_VISUAL_VALUES, "visual_correction")
 
-    @field_validator("mareig_vr", mode="before")
+    @field_validator("vr_sickness", mode="before")
     @classmethod
-    def validate_mareig_vr(cls, value: object) -> object:
-        return _validate_choice(value, MAREIG_VR_VALUES, "mareig_vr")
+    def validate_vr_sickness(cls, value: object) -> object:
+        return _validate_choice(value, MAREIG_VR_VALUES, "vr_sickness")
 
 
 class ParticipantUpdate(BaseModel):
-    codi: str | None = Field(None, max_length=PARTICIPANT_CODE_MAX_LENGTH)
-    edat: int | None = Field(None, ge=0, le=120)
-    genere: str | None = Field(None, max_length=20)
-    origen: str | None = Field(None, max_length=100)
-    pais: str | None = Field(None, max_length=50)
-    ciutat: str | None = Field(None, max_length=80)
-    ambit: str | None = Field(None, max_length=50)
-    estudis: str | None = Field(None, max_length=50)
+    code: str | None = Field(None, max_length=PARTICIPANT_CODE_MAX_LENGTH)
+    age: int | None = Field(None, ge=0, le=120)
+    gender: str | None = Field(None, max_length=20)
+    origin: str | None = Field(None, max_length=100)
+    country: str | None = Field(None, max_length=50)
+    city: str | None = Field(None, max_length=80)
+    area: str | None = Field(None, max_length=50)
+    education: str | None = Field(None, max_length=50)
     exp_vr: str | None = Field(None, max_length=20)
-    exp_vr_hores: int | None = Field(None, ge=0)
-    ma_dominant: str | None = Field(None, max_length=20)
-    correccio_visual: str | None = Field(None, max_length=30)
-    mareig_vr: str | None = Field(None, max_length=30)
+    vr_hours: int | None = Field(None, ge=0)
+    dominant_hand: str | None = Field(None, max_length=20)
+    visual_correction: str | None = Field(None, max_length=30)
+    vr_sickness: str | None = Field(None, max_length=30)
 
-    @field_validator("codi", mode="before")
+    @field_validator("code", mode="before")
     @classmethod
-    def validate_codi(cls, value: object) -> object:
+    def validate_code(cls, value: object) -> object:
         if isinstance(value, str) and not value.strip():
-            raise ValueError("codi cannot be empty")
+            raise ValueError("code cannot be empty")
         return value
 
-    @field_validator("genere", mode="before")
+    @field_validator("gender", mode="before")
     @classmethod
-    def validate_genere(cls, value: object) -> object:
-        return _validate_choice(value, GENERE_VALUES | PENDING_PROFILE_VALUES, "genere")
+    def validate_gender(cls, value: object) -> object:
+        return _validate_choice(value, GENERE_VALUES | PENDING_PROFILE_VALUES, "gender")
 
-    @field_validator("pais", mode="before")
+    @field_validator("country", mode="before")
     @classmethod
-    def validate_pais(cls, value: object) -> object:
-        return _validate_choice(value, PAIS_VALUES, "pais")
+    def validate_country(cls, value: object) -> object:
+        return _validate_choice(value, PAIS_VALUES, "country")
 
-    @field_validator("ciutat", mode="before")
+    @field_validator("city", mode="before")
     @classmethod
-    def validate_ciutat(cls, value: object) -> object:
-        return _validate_choice(value, CIUTAT_VALUES, "ciutat")
+    def validate_city(cls, value: object) -> object:
+        return _validate_choice(value, CIUTAT_VALUES, "city")
 
-    @field_validator("ambit", mode="before")
+    @field_validator("area", mode="before")
     @classmethod
-    def validate_ambit(cls, value: object) -> object:
-        return _validate_choice(value, AMBIT_VALUES, "ambit")
+    def validate_area(cls, value: object) -> object:
+        return _validate_choice(value, AMBIT_VALUES, "area")
 
-    @field_validator("estudis", mode="before")
+    @field_validator("education", mode="before")
     @classmethod
-    def validate_estudis(cls, value: object) -> object:
-        return _validate_choice(value, ESTUDIS_VALUES, "estudis")
+    def validate_education(cls, value: object) -> object:
+        return _validate_choice(value, ESTUDIS_VALUES, "education")
 
     @field_validator("exp_vr", mode="before")
     @classmethod
     def validate_exp_vr(cls, value: object) -> object:
         return _validate_choice(value, EXP_VR_VALUES | PENDING_PROFILE_VALUES, "exp_vr")
 
-    @field_validator("ma_dominant", mode="before")
+    @field_validator("dominant_hand", mode="before")
     @classmethod
-    def validate_ma_dominant(cls, value: object) -> object:
-        return _validate_choice(value, MA_DOMINANT_VALUES, "ma_dominant")
+    def validate_dominant_hand(cls, value: object) -> object:
+        return _validate_choice(value, MA_DOMINANT_VALUES, "dominant_hand")
 
-    @field_validator("correccio_visual", mode="before")
+    @field_validator("visual_correction", mode="before")
     @classmethod
-    def validate_correccio_visual(cls, value: object) -> object:
-        return _validate_choice(value, CORRECCIO_VISUAL_VALUES, "correccio_visual")
+    def validate_visual_correction(cls, value: object) -> object:
+        return _validate_choice(value, CORRECCIO_VISUAL_VALUES, "visual_correction")
 
-    @field_validator("mareig_vr", mode="before")
+    @field_validator("vr_sickness", mode="before")
     @classmethod
-    def validate_mareig_vr(cls, value: object) -> object:
-        return _validate_choice(value, MAREIG_VR_VALUES, "mareig_vr")
+    def validate_vr_sickness(cls, value: object) -> object:
+        return _validate_choice(value, MAREIG_VR_VALUES, "vr_sickness")
 
 
 class ParticipantWebCreate(BaseModel):
@@ -220,20 +220,20 @@ class ParticipantOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID
-    codi: str
-    edat: int | None
-    genere: str | None
-    origen: str | None
-    pais: str | None
-    ciutat: str | None
-    ambit: str | None
-    estudis: str | None
+    code: str
+    age: int | None
+    gender: str | None
+    origin: str | None
+    country: str | None
+    city: str | None
+    area: str | None
+    education: str | None
     exp_vr: str | None
-    exp_vr_hores: int | None
-    ma_dominant: str | None
-    correccio_visual: str | None
-    mareig_vr: str | None
-    creat_a: datetime
+    vr_hours: int | None
+    dominant_hand: str | None
+    visual_correction: str | None
+    vr_sickness: str | None
+    created_at: datetime
 
 
 class ParticipantListResponse(BaseModel):
@@ -246,7 +246,7 @@ class ParticipantListResponse(BaseModel):
 class ParticipantWebCreateOut(BaseModel):
     participant: ParticipantOut
     participant_id: uuid.UUID
-    codi: str
+    code: str
     header: str
     order: list[str]
     mapping: dict[str, str]

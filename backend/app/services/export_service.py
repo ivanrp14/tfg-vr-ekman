@@ -20,13 +20,13 @@ def _session_filter_sql(
     parts: list[str] = []
     bind: dict[str, Any] = {}
     if date_from is not None:
-        parts.append("s.inici_a >= :ex_df")
+        parts.append("s.started_at >= :ex_df")
         bind["ex_df"] = date_from
     if date_to is not None:
-        parts.append("s.inici_a <= :ex_dt")
+        parts.append("s.started_at <= :ex_dt")
         bind["ex_dt"] = date_to
     if scenario is not None:
-        parts.append("s.escenari = CAST(:ex_sc AS escenari_enum)")
+        parts.append("s.scenario = CAST(:ex_sc AS scenario_enum)")
         bind["ex_sc"] = scenario
     if participant_id is not None:
         parts.append("s.participant_id = :ex_pid")
@@ -45,12 +45,12 @@ async def export_responses_csv(
     settings = get_settings()
     sf, bind = _session_filter_sql(date_from, date_to, scenario, participant_id)
     sql = f"""
-        SELECT r.id, r.session_id, s.participant_id, r.imatge_id, r.ordre,
-               r.emocio_resposta::text, r.encert, r.temps_reaccio_ms, r.creat_a
-        FROM respostes r
+        SELECT r.id, r.session_id, s.participant_id, r.image_id, r.trial_order,
+               r.response_emotion::text, r.is_correct, r.reaction_time_ms, r.created_at
+        FROM responses r
         JOIN sessions s ON s.id = r.session_id
         WHERE 1=1 {sf}
-        ORDER BY r.creat_a
+        ORDER BY r.created_at
         LIMIT :lim
         """
     bind = {**bind, "lim": settings.export_max_rows}
@@ -59,15 +59,15 @@ async def export_responses_csv(
     w = csv.writer(buf)
     w.writerow(
         [
-            "resposta_id",
+            "response_id",
             "session_id",
             "participant_id",
-            "imatge_id",
-            "ordre",
-            "emocio_resposta",
-            "encert",
-            "temps_reaccio_ms",
-            "creat_a",
+            "image_id",
+            "trial_order",
+            "response_emotion",
+            "is_correct",
+            "reaction_time_ms",
+            "created_at",
         ]
     )
     yield buf.getvalue().encode("utf-8")
@@ -79,12 +79,12 @@ async def export_responses_csv(
                 str(row["id"]),
                 str(row["session_id"]),
                 str(row["participant_id"]),
-                str(row["imatge_id"]),
-                row["ordre"],
-                row["emocio_resposta"],
-                row["encert"],
-                row["temps_reaccio_ms"],
-                row["creat_a"].isoformat() if row["creat_a"] else "",
+                str(row["image_id"]),
+                row["trial_order"],
+                row["response_emotion"],
+                row["is_correct"],
+                row["reaction_time_ms"],
+                row["created_at"].isoformat() if row["created_at"] else "",
             ]
         )
         yield buf.getvalue().encode("utf-8")
@@ -103,17 +103,17 @@ async def export_sessions_csv(
     settings = get_settings()
     sf, bind = _session_filter_sql(date_from, date_to, scenario, participant_id)
     sql = f"""
-        SELECT s.id, s.participant_id, s.escenari::text, s.estat, s.inici_a, s.fi_a, s.notes
+        SELECT s.id, s.participant_id, s.scenario::text, s.status, s.started_at, s.ended_at, s.notes
         FROM sessions s
         WHERE 1=1 {sf}
-        ORDER BY s.inici_a DESC
+        ORDER BY s.started_at DESC
         LIMIT :lim
         """
     bind = {**bind, "lim": settings.export_max_rows}
     r = await db.execute(text(sql), bind)
     buf = io.StringIO()
     w = csv.writer(buf)
-    w.writerow(["session_id", "participant_id", "escenari", "estat", "inici_a", "fi_a", "notes"])
+    w.writerow(["session_id", "participant_id", "scenario", "status", "started_at", "ended_at", "notes"])
     yield buf.getvalue().encode("utf-8")
     buf.seek(0)
     buf.truncate(0)
@@ -122,10 +122,10 @@ async def export_sessions_csv(
             [
                 str(row["id"]),
                 str(row["participant_id"]),
-                row["escenari"],
-                row["estat"],
-                row["inici_a"].isoformat() if row["inici_a"] else "",
-                row["fi_a"].isoformat() if row["fi_a"] else "",
+                row["scenario"],
+                row["status"],
+                row["started_at"].isoformat() if row["started_at"] else "",
+                row["ended_at"].isoformat() if row["ended_at"] else "",
                 (row["notes"] or "").replace("\n", " "),
             ]
         )
@@ -145,23 +145,23 @@ async def export_forms_csv(
     settings = get_settings()
     sf, bind = _session_filter_sql(date_from, date_to, scenario, participant_id)
     sql = f"""
-        SELECT q.id, q.session_id, q.creat_a, q.respostes_json::text AS json
+        SELECT q.id, q.session_id, q.created_at, q.answers_json::text AS json
         FROM form_responses q
         JOIN sessions s ON s.id = q.session_id
         WHERE 1=1 {sf}
-        ORDER BY q.creat_a
+        ORDER BY q.created_at
         LIMIT :lim
         """
     bind = {**bind, "lim": settings.export_max_rows}
     r = await db.execute(text(sql), bind)
     buf = io.StringIO()
     w = csv.writer(buf)
-    w.writerow(["form_response_id", "session_id", "creat_a", "responses_json"])
+    w.writerow(["form_response_id", "session_id", "created_at", "responses_json"])
     yield buf.getvalue().encode("utf-8")
     buf.seek(0)
     buf.truncate(0)
     for row in r.mappings().all():
-        w.writerow([str(row["id"]), str(row["session_id"]), row["creat_a"].isoformat(), row["json"]])
+        w.writerow([str(row["id"]), str(row["session_id"]), row["created_at"].isoformat(), row["json"]])
         yield buf.getvalue().encode("utf-8")
         buf.seek(0)
         buf.truncate(0)
@@ -178,24 +178,24 @@ async def export_face_tracking_csv(
     settings = get_settings()
     sf, bind = _session_filter_sql(date_from, date_to, scenario, participant_id)
     sql = f"""
-        SELECT r.id, r.session_id, r.imatge_id, r.ordre, r.face_tracking_json::text AS face_json
-        FROM respostes r
+        SELECT r.id, r.session_id, r.image_id, r.trial_order, r.face_tracking_json::text AS face_json
+        FROM responses r
         JOIN sessions s ON s.id = r.session_id
         WHERE r.face_tracking_json IS NOT NULL {sf}
-        ORDER BY r.creat_a
+        ORDER BY r.created_at
         LIMIT :lim
         """
     bind = {**bind, "lim": settings.export_max_rows}
     r = await db.execute(text(sql), bind)
     buf = io.StringIO()
     w = csv.writer(buf)
-    w.writerow(["resposta_id", "session_id", "imatge_id", "ordre", "face_tracking_json"])
+    w.writerow(["response_id", "session_id", "image_id", "trial_order", "face_tracking_json"])
     yield buf.getvalue().encode("utf-8")
     buf.seek(0)
     buf.truncate(0)
     for row in r.mappings().all():
         w.writerow(
-            [str(row["id"]), str(row["session_id"]), str(row["imatge_id"]), row["ordre"], row["face_json"]]
+            [str(row["id"]), str(row["session_id"]), str(row["image_id"]), row["trial_order"], row["face_json"]]
         )
         yield buf.getvalue().encode("utf-8")
         buf.seek(0)
@@ -206,7 +206,7 @@ async def export_full_json(db: AsyncSession) -> dict[str, Any]:
     settings = get_settings()
     lim = min(settings.export_max_rows, 5000)
     out: dict[str, Any] = {}
-    for table in ("participants", "sessions", "imatges", "form_responses", "respostes"):
+    for table in ("participants", "sessions", "images", "form_responses", "responses"):
         q = text(
             f"SELECT coalesce(json_agg(row_to_json(x)), '[]'::json) AS j "
             f"FROM (SELECT * FROM {table} ORDER BY 1 LIMIT :l) x"

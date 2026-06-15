@@ -19,7 +19,7 @@ class FormResponse(Base):
     session_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("sessions.id", ondelete="CASCADE"), nullable=False, index=True
     )
-    respostes_json: Mapped[dict] = mapped_column(JSONB, nullable=False)
-    creat_a: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    answers_json: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     session: Mapped["Session"] = relationship(back_populates="form_responses")

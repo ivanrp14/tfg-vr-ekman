@@ -14,20 +14,20 @@ export interface TokenPair {
 
 export interface ParticipantOut {
   id: string;
-  codi: string;
-  edat: number | null;
-  genere: string | null;
-  origen: string | null;
-  pais: string | null;
-  ciutat: string | null;
-  ambit: string | null;
-  estudis: string | null;
+  code: string;
+  age: number | null;
+  gender: string | null;
+  origin: string | null;
+  country: string | null;
+  city: string | null;
+  area: string | null;
+  education: string | null;
   exp_vr: string | null;
-  exp_vr_hores: number | null;
-  ma_dominant: string | null;
-  correccio_visual: string | null;
-  mareig_vr: string | null;
-  creat_a: string;
+  vr_hours: number | null;
+  dominant_hand: string | null;
+  visual_correction: string | null;
+  vr_sickness: string | null;
+  created_at: string;
 }
 
 export interface ParticipantListResponse {
@@ -44,7 +44,7 @@ export interface ParticipantWebCreatePayload {
 export interface ParticipantWebCreateResponse {
   participant: ParticipantOut;
   participant_id: string;
-  codi: string;
+  code: string;
   header: string;
   order: string[];
   mapping: Record<string, string>;
@@ -53,17 +53,17 @@ export interface ParticipantWebCreateResponse {
 export type ParticipantUpdatePayload = Partial<
   Pick<
     ParticipantOut,
-    | "codi"
-    | "edat"
-    | "genere"
-    | "pais"
-    | "ciutat"
-    | "ambit"
-    | "estudis"
+    | "code"
+    | "age"
+    | "gender"
+    | "country"
+    | "city"
+    | "area"
+    | "education"
     | "exp_vr"
-    | "ma_dominant"
-    | "correccio_visual"
-    | "mareig_vr"
+    | "dominant_hand"
+    | "visual_correction"
+    | "vr_sickness"
   >
 >;
 
@@ -72,10 +72,10 @@ export interface SessionOut {
   participant_id: string;
   scenario: string;
   status: string;
-  inici_a: string;
-  fi_a: string | null;
+  started_at: string;
+  ended_at: string | null;
   notes: string | null;
-  n_respostes: number;
+  n_responses: number;
 }
 
 export interface SessionListResponse {
@@ -90,20 +90,20 @@ export interface SessionDetailOut {
   participant_id: string;
   scenario: string;
   status: string;
-  inici_a: string;
-  fi_a: string | null;
+  started_at: string;
+  ended_at: string | null;
   notes: string | null;
-  ordre_imatges: string[];
+  image_order: string[];
 }
 
 export interface ImageOut {
   id: string;
-  codi: string;
-  emocio: string;
-  tipus: string;
-  identitat: string | null;
-  ruta_fitxer: string;
-  activa: boolean;
+  code: string;
+  emotion: string;
+  kind: string;
+  identity: string | null;
+  file_path: string;
+  active: boolean;
 }
 
 export interface ImageListResponse {
@@ -117,14 +117,14 @@ export interface ImageStatsOut {
   total: number;
   active: number;
   inactive: number;
-  by_emotion: { emocio?: string; count?: number; n?: number }[];
+  by_emotion: { emotion?: string; count?: number; n?: number }[];
 }
 
 export interface FormResponseOut {
   id: string;
   session_id: string;
   responses: Record<string, unknown>;
-  creat_a: string;
+  created_at: string;
   inherited_from_session_id?: string | null;
 }
 
@@ -148,14 +148,14 @@ export type FormFieldType =
 export interface FormOptionDefinition {
   label: string;
   value: string;
-  ordre: number;
+  order: number;
 }
 
 export interface FormFieldDefinition {
   field: string;
   label: string;
   type: FormFieldType;
-  ordre: number;
+  order: number;
   required: boolean;
   options: FormOptionDefinition[];
   config?: Record<string, unknown> | null;
@@ -319,7 +319,6 @@ export interface VsLiteratureOut {
 
 export interface ByScenarioItem {
   scenario?: string;
-  escenari?: string;
   sessions: number;
   trials: number;
   accuracy: number | null;
@@ -390,14 +389,12 @@ export interface ParticipantSegmentsOut {
 
 export interface FaceConcordanceRow {
   is_correct?: boolean;
-  encert?: boolean;
   mean_au_magnitude: number | null;
   n_values: number;
 }
 
 export interface FaceConcordanceOut {
   by_correctness: FaceConcordanceRow[];
-  by_encert?: FaceConcordanceRow[];
   meta: AnalyticsMeta;
 }
 
@@ -440,14 +437,10 @@ export interface FormAnalyticsOut {
 
 export interface FaceTrackingTrial {
   trial_order: number;
-  ordre?: number;
   image_id: string;
-  imatge_id?: string;
   is_correct: boolean;
-  encert?: boolean;
   face_tracking_json: Record<string, unknown> | null;
   reaction_time_ms: number | null;
-  temps_reaccio_ms?: number | null;
 }
 
 export interface FaceTrackingBySessionOut {
@@ -458,18 +451,18 @@ export interface FaceTrackingBySessionOut {
 export interface CrossScenarioTrial {
   session_id: string;
   scenario: string;
-  inici_a: string | null;
-  ordre: number | null;
-  encert: boolean;
-  emocio_resposta: string;
-  temps_reaccio_ms: number | null;
+  started_at: string | null;
+  trial_order: number | null;
+  is_correct: boolean;
+  response_emotion: string;
+  reaction_time_ms: number | null;
 }
 
 export interface CrossScenarioPair {
   participant_id: string;
-  participant_codi: string;
+  participant_code: string;
   image_id: string;
-  image_codi: string;
+  image_code: string;
   ground_truth: string;
   trials: CrossScenarioTrial[];
   same_response_emotion: boolean;

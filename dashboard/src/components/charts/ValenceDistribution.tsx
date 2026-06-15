@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+﻿import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Bar,
   BarChart,
@@ -29,7 +30,7 @@ function biasTone(bias: number): "positive" | "negative" | "muted" {
 }
 
 function formatBias(bias: number): string {
-  const sign = bias > 0 ? "+" : bias < 0 ? "−" : "±";
+  const sign = bias > 0 ? "+" : bias < 0 ? "-" : "+/-";
   return `${sign}${(Math.abs(bias) * 100).toFixed(1)} %`;
 }
 
@@ -40,6 +41,7 @@ function BiasTile({
   bucket: ValenceBucket;
   block: ValenceBlock;
 }) {
+  const { t } = useTranslation();
   const bias = block.bias[bucket];
   const responseShare = block.response[bucket].proportion;
   const groundTruthShare = block.ground_truth[bucket].proportion;
@@ -52,10 +54,10 @@ function BiasTile({
         : "text-ink";
   const description =
     tone === "positive"
-      ? "Es tria més sovint del que apareix als estímuls."
+      ? t("analytics.valence.chosenMore")
       : tone === "negative"
-        ? "Es tria menys sovint del que apareix als estímuls."
-        : "Resposta alineada amb la composició dels estímuls.";
+        ? t("analytics.valence.chosenLess")
+        : t("analytics.valence.aligned");
 
   return (
     <div className="rounded-xl border border-line bg-surface-subtle p-4">
@@ -74,7 +76,7 @@ function BiasTile({
       </p>
       <p className="mt-1 text-[11px] leading-4 text-ink-muted">{description}</p>
       <p className="mt-2 text-[11px] leading-4 text-ink-muted">
-        Resposta {formatPercent(responseShare, 1)} · Estímuls {formatPercent(groundTruthShare, 1)}
+        {t("analytics.valence.responseVsStimuli", { response: formatPercent(responseShare, 1), stimuli: formatPercent(groundTruthShare, 1) })}
       </p>
     </div>
   );
@@ -90,6 +92,7 @@ function buildChartData(block: ValenceBlock) {
 }
 
 export function ValenceDistributionChart({ data }: { data: ValenceDistributionOut }) {
+  const { t } = useTranslation();
   const [view, setView] = useState<ViewKey>("global");
 
   const scenarioOptions = useMemo<ValenceScenarioRow[]>(
@@ -105,8 +108,8 @@ export function ValenceDistributionChart({ data }: { data: ValenceDistributionOu
   if (!activeBlock || activeBlock.total_responses === 0) {
     return (
       <EmptyState
-        title="Sense respostes encara"
-        hint="Quan els participants enviïn respostes amb els filtres actuals, podràs veure aquí la distribució per valència."
+        title={t("analytics.valence.emptyTitle")}
+        hint={t("analytics.valence.emptyHint")}
       />
     );
   }
@@ -118,9 +121,7 @@ export function ValenceDistributionChart({ data }: { data: ValenceDistributionOu
     <div className="space-y-5">
       {hasScenarioBreakdown && (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-muted">
-            Vista
-          </span>
+          <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-muted">{t("analytics.valence.preview")}</span>
           <div className="flex flex-wrap gap-1 rounded-xl border border-line bg-surface-subtle p-1">
             <button
               className={`rounded-lg px-3 py-1 text-xs font-semibold transition ${
@@ -130,9 +131,7 @@ export function ValenceDistributionChart({ data }: { data: ValenceDistributionOu
               }`}
               onClick={() => setView("global")}
               type="button"
-            >
-              Global
-            </button>
+            >{t("analytics.valence.global")}</button>
             {scenarioOptions.map((row) => (
               <button
                 className={`rounded-lg px-3 py-1 text-xs font-semibold transition ${
@@ -166,13 +165,13 @@ export function ValenceDistributionChart({ data }: { data: ValenceDistributionOu
               contentStyle={tooltipContentStyle}
               formatter={(value: number, name: string) => [
                 `${value.toFixed(1)} %`,
-                name === "response" ? "Resposta del participant" : "Estímuls presentats",
+                name === "response" ? t("analytics.valence.participantResponse") : t("analytics.valence.presentedStimuli"),
               ]}
               labelStyle={tooltipLabelStyle}
             />
             <Legend
               formatter={(value: string) =>
-                value === "response" ? "Resposta del participant" : "Estímuls presentats"
+                value === "response" ? t("analytics.valence.participantResponse") : t("analytics.valence.presentedStimuli")
               }
               wrapperStyle={{ paddingTop: 8, color: chartTheme.tooltipText }}
             />
@@ -199,10 +198,9 @@ export function ValenceDistributionChart({ data }: { data: ValenceDistributionOu
       </div>
 
       <p className="text-xs leading-5 text-ink-muted">
-        Biaix = proporció de respostes − proporció dels estímuls presentats. Sorpresa i alegria
-        s'agrupen com a positives, neutral com a neutra, i tristesa/por/fàstic/ira com a
-        negatives. Total respostes a la vista: {activeBlock.total_responses}.
+        {t("analytics.valence.biasExplanation", { total: activeBlock.total_responses })}
       </p>
     </div>
   );
 }
+

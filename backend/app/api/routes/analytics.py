@@ -15,7 +15,7 @@ router = APIRouter(prefix="/analytics", tags=["analytics"])
 def analytics_filters_dep(
     date_from: datetime | None = Query(None),
     date_to: datetime | None = Query(None),
-    scenario: str | None = Query(None, description="museu, tensio, relaxat, ui or English aliases"),
+    scenario: str | None = Query(None, description="museum, tension, relaxed, or ui"),
     participant_id: UUID | None = Query(None),
 ) -> AnalyticsFilters | None:
     if not any([date_from, date_to, scenario, participant_id]):
@@ -33,11 +33,7 @@ Filters = Annotated[AnalyticsFilters | None, Depends(analytics_filters_dep)]
 
 
 @router.get("/overview")
-async def analytics_overview(
-    db: DbSession,
-    _user: DashboardUser,
-    f: Filters,
-):
+async def analytics_overview(db: DbSession, _user: DashboardUser, f: Filters):
     return await analytics_service.overview(db, f)
 
 
@@ -48,11 +44,10 @@ async def analytics_by_emotion(db: DbSession, _user: DashboardUser, f: Filters):
 
 @router.get(
     "/valence-distribution",
-    summary="Distribució per valència",
+    summary="Valence distribution",
     description=(
-        "Compara la proporció de respostes en cada cubell de valència "
-        "(positiva/neutra/negativa) amb la proporció real dels estímuls presentats. "
-        "Inclou el biaix (resposta − ground truth) i el desglossament per escenari."
+        "Compares the proportion of responses in each valence bucket "
+        "against the real valence of the presented stimuli."
     ),
 )
 async def analytics_valence_distribution(db: DbSession, _user: DashboardUser, f: Filters):
@@ -61,8 +56,8 @@ async def analytics_valence_distribution(db: DbSession, _user: DashboardUser, f:
 
 @router.get(
     "/confusion-matrix",
-    summary="Matriu de confusió",
-    description="Retorna una matriu 7x7 de confusió entre emoció real i emoció resposta, amb precisió per emoció.",
+    summary="Confusion matrix",
+    description="Returns a 7x7 matrix between ground-truth and response emotion.",
 )
 async def analytics_confusion(db: DbSession, _user: DashboardUser, f: Filters):
     return await analytics_service.confusion_matrix(db, f)
@@ -75,8 +70,8 @@ async def analytics_reaction_times(db: DbSession, _user: DashboardUser, f: Filte
 
 @router.get(
     "/hesitation",
-    summary="Anàlisi de vacil·lació",
-    description="Calcula la taxa de vacil·lació global i el detall per emoció segons el llindar RT > max(2000ms, p75).",
+    summary="Hesitation analysis",
+    description="Computes global and per-emotion hesitation using RT > max(2000ms, p75).",
 )
 async def analytics_hesitation(db: DbSession, _user: DashboardUser, f: Filters):
     return await analytics_service.hesitation(db, f)
@@ -84,8 +79,8 @@ async def analytics_hesitation(db: DbSession, _user: DashboardUser, f: Filters):
 
 @router.get(
     "/learning-curve",
-    summary="Evolució temporal dins de la sessió",
-    description="Agrupa les respostes per posició del trial i calcula precisió, temps de reacció i desviacions estàndard.",
+    summary="Within-session learning curve",
+    description="Groups responses by trial position and computes accuracy and reaction-time trends.",
 )
 async def analytics_learning_curve(db: DbSession, _user: DashboardUser, f: Filters):
     return await analytics_service.learning_curve(db, f)
@@ -93,8 +88,8 @@ async def analytics_learning_curve(db: DbSession, _user: DashboardUser, f: Filte
 
 @router.get(
     "/scenario-comparison",
-    summary="Comparativa estadística entre escenaris",
-    description="Compara precisió i temps de reacció per escenari i inclou ANOVA quan hi ha dades suficients.",
+    summary="Scenario comparison",
+    description="Compares accuracy and reaction time by scenario, including ANOVA when enough data is available.",
 )
 async def analytics_scenario_comparison(db: DbSession, _user: DashboardUser, f: Filters):
     return await analytics_service.scenario_comparison(db, f)
@@ -102,8 +97,8 @@ async def analytics_scenario_comparison(db: DbSession, _user: DashboardUser, f: 
 
 @router.get(
     "/participant-segments",
-    summary="Segmentació per perfil de participant",
-    description="Agrupa el rendiment per experiència prèvia en VR i per franja d'edat.",
+    summary="Participant profile segments",
+    description="Groups performance by prior VR experience and age band.",
 )
 async def analytics_participant_segments(db: DbSession, _user: DashboardUser, f: Filters):
     return await analytics_service.participant_segments(db, f)
@@ -126,27 +121,17 @@ async def analytics_face_conc(db: DbSession, _user: DashboardUser, f: Filters):
 
 @router.get(
     "/cross-scenario-repeats",
-    summary="Repeticions d'imatges entre escenaris",
-    description=(
-        "Detecta imatges que un mateix participant ha vist en més d'un escenari i "
-        "compara si la resposta i l'encert es mantenen entre entorns. Permet veure "
-        "si el context VR canvia la interpretació d'un mateix estímul."
-    ),
+    summary="Repeated images across scenarios",
+    description="Detects images seen by the same participant in more than one scenario.",
 )
-async def analytics_cross_scenario_repeats(
-    db: DbSession, _user: DashboardUser, f: Filters
-):
+async def analytics_cross_scenario_repeats(db: DbSession, _user: DashboardUser, f: Filters):
     return await analytics_service.cross_scenario_repeats(db, f)
 
 
 @router.get(
     "/within-scenario-repeats",
-    summary="Fiabilitat test-retest dins d'un escenari",
-    description=(
-        "Per cada imatge presentada dues vegades en el mateix escenari, compara la resposta "
-        "de la primera presentació amb la repetició: tasa de consistència, encert i temps de "
-        "reacció medià, agregats per escenari i per emoció real."
-    ),
+    summary="Within-scenario test-retest reliability",
+    description="Compares first and repeated presentations of the same image within one scenario.",
 )
 async def analytics_within_scenario_repeats(db: DbSession, _user: DashboardUser, f: Filters):
     return await analytics_service.within_scenario_repeats(db, f)
@@ -163,9 +148,5 @@ async def analytics_form_responses(
 
 
 @router.get("/face-tracking/by-session/{session_id}")
-async def analytics_face_session(
-    db: DbSession,
-    _user: DashboardUser,
-    session_id: UUID,
-):
+async def analytics_face_session(db: DbSession, _user: DashboardUser, session_id: UUID):
     return await analytics_service.face_tracking_by_session(db, session_id)

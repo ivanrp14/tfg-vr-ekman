@@ -1,4 +1,4 @@
-"""Filtres opcionals compartits per analítiques (via JOIN a `sessions`)."""
+"""Shared optional analytics filters via joins to `sessions`."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from datetime import datetime
 class AnalyticsFilters:
     date_from: datetime | None = None
     date_to: datetime | None = None
-    scenario: str | None = None  # DB enum values: museu | tensio | relaxat | ui
+    scenario: str | None = None
     participant_id: uuid.UUID | None = None
 
     def active(self) -> bool:
@@ -27,13 +27,13 @@ def session_where_sql(alias: str, f: AnalyticsFilters | None) -> tuple[str, dict
     parts: list[str] = []
     bind: dict = {}
     if f.date_from is not None:
-        parts.append(f"{alias}.inici_a >= :af_date_from")
+        parts.append(f"{alias}.started_at >= :af_date_from")
         bind["af_date_from"] = f.date_from
     if f.date_to is not None:
-        parts.append(f"{alias}.inici_a <= :af_date_to")
+        parts.append(f"{alias}.started_at <= :af_date_to")
         bind["af_date_to"] = f.date_to
     if f.scenario is not None:
-        parts.append(f"{alias}.escenari = CAST(:af_scenario AS escenari_enum)")
+        parts.append(f"{alias}.scenario = CAST(:af_scenario AS scenario_enum)")
         bind["af_scenario"] = f.scenario
     if f.participant_id is not None:
         parts.append(f"{alias}.participant_id = :af_participant_id")
@@ -41,13 +41,13 @@ def session_where_sql(alias: str, f: AnalyticsFilters | None) -> tuple[str, dict
     return " AND " + " AND ".join(parts), bind
 
 
-def respostes_from_filtered_sessions(f: AnalyticsFilters | None) -> tuple[str, dict]:
-    """FROM/JOIN clause per agregar només respostes de sessions filtrades."""
+def responses_from_filtered_sessions(f: AnalyticsFilters | None) -> tuple[str, dict]:
+    """FROM/JOIN clause to aggregate only responses from filtered sessions."""
     if not f or not f.active():
-        return "FROM respostes r", {}
+        return "FROM responses r", {}
     sw, bind = session_where_sql("s", f)
     return (
-        "FROM respostes r JOIN sessions s ON s.id = r.session_id WHERE 1=1" + sw,
+        "FROM responses r JOIN sessions s ON s.id = r.session_id WHERE 1=1" + sw,
         bind,
     )
 

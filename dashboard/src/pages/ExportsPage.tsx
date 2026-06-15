@@ -1,4 +1,5 @@
-import { useState } from "react";
+﻿import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { ApiError, exportApi } from "../api/client";
 import { FilterBar } from "../components/filters/FilterBar";
 import { Button } from "../components/ui/Button";
@@ -16,15 +17,16 @@ type ExportOption = {
 };
 
 export default function ExportsPage() {
+  const { t } = useTranslation();
   const { filters, analyticsQuery } = useResearchFilters();
   const [error, setError] = useState<ApiError | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
   const filterLabels = [
-    filters.dateFrom ? `Des de ${filters.dateFrom}` : null,
-    filters.dateTo ? `Fins a ${filters.dateTo}` : null,
+    filters.dateFrom ? t("overview.filters.from", { date: filters.dateFrom }) : null,
+    filters.dateTo ? t("overview.filters.until", { date: filters.dateTo }) : null,
     filters.scenario ? formatScenarioLabel(filters.scenario) : null,
-    filters.participantId ? `Participant ${filters.participantId}` : null,
+    filters.participantId ? t("overview.filters.participant", { participant: filters.participantId }) : null,
   ].filter(Boolean) as string[];
 
   async function run(label: string, fn: () => Promise<void>) {
@@ -48,25 +50,25 @@ export default function ExportsPage() {
     {
       id: "responses",
       label: "responses.csv",
-      description: "Totes les respostes individuals segons la selecció actual.",
+      description: t("exports.files.responses"),
       run: () => exportApi.responsesCsv(analyticsQuery),
     },
     {
       id: "sessions",
       label: "sessions.csv",
-      description: "Sessions amb estat, dates i metadades del flux VR.",
+      description: t("exports.files.sessions"),
       run: () => exportApi.sessionsCsv(analyticsQuery),
     },
     {
       id: "forms",
       label: "forms.csv",
-      description: "Respostes de formularis associades a les sessions filtrades.",
+      description: t("exports.files.forms"),
       run: () => exportApi.formsCsv(analyticsQuery),
     },
     {
       id: "face",
       label: "face-tracking.csv",
-      description: "Dades exportables del face tracking per a una anàlisi posterior.",
+      description: t("exports.files.face"),
       run: () => exportApi.faceTrackingCsv(analyticsQuery),
     },
   ];
@@ -74,9 +76,9 @@ export default function ExportsPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Descàrregues"
-        title="Exportacions"
-        description="Prepara fitxers llestos per a anàlisi externa. Els CSV usen els mateixos filtres que veus aplicats a la resta del panell."
+        eyebrow={t("exports.page.eyebrow")}
+        title={t("exports.page.title")}
+        description={t("exports.page.description")}
       />
 
       <div className="mt-4">
@@ -85,34 +87,28 @@ export default function ExportsPage() {
 
       <div className="mt-6">
         <Card
-          subtitle="Tria una sortida ràpida per a l'anàlisi diària o el dataset complet si vols treballar fora del panell."
-          title="Centre de descàrregues"
+          subtitle={t("exports.center.subtitle")}
+          title={t("exports.center.title")}
         >
           <div className="grid gap-3 md:grid-cols-3">
             <div className="rounded-2xl border border-line bg-surface-subtle p-4">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-ink-muted">
-                CSV filtrats
-              </p>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-ink-muted">{t("exports.center.filteredCsvs")}</p>
               <p className="mt-3 text-sm leading-6 text-ink-soft">
-                Ideals per revisar una cohort concreta sense arrossegar soroll extra.
+                {t("exports.center.filteredCsvsHint")}
               </p>
             </div>
             <div className="rounded-2xl border border-line bg-surface-subtle p-4">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-ink-muted">
-                Filtres actius
-              </p>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-ink-muted">{t("overview.filters.active")}</p>
               <p className="mt-3 text-sm leading-6 text-ink-soft">
                 {filterLabels.length > 0
-                  ? `${filterLabels.length} aplicats sobre sessions, analítiques i exportacions.`
-                  : "No hi ha filtres aplicats ara mateix."}
+                  ? t("exports.center.filtersApplied", { count: filterLabels.length })
+                  : t("exports.center.noFilters")}
               </p>
             </div>
             <div className="rounded-2xl border border-amber-200 bg-amber-900/70 p-4">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-amber-100/90">
-                Exportació completa
-              </p>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-amber-100/90">{t("exports.full.badge")}</p>
               <p className="mt-3 text-sm leading-6 text-amber-100">
-                Millor per a lliuraments finals, còpies de seguretat o anàlisis globals.
+                {t("exports.full.badgeHint")}
               </p>
             </div>
           </div>
@@ -125,8 +121,8 @@ export default function ExportsPage() {
 
       <div className="mt-6 grid gap-4 xl:grid-cols-[minmax(0,1.25fr),360px]">
         <Card
-          subtitle="Aquests fitxers respecten exactament la selecció actual del panell."
-          title="Exportacions filtrades"
+          subtitle={t("exports.filtered.subtitle")}
+          title={t("exports.filtered.title")}
         >
           <div className="mb-4 flex flex-wrap gap-2">
             {filterLabels.length > 0 ? (
@@ -140,7 +136,7 @@ export default function ExportsPage() {
               ))
             ) : (
               <span className="inline-flex items-center rounded-full border border-dashed border-line-strong bg-surface-subtle px-3 py-1 text-xs text-ink-muted">
-                Sense filtres actius
+                {t("exports.center.noActiveFilters")}
               </span>
             )}
           </div>
@@ -164,7 +160,7 @@ export default function ExportsPage() {
                   type="button"
                   variant="secondary"
                 >
-                  {busy === item.id ? "Preparant..." : "Descarregar"}
+                  {busy === item.id ? t("exports.preparing") : t("exports.download")}
                 </Button>
               </div>
             ))}
@@ -172,13 +168,12 @@ export default function ExportsPage() {
         </Card>
 
         <Card
-          subtitle="Aquest endpoint ignora filtres i retorna el dataset complet."
-          title="Conjunt de dades complet"
+          subtitle={t("exports.full.subtitle")}
+          title={t("exports.full.title")}
         >
           <div className="rounded-2xl border border-amber-200 bg-amber-900/70 p-4">
             <p className="text-sm leading-6 text-amber-100">
-              Pot trigar més i generar un fitxer pesat. Fes-lo servir quan necessitis el conjunt
-              complet per a l'anàlisi fora del panell.
+              {t("exports.full.warning")}
             </p>
           </div>
 
@@ -189,15 +184,16 @@ export default function ExportsPage() {
             type="button"
             variant="primary"
           >
-            {busy === "full" ? "Preparant..." : "Descarregar export-full.json"}
+            {busy === "full" ? t("exports.preparing") : t("exports.full.download")}
           </Button>
 
           <p className="mt-4 text-sm leading-6 text-ink-muted">
-            Si només necessites revisar una cohort concreta, és millor fer servir primer els CSV
-            filtrats per treballar amb menys soroll.
+            {t("exports.full.hint")}
           </p>
         </Card>
       </div>
     </div>
   );
 }
+
+

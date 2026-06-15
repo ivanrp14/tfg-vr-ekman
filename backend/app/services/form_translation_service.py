@@ -315,7 +315,7 @@ def _payload_from_translation(
                 field=source_field.field,
                 label=_clean_text(translated_field.label, source_field.label, 500),
                 type=source_field.type,
-                ordre=source_field.ordre,
+                order=source_field.order,
                 required=source_field.required,
                 options=[
                     FormOptionIn(
@@ -325,7 +325,7 @@ def _payload_from_translation(
                             100,
                         ),
                         value=option.value,
-                        ordre=option.ordre,
+                        order=option.order,
                     )
                     for option in source_field.options
                 ],

@@ -1,4 +1,4 @@
-import {
+﻿import {
   Area,
   CartesianGrid,
   Legend,
@@ -9,6 +9,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { useTranslation } from "react-i18next";
 import type { LearningCurvePoint } from "../../types/api";
 import { formatMs, formatPercent } from "../../utils/format";
 import {
@@ -23,11 +24,12 @@ function average(values: number[]): number {
 }
 
 export function LearningCurve({ points }: { points: LearningCurvePoint[] }) {
+  const { t } = useTranslation();
   const maxSessions = Math.max(...points.map((point) => point.n_sessions), 0);
   if (points.length === 0 || maxSessions < 5) {
     return (
       <p className="rounded-lg border border-slate-800 bg-slate-950/40 px-4 py-5 text-sm text-slate-400">
-        Dades insuficients per aquesta mètrica.
+        {t("analytics.common.notEnoughData")}
       </p>
     );
   }
@@ -51,8 +53,7 @@ export function LearningCurve({ points }: { points: LearningCurvePoint[] }) {
   return (
     <div className="space-y-4">
       <div className="rounded-lg border border-slate-800 bg-slate-950/35 px-4 py-3 text-sm text-slate-300">
-        {delta >= 0 ? "Millora" : "Baixada"} de {formatPercent(Math.abs(delta))} entre la primera i
-        la segona meitat de la sessió.
+        {t(delta >= 0 ? "analytics.learning.improvement" : "analytics.learning.drop", { value: formatPercent(Math.abs(delta)) })}
       </div>
 
       <div className="h-80 w-full">
@@ -77,18 +78,18 @@ export function LearningCurve({ points }: { points: LearningCurvePoint[] }) {
               labelStyle={tooltipLabelStyle}
               formatter={(value: number, name: string, props) => {
                 const n = (props.payload as { n: number }).n;
-                if (name === "accuracy") return [`${value} %`, `Precisió (n=${n})`];
-                if (name === "rt") return [formatMs(value), `Temps (n=${n})`];
+                if (name === "accuracy") return [`${value} %`, t("analytics.chart.accuracyWithN", { n })];
+                if (name === "rt") return [formatMs(value), t("analytics.chart.timeWithN", { n })];
                 return [value, name];
               }}
-              labelFormatter={(label) => `Prova ${label}`}
+              labelFormatter={(label) => t("analytics.chart.trial", { trial: label })}
             />
             <Legend wrapperStyle={{ paddingTop: 8, color: chartTheme.tooltipText }} />
             <Area
               dataKey="accuracyUpper"
               fill={chartTheme.positive}
               fillOpacity={0.12}
-              name="±1 desviació precisió"
+              name={t("analytics.learning.accuracyDeviation")}
               stroke="none"
               yAxisId="accuracy"
             />
@@ -96,7 +97,7 @@ export function LearningCurve({ points }: { points: LearningCurvePoint[] }) {
               dataKey="rtUpper"
               fill={chartTheme.warning}
               fillOpacity={0.1}
-              name="±1 desviació RT"
+              name={t("analytics.learning.rtDeviation")}
               stroke="none"
               yAxisId="rt"
             />
@@ -104,7 +105,7 @@ export function LearningCurve({ points }: { points: LearningCurvePoint[] }) {
               activeDot={{ r: 5 }}
               dataKey="accuracy"
               dot={{ r: 3 }}
-              name="Precisió (%)"
+              name={t("analytics.chart.accuracyPercent")}
               stroke={chartTheme.positive}
               strokeWidth={2}
               type="monotone"
@@ -113,7 +114,7 @@ export function LearningCurve({ points }: { points: LearningCurvePoint[] }) {
             <Line
               dataKey="rt"
               dot={{ r: 3 }}
-              name="Temps de reacció"
+              name={t("analytics.chart.reactionTime")}
               stroke={chartTheme.warning}
               strokeDasharray="6 4"
               strokeWidth={2}
@@ -126,3 +127,4 @@ export function LearningCurve({ points }: { points: LearningCurvePoint[] }) {
     </div>
   );
 }
+

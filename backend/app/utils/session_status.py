@@ -1,14 +1,14 @@
 from app.core.exceptions import AppError
 
 _API_TO_DB = {
-    "completed": "completada",
-    "completada": "completada",
+    "completed": "completed",
+    "completed": "completed",
     "error": "error",
-    "interrupted": "interrompuda",
-    "interrompuda": "interrompuda",
+    "interrupted": "interrupted",
+    "interrupted": "interrupted",
 }
 
-_DB_TO_API = {"activa": "active", "completada": "completed", "error": "error", "interrompuda": "interrupted"}
+_DB_TO_API = {"active": "active", "completed": "completed", "error": "error", "interrupted": "interrupted"}
 
 
 def parse_status_patch(value: str) -> str:
