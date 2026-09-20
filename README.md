@@ -6,6 +6,7 @@ Monorepo para un **Trabajo Final de Grado (TFG)** en la línea de investigación
 
 ## Tabla de contenidos
 
+0. [**Manual de usuario del dashboard →**](docs/manual-usuario-dashboard.md)  
 1. [Descripción del proyecto](#descripción-del-proyecto)  
 2. [Arquitectura](#arquitectura)  
 3. [Decisiones técnicas](#decisiones-técnicas)  

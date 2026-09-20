@@ -211,7 +211,7 @@ export default function AnalyticsPage() {
             {withinRepeats.loading && <LoadingBlock />}
             <ErrorAlert error={withinRepeats.error} onRetry={withinRepeats.refetch} />
             {withinRepeats.data != null && !withinRepeats.loading && (
-              <WithinScenarioRepeats data={withinRepeats.data as Parameters<typeof WithinScenarioRepeats>[0]["data"]} />
+              <WithinScenarioRepeats data={withinRepeats.data} />
             )}
           </Card>
         </section>

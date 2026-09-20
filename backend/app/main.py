@@ -44,11 +44,12 @@ app.add_exception_handler(AppError, app_error_handler)
 app.add_exception_handler(HTTPException, http_exception_handler)
 app.add_exception_handler(RequestValidationError, validation_exception_handler)
 
-# CORS debe añadirse antes que el resto de middlewares para que todas las respuestas
-# (incl. errores 500) lleven Access-Control-Allow-Origin. Ver FastAPI tutorial CORS.
+# CORS must be added before all other middlewares so that every response
+# (including 500 errors) carries the Access-Control-Allow-Origin header.
+# See: https://fastapi.tiangolo.com/tutorial/cors/
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],#settings.cors_origin_list,
+    allow_origins=settings.cors_origin_list,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

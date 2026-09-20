@@ -1,4 +1,5 @@
 ﻿import { useTranslation } from "react-i18next";
+import i18n from "../../i18n";
 import {
   Bar,
   BarChart,
@@ -12,9 +13,18 @@ import type { ParticipantSegmentRow, ParticipantSegmentsOut } from "../../types/
 import { formatMs, formatPercent } from "../../utils/format";
 import { axisTick, chartTheme, tooltipContentStyle, tooltipLabelStyle } from "./chartTheme";
 
+/**
+ * Translates the stable group keys emitted by the analytics backend
+ * (`with_experience`, `without_experience`, `unknown`). Age bands such as
+ * "18-25" have no translation key and are shown as-is.
+ */
+function segmentLabel(group: string): string {
+  return i18n.t(`analytics.segments.group.${group}`, { defaultValue: group });
+}
+
 function segmentData(rows: ParticipantSegmentRow[]) {
   return rows.map((row) => ({
-    group: row.group,
+    group: segmentLabel(row.group),
     accuracy: Math.round(row.avg_accuracy * 1000) / 10,
     rt: row.avg_rt_ms == null ? 0 : Math.round(row.avg_rt_ms),
     n: row.n,
@@ -84,7 +94,7 @@ export function ParticipantSegments({ data }: { data: ParticipantSegmentsOut }) 
         <div className="mt-3 grid gap-2 text-sm">
           {data.by_vr_experience.map((row) => (
             <p className="flex justify-between gap-3 text-slate-400" key={row.group}>
-              <span>{row.group}</span>
+              <span>{segmentLabel(row.group)}</span>
               <span>{formatMs(row.avg_rt_ms)}</span>
             </p>
           ))}
@@ -100,7 +110,7 @@ export function ParticipantSegments({ data }: { data: ParticipantSegmentsOut }) 
         <div className="mt-3 grid gap-2 text-sm">
           {data.by_age_group.map((row) => (
             <p className="flex justify-between gap-3 text-slate-400" key={row.group}>
-              <span>{row.group}</span>
+              <span>{segmentLabel(row.group)}</span>
               <span>{formatMs(row.avg_rt_ms)}</span>
             </p>
           ))}

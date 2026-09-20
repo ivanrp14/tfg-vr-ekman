@@ -58,6 +58,6 @@ async def aggregate_form_responses(db: AsyncSession) -> dict:
     return {
         "total_form_responses": n,
         "meta": {
-            "note": "Estadistiques extensibles; afegir mes camps JSON al TFG segons disseny.",
+            "note": "Extensible statistics; add further JSON fields to this response as the study grows.",
         },
     }

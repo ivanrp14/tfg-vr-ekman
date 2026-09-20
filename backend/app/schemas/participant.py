@@ -6,11 +6,11 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 PARTICIPANT_CODE_MAX_LENGTH = 50
 
 PENDING_PROFILE_VALUES = frozenset({"na", "web_pending", "pending"})
-GENERE_VALUES = frozenset({"man", "woman", "non_binary", "other", "prefer_not_to_say"})
-PAIS_VALUES = frozenset(
+GENDER_VALUES = frozenset({"man", "woman", "non_binary", "other", "prefer_not_to_say"})
+COUNTRY_VALUES = frozenset(
     {"spain", "france", "italy", "germany", "portugal", "united_kingdom", "netherlands", "other"}
 )
-CIUTAT_VALUES = frozenset(
+CITY_VALUES = frozenset(
     {
         "barcelona",
         "lhospitalet",
@@ -26,7 +26,7 @@ CIUTAT_VALUES = frozenset(
         "other",
     }
 )
-AMBIT_VALUES = frozenset(
+AREA_VALUES = frozenset(
     {
         "bachelor_student",
         "master_student",
@@ -38,11 +38,11 @@ AMBIT_VALUES = frozenset(
         "other",
     }
 )
-ESTUDIS_VALUES = frozenset({"secondary", "fp", "degree", "master", "doctorate", "other"})
+EDUCATION_VALUES = frozenset({"secondary", "fp", "degree", "master", "doctorate", "other"})
 EXP_VR_VALUES = frozenset({"none", "some", "comfortable", "lots", "expert"})
-MA_DOMINANT_VALUES = frozenset({"right", "left", "ambidextrous"})
-CORRECCIO_VISUAL_VALUES = frozenset({"none", "glasses", "contact_lenses", "surgery", "other"})
-MAREIG_VR_VALUES = frozenset({"never", "sometimes", "often", "very_often"})
+DOMINANT_HAND_VALUES = frozenset({"right", "left", "ambidextrous"})
+VISUAL_CORRECTION_VALUES = frozenset({"none", "glasses", "contact_lenses", "surgery", "other"})
+VR_SICKNESS_VALUES = frozenset({"never", "sometimes", "often", "very_often"})
 
 
 def _clean_optional_choice(value: object) -> object:
@@ -86,27 +86,27 @@ class ParticipantCreate(BaseModel):
     @field_validator("gender", mode="before")
     @classmethod
     def validate_gender(cls, value: object) -> object:
-        return _validate_choice(value, GENERE_VALUES | PENDING_PROFILE_VALUES, "gender")
+        return _validate_choice(value, GENDER_VALUES | PENDING_PROFILE_VALUES, "gender")
 
     @field_validator("country", mode="before")
     @classmethod
     def validate_country(cls, value: object) -> object:
-        return _validate_choice(value, PAIS_VALUES, "country")
+        return _validate_choice(value, COUNTRY_VALUES, "country")
 
     @field_validator("city", mode="before")
     @classmethod
     def validate_city(cls, value: object) -> object:
-        return _validate_choice(value, CIUTAT_VALUES, "city")
+        return _validate_choice(value, CITY_VALUES, "city")
 
     @field_validator("area", mode="before")
     @classmethod
     def validate_area(cls, value: object) -> object:
-        return _validate_choice(value, AMBIT_VALUES, "area")
+        return _validate_choice(value, AREA_VALUES, "area")
 
     @field_validator("education", mode="before")
     @classmethod
     def validate_education(cls, value: object) -> object:
-        return _validate_choice(value, ESTUDIS_VALUES, "education")
+        return _validate_choice(value, EDUCATION_VALUES, "education")
 
     @field_validator("exp_vr", mode="before")
     @classmethod
@@ -116,17 +116,17 @@ class ParticipantCreate(BaseModel):
     @field_validator("dominant_hand", mode="before")
     @classmethod
     def validate_dominant_hand(cls, value: object) -> object:
-        return _validate_choice(value, MA_DOMINANT_VALUES, "dominant_hand")
+        return _validate_choice(value, DOMINANT_HAND_VALUES, "dominant_hand")
 
     @field_validator("visual_correction", mode="before")
     @classmethod
     def validate_visual_correction(cls, value: object) -> object:
-        return _validate_choice(value, CORRECCIO_VISUAL_VALUES, "visual_correction")
+        return _validate_choice(value, VISUAL_CORRECTION_VALUES, "visual_correction")
 
     @field_validator("vr_sickness", mode="before")
     @classmethod
     def validate_vr_sickness(cls, value: object) -> object:
-        return _validate_choice(value, MAREIG_VR_VALUES, "vr_sickness")
+        return _validate_choice(value, VR_SICKNESS_VALUES, "vr_sickness")
 
 
 class ParticipantUpdate(BaseModel):
@@ -154,27 +154,27 @@ class ParticipantUpdate(BaseModel):
     @field_validator("gender", mode="before")
     @classmethod
     def validate_gender(cls, value: object) -> object:
-        return _validate_choice(value, GENERE_VALUES | PENDING_PROFILE_VALUES, "gender")
+        return _validate_choice(value, GENDER_VALUES | PENDING_PROFILE_VALUES, "gender")
 
     @field_validator("country", mode="before")
     @classmethod
     def validate_country(cls, value: object) -> object:
-        return _validate_choice(value, PAIS_VALUES, "country")
+        return _validate_choice(value, COUNTRY_VALUES, "country")
 
     @field_validator("city", mode="before")
     @classmethod
     def validate_city(cls, value: object) -> object:
-        return _validate_choice(value, CIUTAT_VALUES, "city")
+        return _validate_choice(value, CITY_VALUES, "city")
 
     @field_validator("area", mode="before")
     @classmethod
     def validate_area(cls, value: object) -> object:
-        return _validate_choice(value, AMBIT_VALUES, "area")
+        return _validate_choice(value, AREA_VALUES, "area")
 
     @field_validator("education", mode="before")
     @classmethod
     def validate_education(cls, value: object) -> object:
-        return _validate_choice(value, ESTUDIS_VALUES, "education")
+        return _validate_choice(value, EDUCATION_VALUES, "education")
 
     @field_validator("exp_vr", mode="before")
     @classmethod
@@ -184,17 +184,17 @@ class ParticipantUpdate(BaseModel):
     @field_validator("dominant_hand", mode="before")
     @classmethod
     def validate_dominant_hand(cls, value: object) -> object:
-        return _validate_choice(value, MA_DOMINANT_VALUES, "dominant_hand")
+        return _validate_choice(value, DOMINANT_HAND_VALUES, "dominant_hand")
 
     @field_validator("visual_correction", mode="before")
     @classmethod
     def validate_visual_correction(cls, value: object) -> object:
-        return _validate_choice(value, CORRECCIO_VISUAL_VALUES, "visual_correction")
+        return _validate_choice(value, VISUAL_CORRECTION_VALUES, "visual_correction")
 
     @field_validator("vr_sickness", mode="before")
     @classmethod
     def validate_vr_sickness(cls, value: object) -> object:
-        return _validate_choice(value, MAREIG_VR_VALUES, "vr_sickness")
+        return _validate_choice(value, VR_SICKNESS_VALUES, "vr_sickness")
 
 
 class ParticipantWebCreate(BaseModel):

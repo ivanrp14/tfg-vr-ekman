@@ -31,6 +31,7 @@ import {
   formatPercent,
   formatScenarioLabel,
 } from "../utils/format";
+import { statusToTone } from "../utils/statusPill";
 
 function buildFilterLabels(
   filters: AnalyticsMetaFilter | null | undefined,
@@ -49,19 +50,6 @@ function buildFilterLabels(
       ? t("overview.filters.participant", { participant: filters.participant_id })
       : null,
   ].filter(Boolean) as string[];
-}
-
-function statusToTone(
-  status: string,
-): "success" | "warning" | "danger" | "info" {
-  const v = status.toLowerCase();
-  if (v.includes("complete") || v.includes("done") || v.includes("final"))
-    return "success";
-  if (v.includes("cancel") || v.includes("error") || v.includes("fail"))
-    return "danger";
-  if (v.includes("progress") || v.includes("active") || v.includes("running"))
-    return "info";
-  return "warning";
 }
 
 function ActivityRow({

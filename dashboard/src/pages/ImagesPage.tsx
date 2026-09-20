@@ -319,10 +319,8 @@ export default function ImagesPage() {
                 <div className="flex flex-wrap gap-2">
                   {stats.data.by_emotion.map((row, i) => (
                     <span className={tagClassName} key={i}>
-                      {formatEmotionLabel(
-                        ((row.emotion ?? (row as { emotion?: string }).emotion) as string) ?? "?",
-                      )}{" "}
-                      ({(row.count ?? row.n) as number})
+                      {formatEmotionLabel(row.emotion ?? "?")}{" "}
+                      ({row.count ?? row.n ?? 0})
                     </span>
                   ))}
                 </div>

@@ -516,7 +516,12 @@
       "byVrExperienceHint": "Accuracy and RT by previous VR use.",
       "vsNoExperience": "{{value}} vs no experience",
       "byAge": "By age band",
-      "byAgeHint": "Descriptive grouping by participant age."
+      "byAgeHint": "Descriptive grouping by participant age.",
+      "group": {
+        "with_experience": "With experience",
+        "without_experience": "No experience",
+        "unknown": "No value"
+      }
     },
     "valence": {
       "chosenMore": "Chosen more often than it appears in the stimuli.",
@@ -649,7 +654,12 @@
         },
         "literature": {
           "title": "VR vs literature",
-          "subtitle": "Indicative reference, not experimental equivalence"
+          "subtitle": "Indicative reference, not experimental equivalence",
+          "thisStudy": "This study (VR)",
+          "thisStudyHint": "Qualitative comparison with basic emotion recognition literature (photos / video, no VR).",
+          "referenceRange": "Ekman & Friesen (1971) — indicative range",
+          "studyMarker": "Study: {{value}}",
+          "defaultWarning": "Direct comparison with VR requires harmonized stimuli and protocol."
         },
         "formsLink": {
           "title": "Form analysis",

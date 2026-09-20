@@ -10,6 +10,8 @@ El punt de partida conceptual continua essent [contexto-maestro.md](./contexto-m
 
 Els documents inclosos en aquesta carpeta són els següents:
 
+- [manual-usuario-dashboard.md](./manual-usuario-dashboard.md): manual d'usuari complet del dashboard en anglès, amb captures de pantalla, guia pas a pas de cada pantalla, guia tècnica per a desenvolupadors i capítol Unity (contracte implementat, client C# pendent).
+
 - [01-arquitectura-del-sistema.md](./01-arquitectura-del-sistema.md): descriu l'arquitectura general del sistema, els seus components principals i el flux d'informació entre Unity, backend, base de dades i dashboard.
 - [02-api-i-flux-de-dades.md](./02-api-i-flux-de-dades.md): documenta l'API del backend, els principals endpoints i el flux operatiu complet d'una sessió experimental.
 - [03-dashboard-i-analitiques.md](./03-dashboard-i-analitiques.md): exposa la funció del dashboard i descriu de manera detallada les analítiques implementades.

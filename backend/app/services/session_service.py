@@ -127,12 +127,12 @@ async def create_session(db: AsyncSession, body: SessionCreate) -> SessionCreate
 
 
 async def patch_session_status(db: AsyncSession, session_id: UUID, body: SessionStatusPatch):
-    estat_db = parse_status_patch(body.status)
+    db_status = parse_status_patch(body.status)
     sess = await session_repository.get_by_id(db, session_id)
     if not sess:
         raise AppError("SESSION_NOT_FOUND", "Session not found", status_code=404)
 
-    sess.status = estat_db
+    sess.status = db_status
     if body.notes is not None:
         sess.notes = body.notes
     sess.ended_at = datetime.now(timezone.utc)

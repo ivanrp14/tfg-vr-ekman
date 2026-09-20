@@ -5,11 +5,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.exceptions import AppError
 from app.models.response import Response
 from app.repositories import response_repository, session_repository
-from app.schemas.session import ResultsBulkIn, ResultsSummaryOut, ResponseOut
+from app.schemas.session import BulkInsertOut, ResultsBulkIn, ResultsSummaryOut, ResponseOut
 from app.utils.emotions import validate_emotion
 
 
-async def bulk_insert_results(db: AsyncSession, session_id: UUID, body: ResultsBulkIn) -> dict:
+async def bulk_insert_results(db: AsyncSession, session_id: UUID, body: ResultsBulkIn) -> BulkInsertOut:
     sess = await session_repository.get_by_id(db, session_id)
     if not sess:
         raise AppError("SESSION_NOT_FOUND", "Session not found", status_code=404)
@@ -75,7 +75,7 @@ async def bulk_insert_results(db: AsyncSession, session_id: UUID, body: ResultsB
         )
 
     await db.flush()
-    return {"inserted": len(items)}
+    return BulkInsertOut(inserted=len(items))
 
 
 async def list_results(db: AsyncSession, session_id: UUID) -> list[ResponseOut]:

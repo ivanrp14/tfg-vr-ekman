@@ -113,11 +113,18 @@ export interface ImageListResponse {
   items: ImageOut[];
 }
 
+export interface ImageEmotionStat {
+  emotion?: string;
+  /** Total image count for this emotion (field name varies by endpoint version). */
+  count?: number;
+  n?: number;
+}
+
 export interface ImageStatsOut {
   total: number;
   active: number;
   inactive: number;
-  by_emotion: { emotion?: string; count?: number; n?: number }[];
+  by_emotion: ImageEmotionStat[];
 }
 
 export interface FormResponseOut {
@@ -446,6 +453,42 @@ export interface FaceTrackingTrial {
 export interface FaceTrackingBySessionOut {
   session_id: string;
   trials: FaceTrackingTrial[];
+}
+
+// Settings types
+
+export type ScenarioOrderMode = "random" | "balanced" | "fixed";
+
+export interface ScenarioOrderSettings {
+  scenario_order_mode: ScenarioOrderMode;
+  scenario_order_fixed_header: string | null;
+  valid_headers: string[];
+}
+
+export interface ScenarioSettingsItem {
+  scenario: string;
+  max_repeated_images: number;
+}
+
+// Within-scenario repeat analytics
+
+export interface WithinScenarioRepeatRow {
+  scenario?: string;
+  real_emotion?: string;
+  n_pairs: number;
+  consistency_rate: number;
+  accuracy_1st: number;
+  accuracy_2nd: number;
+  median_rt_1st_ms: number;
+  median_rt_2nd_ms: number;
+}
+
+export interface WithinScenarioRepeatsOut {
+  total_repeat_pairs: number;
+  overall_consistency_rate: number | null;
+  by_scenario: WithinScenarioRepeatRow[];
+  by_emotion: WithinScenarioRepeatRow[];
+  meta?: AnalyticsMeta;
 }
 
 export interface CrossScenarioTrial {

@@ -12,28 +12,13 @@ import { useTranslation } from "react-i18next";
 import { formatEmotionLabel } from "../../utils/emotions";
 import { formatPercent, formatScenarioLabel } from "../../utils/format";
 import { axisTick, chartTheme, tooltipContentStyle, tooltipLabelStyle } from "./chartTheme";
-
-type RepeatRow = {
-  scenario?: string;
-  real_emotion?: string;
-  n_pairs: number;
-  consistency_rate: number;
-  accuracy_1st: number;
-  accuracy_2nd: number;
-  median_rt_1st_ms: number;
-  median_rt_2nd_ms: number;
-};
+import type { WithinScenarioRepeatRow, WithinScenarioRepeatsOut } from "../../types/api";
 
 type Props = {
-  data: {
-    total_repeat_pairs: number;
-    overall_consistency_rate: number | null;
-    by_scenario: RepeatRow[];
-    by_emotion: RepeatRow[];
-  };
+  data: WithinScenarioRepeatsOut;
 };
 
-function RepeatTable({ rows, labelFn }: { rows: RepeatRow[]; labelFn: (r: RepeatRow) => string }) {
+function RepeatTable({ rows, labelFn }: { rows: WithinScenarioRepeatRow[]; labelFn: (r: WithinScenarioRepeatRow) => string }) {
   const { t } = useTranslation();
 
   if (!rows.length) return null;

@@ -70,5 +70,13 @@ async def stats(db: AsyncSession) -> dict:
         .group_by(Image.emotion)
         .order_by(Image.emotion)
     )
-    by_emotion = [{"emotion": str(row.emotion), "count": int(row.n)} for row in r.all()]
+    # row.emotion is an EmotionEnum; use .value so the API returns "joy" and not
+    # the Python repr "EmotionEnum.joy".
+    by_emotion = [
+        {
+            "emotion": row.emotion.value if hasattr(row.emotion, "value") else str(row.emotion),
+            "count": int(row.n),
+        }
+        for row in r.all()
+    ]
     return {"total": total, "active": active, "inactive": total - active, "by_emotion": by_emotion}

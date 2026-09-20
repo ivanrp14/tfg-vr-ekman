@@ -137,3 +137,9 @@ class ResultsSummaryOut(BaseModel):
     mean_reaction_time_ms: float
     n_correct: int
     n_incorrect: int
+
+
+class BulkInsertOut(BaseModel):
+    """Response returned after a successful bulk result upload."""
+
+    inserted: int

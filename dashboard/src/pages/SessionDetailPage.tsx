@@ -13,19 +13,7 @@ import { StatusPill } from "../components/ui/StatusPill";
 import { useAsyncResource } from "../hooks/useAsyncResource";
 import { formatDateTime, formatScenarioLabel } from "../utils/format";
 import { participantProfileRows } from "../utils/participantLabels";
-
-function statusToTone(
-  status: string,
-): "success" | "warning" | "danger" | "info" {
-  const v = status.toLowerCase();
-  if (v.includes("complete") || v.includes("done") || v.includes("final"))
-    return "success";
-  if (v.includes("cancel") || v.includes("error") || v.includes("fail"))
-    return "danger";
-  if (v.includes("progress") || v.includes("active") || v.includes("running"))
-    return "info";
-  return "warning";
-}
+import { statusToTone } from "../utils/statusPill";
 
 function MetaItem({
   label,

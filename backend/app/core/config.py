@@ -6,6 +6,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 def _default_assets_images_dir() -> str:
+    """Return the image assets directory, preferring the Docker path when it exists."""
     docker_assets = Path("/app/assets/images")
     if docker_assets.exists():
         return str(docker_assets)
@@ -28,13 +29,19 @@ class Settings(BaseSettings):
     @field_validator("dashboard_password_hash", mode="before")
     @classmethod
     def normalize_bcrypt_dollars(cls, v: object) -> str:
-        """Docker Compose escapes '
+        """Unescape bcrypt hashes written in Docker Compose .env files.
+
+        Docker Compose escapes ``$`` as ``$$`` in .env values.  This validator
+        strips that escaping so the stored value is a valid bcrypt hash string
+        that ``bcrypt.checkpw`` can verify.
+        """
         if v is None or v == "":
             return ""
         s = str(v).strip()
         if "$$" in s:
             s = s.replace("$$", "$")
         return s
+
     public_base_url: str = "http://localhost:8000"
     cors_origins: str = "http://localhost:3000"
     assets_images_dir: str = _default_assets_images_dir()
@@ -45,40 +52,16 @@ class Settings(BaseSettings):
 
     @property
     def cors_origin_list(self) -> list[str]:
+        """Parse ``CORS_ORIGINS`` (comma-separated) into a list of origin strings."""
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
 
     @property
     def sync_database_url(self) -> str:
+        """Synchronous database URL for Alembic (replaces asyncpg driver)."""
         return self.database_url.replace("+asyncpg", "")
 
 
 @lru_cache
 def get_settings() -> Settings:
-    return Settings()
- as '$' in .env; the rest must be a valid bcrypt hash."""
-        if v is None or v == "":
-            return ""
-        s = str(v).strip()
-        if "$$" in s:
-            s = s.replace("$$", "$")
-        return s
-    public_base_url: str = "http://localhost:8000"
-    cors_origins: str = "http://localhost:3000"
-    assets_images_dir: str = _default_assets_images_dir()
-    export_max_rows: int = 500_000
-    ollama_base_url: str = "http://localhost:11434"
-    ollama_model: str = "qwen2.5:1.5b"
-    ollama_timeout_seconds: float = 90.0
-
-    @property
-    def cors_origin_list(self) -> list[str]:
-        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
-
-    @property
-    def sync_database_url(self) -> str:
-        return self.database_url.replace("+asyncpg", "")
-
-
-@lru_cache
-def get_settings() -> Settings:
+    """Return the cached application settings instance."""
     return Settings()

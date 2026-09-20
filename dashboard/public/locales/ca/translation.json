@@ -516,7 +516,12 @@
       "byVrExperienceHint": "Precisió i TR segons ús previ de VR.",
       "vsNoExperience": "{{value}} respecte a sense experiència",
       "byAge": "Per franja d'edat",
-      "byAgeHint": "Agrupació descriptiva per edat del participant."
+      "byAgeHint": "Agrupació descriptiva per edat del participant.",
+      "group": {
+        "with_experience": "Amb experiència",
+        "without_experience": "Sense experiència",
+        "unknown": "Sense dada"
+      }
     },
     "valence": {
       "chosenMore": "Triada més sovint del que apareix als estímuls.",
@@ -649,7 +654,12 @@
         },
         "literature": {
           "title": "VR davant la literatura",
-          "subtitle": "Referència orientativa, no equivalència experimental"
+          "subtitle": "Referència orientativa, no equivalència experimental",
+          "thisStudy": "Aquest estudi (VR)",
+          "thisStudyHint": "Comparació qualitativa amb la literatura de reconeixement d'emocions bàsiques (fotos / vídeo, sense VR).",
+          "referenceRange": "Ekman & Friesen (1971) — rang orientatiu",
+          "studyMarker": "Estudi: {{value}}",
+          "defaultWarning": "La comparació directa amb VR requereix estímuls i protocol harmonitzats."
         },
         "formsLink": {
           "title": "Anàlisi de formularis",

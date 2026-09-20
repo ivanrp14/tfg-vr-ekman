@@ -29,12 +29,16 @@ import type {
   FormResponseOut,
   ReactionTimesOut,
   ScenarioComparisonOut,
+  ScenarioOrderMode,
+  ScenarioOrderSettings,
+  ScenarioSettingsItem,
   SessionOut,
   SessionDetailOut,
   SessionListResponse,
   TokenPair,
   ValenceDistributionOut,
   VsLiteratureOut,
+  WithinScenarioRepeatsOut,
 } from "../types/api";
 
 export function getApiBase(): string {
@@ -262,18 +266,9 @@ export const exportApi = {
   fullJson: () => downloadFullJson(),
 };
 
-export type ScenarioOrderMode = "random" | "balanced" | "fixed";
-
-export type ScenarioOrderSettings = {
-  scenario_order_mode: ScenarioOrderMode;
-  scenario_order_fixed_header: string | null;
-  valid_headers: string[];
-};
-
-export type ScenarioSettingsItem = {
-  scenario: string;
-  max_repeated_images: number;
-};
+// Re-export settings types so callers can import them from this module without
+// changing their imports (the canonical definitions live in types/api.ts).
+export type { ScenarioOrderMode, ScenarioOrderSettings, ScenarioSettingsItem };
 
 export const settingsApi = {
   getScenarioOrder: () => apiJson<ScenarioOrderSettings>("/settings/scenario-order"),
@@ -291,5 +286,5 @@ export const settingsApi = {
 };
 
 export const withinRepeatsApi = {
-  get: (q: string) => apiJson<unknown>(`/analytics/within-scenario-repeats${q}`),
+  get: (q: string) => apiJson<WithinScenarioRepeatsOut>(`/analytics/within-scenario-repeats${q}`),
 };

@@ -11,8 +11,8 @@ ALGORITHM = "HS256"
 
 def verify_password(plain: str, password_hash: str) -> bool:
     """
-    Comprova el hash bcrypt. Es fa servir el paquet `bcrypt` directament perquè
-    `passlib` + `bcrypt` >= 4.1 fallen (mòdul sense `__about__.__version__`).
+    Verify a bcrypt hash.  The ``bcrypt`` package is used directly because
+    ``passlib`` + ``bcrypt`` >= 4.1 fail (missing ``__about__.__version__``).
     """
     if not password_hash:
         return False

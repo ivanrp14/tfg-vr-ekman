@@ -25,6 +25,8 @@ VALENCE_MAP: dict[str, str] = {
     "anger": "negative",
 }
 VALENCE_BUCKETS: tuple[str, ...] = ("positive", "neutral", "negative")
+# Sentinel emitted by SQL when a form answer is empty; translated before display.
+NO_VALUE_SENTINEL = "__no_value__"
 FORM_LANGS: tuple[str, ...] = ("ca", "es", "en")
 BOOLEAN_VALUE_LABELS: dict[str, dict[str, str]] = {
     "ca": {"true": "Si", "false": "No"},
@@ -195,8 +197,8 @@ async def valence_distribution(
     db: AsyncSession, f: AnalyticsFilters | None = None
 ) -> dict[str, Any]:
     """
-    Distribució per valència de les responses del participant vs. els estímuls
-    presentats. Reporta proporció per cubell i biaix (response − ground truth).
+    Valence distribution of participant responses vs. presented stimuli.
+    Reports proportion per valence bucket and bias (response − ground truth).
     """
     sw, bind = session_where_sql("s", f) if f and f.active() else ("", {})
     sql = """
@@ -258,9 +260,9 @@ async def valence_distribution(
             "mapping": dict(VALENCE_MAP),
             "buckets": list(VALENCE_BUCKETS),
             "definition": (
-                "Proporció de responses per cubell de valència (positiva/neutra/negativa) "
-                "comparada amb la valència real dels estímuls presentats. "
-                "Biaix = proporció response − proporció ground truth."
+                "Proportion of responses per valence bucket (positive/neutral/negative) "
+                "compared with the actual valence of the presented stimuli. "
+                "Bias = response proportion − ground truth proportion."
             ),
         },
     }
@@ -363,14 +365,17 @@ async def vs_literature(db: AsyncSession, f: AnalyticsFilters | None = None) -> 
     return {
         "study_mean_accuracy": float(ov.get("mean_accuracy") or 0.0),
         "literature": LITERATURE_SNAPSHOT,
-        "meta": {**_meta_filters(f), "warning": "Comparació qualitativa; VR != fotos estàndard."},
+        "meta": {
+            **_meta_filters(f),
+            "warning": "Qualitative comparison; VR is not equivalent to standard photo stimuli.",
+        },
     }
 
 
 async def by_scenario(db: AsyncSession, f: AnalyticsFilters | None = None) -> dict[str, Any]:
     sw, bind = session_where_sql("s", f) if f and f.active() else ("", {})
     sql = """
-        SELECT s.scenario::text AS scenario, s.scenario::text AS scenario,
+        SELECT s.scenario::text AS scenario,
                COUNT(DISTINCT s.id)::bigint AS sessions,
                COUNT(r.id)::bigint AS trials,
                AVG(CASE WHEN r.is_correct THEN 1.0 ELSE 0.0 END)::float AS accuracy
@@ -545,8 +550,8 @@ async def participant_segments(db: AsyncSession, f: AnalyticsFilters | None = No
             ELSE false
           END AS exp_vr,
           CASE
-            WHEN p.exp_vr IN ('some', 'comfortable', 'lots', 'expert') THEN 'Amb experiència'
-            ELSE 'Sense experiència'
+            WHEN p.exp_vr IN ('some', 'comfortable', 'lots', 'expert') THEN 'with_experience'
+            ELSE 'without_experience'
           END AS group_label,
           COUNT(DISTINCT p.id)::bigint AS n,
           AVG(CASE WHEN r.is_correct THEN 1.0 ELSE 0.0 END)::float AS avg_accuracy,
@@ -573,7 +578,7 @@ async def participant_segments(db: AsyncSession, f: AnalyticsFilters | None = No
     age_sql = """
         SELECT
           CASE
-            WHEN p.age IS NULL THEN 'Sense valor'
+            WHEN p.age IS NULL THEN 'unknown'
             WHEN p.age < 26 THEN '18-25'
             WHEN p.age BETWEEN 26 AND 35 THEN '26-35'
             ELSE '36+'
@@ -643,7 +648,7 @@ async def face_tracking_concordance(db: AsyncSession, f: AnalyticsFilters | None
     return {
         "by_correctness": rows,
         "by_correctness": rows,
-        "meta": {**_meta_filters(f), "definition": "mitjana valors numèrics JSON face tracking"},
+        "meta": {**_meta_filters(f), "definition": "mean numeric values from the face_tracking_json field"},
     }
 
 
@@ -1084,7 +1089,7 @@ FORM_RESPONSE_GROUP_SQL = """
         ar.form_key,
         ar.question_key,
         MAX(ar.question_label) AS question_label,
-        COALESCE(NULLIF(ar.value_text, ''), 'Sense valor') AS value,
+        COALESCE(NULLIF(ar.value_text, ''), '__no_value__') AS value,
         COUNT(DISTINCT ar.session_id)::bigint AS sessions,
         COUNT(DISTINCT ar.participant_id)::bigint AS participants,
         COUNT(*)::bigint AS responses,
@@ -1207,7 +1212,8 @@ def _translated_form_value(
     lang: str,
 ) -> str:
     value = "" if raw_value is None else str(raw_value)
-    if value == "Sense valor":
+    # NO_VALUE_SENTINEL is emitted by the SQL aggregation for empty answers.
+    if value == NO_VALUE_SENTINEL:
         return "Sense dada" if lang == "ca" else "Sin dato" if lang == "es" else "No value"
 
     if field_meta:

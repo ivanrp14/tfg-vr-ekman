@@ -6,7 +6,7 @@ from fastapi.responses import JSONResponse
 
 
 class AppError(Exception):
-    """Error de domini amb response HTTP estable al client."""
+    """Domain error that maps to a stable HTTP JSON response for the client."""
 
     def __init__(
         self,
@@ -48,12 +48,39 @@ async def http_exception_handler(_request: Request, exc: HTTPException) -> JSONR
     )
 
 
+def _sanitize_pydantic_errors(errors: list) -> list:
+    """
+    Convert Pydantic v2 validation errors to JSON-serialisable dicts.
+
+    Pydantic v2 can embed raw Python exceptions (e.g. ValueError) in the
+    'ctx' key of an error dict, which makes the standard JSONResponse encoder
+    fail.  We replace any non-serialisable value with its string representation.
+    """
+    import json
+
+    safe: list = []
+    for error in errors:
+        try:
+            json.dumps(error)
+            safe.append(error)
+        except TypeError:
+            sanitized: dict = {}
+            for k, v in error.items():
+                try:
+                    json.dumps(v)
+                    sanitized[k] = v
+                except TypeError:
+                    sanitized[k] = str(v)
+            safe.append(sanitized)
+    return safe
+
+
 async def validation_exception_handler(_request: Request, exc: RequestValidationError) -> JSONResponse:
     return JSONResponse(
         status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
         content=error_payload(
             "VALIDATION_ERROR",
             "Invalid request body or parameters",
-            exc.errors(),
+            _sanitize_pydantic_errors(exc.errors()),
         ),
     )

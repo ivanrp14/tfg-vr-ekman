@@ -516,7 +516,12 @@
       "byVrExperienceHint": "Precisión y TR según uso previo de VR.",
       "vsNoExperience": "{{value}} frente a sin experiencia",
       "byAge": "Por franja de edad",
-      "byAgeHint": "Agrupación descriptiva por edad del participante."
+      "byAgeHint": "Agrupación descriptiva por edad del participante.",
+      "group": {
+        "with_experience": "Con experiencia",
+        "without_experience": "Sin experiencia",
+        "unknown": "Sin dato"
+      }
     },
     "valence": {
       "chosenMore": "Elegida más a menudo de lo que aparece en los estímulos.",
@@ -649,7 +654,12 @@
         },
         "literature": {
           "title": "VR frente a la literatura",
-          "subtitle": "Referencia orientativa, no equivalencia experimental"
+          "subtitle": "Referencia orientativa, no equivalencia experimental",
+          "thisStudy": "Este estudio (VR)",
+          "thisStudyHint": "Comparación cualitativa con la literatura de reconocimiento de emociones básicas (fotos / vídeo, sin VR).",
+          "referenceRange": "Ekman & Friesen (1971) — rango orientativo",
+          "studyMarker": "Estudio: {{value}}",
+          "defaultWarning": "La comparación directa con VR requiere estímulos y protocolo armonizados."
         },
         "formsLink": {
           "title": "Análisis de formularios",
