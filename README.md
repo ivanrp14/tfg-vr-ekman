@@ -12,6 +12,8 @@ El experimento se ejecuta en un cliente **Unity / Meta Quest**. Este repositorio
 | [tfg-vr-ekman-postgres](https://github.com/ivanrp14/tfg-vr-ekman-postgres) | PostgreSQL 16 |
 | [tfg-vr-ekman-ollama](https://github.com/ivanrp14/tfg-vr-ekman-ollama) | Traducción local de formularios |
 
+Los cinco repositorios son **privados**. Si das acceso a otra persona (tutor, compañero), invítala a **todos**, no solo al orquestador. Si no, `git clone --recurse-submodules` fallará al bajar los servicios.
+
 ---
 
 ## Qué resuelve
