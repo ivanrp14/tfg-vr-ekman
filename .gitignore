@@ -29,6 +29,9 @@ unity-app/*.userprefs
 assets/imatges/**/*.jpg
 assets/imatges/**/*.png
 assets/imatges/**/*.jpeg
+assets/images/**/*.jpg
+assets/images/**/*.png
+assets/images/**/*.jpeg
 
 # OS
 .DS_Store

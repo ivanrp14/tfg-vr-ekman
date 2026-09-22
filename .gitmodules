@@ -1,0 +1,12 @@
+[submodule "backend"]
+	path = backend
+	url = https://github.com/ivanrp14/tfg-vr-ekman-backend.git
+[submodule "dashboard"]
+	path = dashboard
+	url = https://github.com/ivanrp14/tfg-vr-ekman-dashboard.git
+[submodule "postgres"]
+	path = postgres
+	url = https://github.com/ivanrp14/tfg-vr-ekman-postgres.git
+[submodule "ollama"]
+	path = ollama
+	url = https://github.com/ivanrp14/tfg-vr-ekman-ollama.git

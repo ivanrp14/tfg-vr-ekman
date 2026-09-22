@@ -1,3 +1,5 @@
+# Orquestador: backend, dashboard, postgres y ollama son submódulos Git.
+# git clone --recurse-submodules && docker compose up --build
 services:
   db:
     image: postgres:16-alpine
