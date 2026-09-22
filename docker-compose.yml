@@ -1,4 +1,4 @@
-# Orquestador: backend, dashboard, postgres y ollama son submódulos Git.
+# Orquestador: los servicios viven en services/ (submódulos Git).
 # git clone --recurse-submodules && docker compose up --build
 services:
   db:
@@ -12,7 +12,7 @@ services:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ./postgres/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - ./services/postgres/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-tfg} -d ${POSTGRES_DB:-tfg_vr}"]
       interval: 5s
@@ -34,7 +34,7 @@ services:
 
   api:
     build:
-      context: ./backend
+      context: ./services/backend
       dockerfile: Dockerfile
     container_name: tfg-vr-ekman-api
     volumes:
@@ -76,7 +76,7 @@ services:
 
   dashboard:
     build:
-      context: ./dashboard
+      context: ./services/dashboard
       dockerfile: Dockerfile
       args:
         VITE_API_URL: ${VITE_API_URL:-http://localhost:8000}

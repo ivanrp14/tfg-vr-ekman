@@ -2,7 +2,9 @@
 
 Plataforma de investigación para un **Trabajo Final de Grado (UPC)** sobre **reconocimiento de emociones en realidad virtual**, inspirada en el paradigma de emociones básicas de Ekman.
 
-El experimento se ejecuta en un cliente **Unity / Meta Quest**. Este repositorio es el **orquestador**: Docker Compose, documentación y cuatro **submódulos Git**, cada uno en su propio repo. El cliente Unity no está versionado aquí: solo se documenta el contrato que la API espera.
+**Manual de usuario del dashboard →** [docs/manual-usuario-dashboard.md](docs/manual-usuario-dashboard.md)
+
+El experimento se ejecuta en un cliente **Unity / Meta Quest**. Este repositorio es el **orquestador**: Docker Compose, documentación y cuatro **submódulos Git** dentro de `services/`, cada uno en su propio repo. El cliente Unity no está versionado aquí: solo se documenta el contrato que la API espera.
 
 | Repo | Papel |
 |------|--------|
@@ -52,10 +54,10 @@ flowchart LR
 
 | Servicio | Carpeta | Rol |
 |----------|---------|-----|
-| **[Dashboard](dashboard/README.md)** | `dashboard/` | SPA del investigador: supervisión, analíticas y exportaciones. |
-| **[Backend](backend/README.md)** | `backend/` | API FastAPI: validación, persistencia, analíticas y exportación. |
-| **[PostgreSQL](postgres/README.md)** | `postgres/` | Base de datos. El esquema lo aplica Alembic desde el backend. |
-| **[Ollama](ollama/README.md)** | `ollama/` | LLM local para traducir formularios (`ca` / `es` / `en`). |
+| **[Dashboard](services/dashboard/README.md)** | `services/dashboard/` | SPA del investigador: supervisión, analíticas y exportaciones. |
+| **[Backend](services/backend/README.md)** | `services/backend/` | API FastAPI: validación, persistencia, analíticas y exportación. |
+| **[PostgreSQL](services/postgres/README.md)** | `services/postgres/` | Base de datos. El esquema lo aplica Alembic desde el backend. |
+| **[Ollama](services/ollama/README.md)** | `services/ollama/` | LLM local para traducir formularios (`ca` / `es` / `en`). |
 | **Unity** | fuera del repo | Cliente experimental en el Quest. |
 
 Cada servicio tiene su propio README y un `docker-compose.yml` para correrlo aislado. El compose de **esta** raíz es el que los conecta y hace que el estudio funcione entero.
@@ -80,10 +82,12 @@ tfg-vr-ekman/                      # orquestador
 ├── .gitmodules
 ├── assets/images/                 # estímulos (viven en el padre)
 ├── docs/
-├── backend/                       # submódulo → tfg-vr-ekman-backend
-├── dashboard/                     # submódulo → tfg-vr-ekman-dashboard
-├── postgres/                      # submódulo → tfg-vr-ekman-postgres
-└── ollama/                        # submódulo → tfg-vr-ekman-ollama
+│   └── manual-usuario-dashboard.md
+└── services/
+    ├── backend/                   # submódulo → tfg-vr-ekman-backend
+    ├── dashboard/                 # submódulo → tfg-vr-ekman-dashboard
+    ├── postgres/                  # submódulo → tfg-vr-ekman-postgres
+    └── ollama/                    # submódulo → tfg-vr-ekman-ollama
 ```
 
 ---
@@ -100,6 +104,8 @@ Si ya clonaste sin submódulos:
 ```bash
 git submodule update --init --recursive
 ```
+
+Los cuatro servicios quedan en `services/backend`, `services/dashboard`, `services/postgres` y `services/ollama`.
 
 Copia `.env.example` a `.env` y completa los secretos (Compose exige los marcados con `:?`):
 
@@ -167,7 +173,7 @@ En **Formularios**, edita el texto en un idioma y usa **Guardar y traducir IA**.
 Requisitos: Python 3.11 y PostgreSQL accesible (`DATABASE_URL`).
 
 ```bash
-cd backend
+cd services/backend
 python -m venv .venv
 # Windows: .venv\Scripts\activate
 # Linux/macOS: source .venv/bin/activate
@@ -179,7 +185,7 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ### Dashboard
 
 ```bash
-cd dashboard
+cd services/dashboard
 npm install
 npm run dev
 ```
@@ -189,7 +195,7 @@ Vite sirve en http://localhost:5173 y hace *proxy* de las rutas de API hacia `ht
 ### Tests
 
 ```bash
-cd backend
+cd services/backend
 pytest
 ```
 
@@ -255,7 +261,7 @@ Formularios canónicos por momento:
 | `/exports` | CSV / JSON |
 | `/settings` | Orden de escenarios y repeticiones |
 
-Manual de uso: [docs/manual-usuario-dashboard.md](docs/manual-usuario-dashboard.md).
+**Manual de uso →** [docs/manual-usuario-dashboard.md](docs/manual-usuario-dashboard.md)
 
 ---
 
@@ -328,7 +334,7 @@ Contrato Unity: [docs/unity-registration-and-forms.md](docs/unity-registration-a
 | [docs/03-dashboard-i-analitiques.md](docs/03-dashboard-i-analitiques.md) | Dashboard y analíticas |
 | [docs/04-marc-teoric-i-comparacio-amb-la-literatura.md](docs/04-marc-teoric-i-comparacio-amb-la-literatura.md) | Marco teórico (Ekman) |
 | [docs/05-metodologia-experimental-i-pla-d-analisi.md](docs/05-metodologia-experimental-i-pla-d-analisi.md) | Metodología experimental |
-| [docs/manual-usuario-dashboard.md](docs/manual-usuario-dashboard.md) | Manual de usuario del dashboard |
+| **[docs/manual-usuario-dashboard.md](docs/manual-usuario-dashboard.md)** | **Manual de usuario del dashboard** |
 
 ---
 
